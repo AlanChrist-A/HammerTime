@@ -24,7 +24,7 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 
 | In | Out (maybe later) |
 |---|---|
-| Seasons 2022-2026, Race + Qualifying + Sprint [Decided] | Practice sessions |
+| Seasons 2023-2026, Race + Qualifying + Sprint [Decided; 2022 dropped, see ADR 0006] | Practice sessions |
 | Local pipeline: Dagster + dbt + DuckDB + Parquet | Airflow, which stays on standby and is added only if a real need appears and you agree [Decided] |
 | Data lake on Cloudflare R2, backup on Google Drive [Decided] | Paid storage |
 | Replay clock + WebSocket for race replay [Decided] | Kafka, which can plug in later behind the same interface [Decided] |
@@ -50,11 +50,11 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 ## 3. High-level architecture
 
 ```
-                 FastF1 (main source)   OpenF1 (cross-check) [Default]
+                 OpenF1 (main source, free)   FastF1 (optional, needs paid F1TV) [ADR 0006]
                           │
                           ▼
    ┌──────────── PIPELINE (Python 3.12, uv, run by Dagster) ───────────────┐
-   │ ingest  →  FastF1 cache (disposable, can always re-download)           │
+   │ ingest  →  OpenF1 JSON cache (disposable, can always re-download)      │
    │    ▼                                                                   │
    │ BRONZE  raw tables saved as Parquet, exactly as received               │
    │    ▼   pandas → Polars clean + Pandera checks                          │
@@ -95,9 +95,9 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 | Layer | Tool | What it does here | Status |
 |---|---|---|---|
 | Language | Python 3.12 + uv | Pipeline, ML, API. uv installs packages and locks versions | [Decided] |
-| Data source | FastF1 | Laps, telemetry, positions, weather, track status for 2018+ | [Decided] |
-| Data source | OpenF1 (historical, free) | Cross-check for selected fields | [Default] |
-| DataFrames | pandas → Polars | pandas where FastF1 needs it, Polars for heavy cleaning | [Decided] |
+| Data source | OpenF1 (free, 2023+) | Laps, car data, positions, stints, pits, weather, race control | [Decided, ADR 0006] |
+| Data source | FastF1 | Optional second source, only with a paid F1TV login | [Decided, ADR 0006] |
+| DataFrames | pandas → Polars | pandas for small tables and quick checks, Polars for heavy cleaning | [Decided] |
 | File format | Parquet | Compressed column-based tables | [Decided] |
 | SQL engine | DuckDB | SQL directly on Parquet files, locally or on R2/S3 | [Decided] |
 | Transforms | dbt (dbt-duckdb) | Tested, versioned SQL models for silver → gold | [Decided] |
@@ -127,7 +127,8 @@ Your laptop has 16 GB with about 12 GB usually used, so we plan for **at most ab
 
 | Process | Expected RAM |
 |---|---|
-| Processing one session's telemetry in Polars | 0.5-1.5 GB |
+| One race session in pandas (measured Phase 0) | 0.65-0.95 GB |
+| Same in Polars | expected lower; measured in Phase 4 |
 | Dagster UI + run | 0.3-0.6 GB |
 | MLflow UI | 0.2 GB |
 | FastAPI | 0.1-0.2 GB |
@@ -143,7 +144,7 @@ Rule: process **one session at a time**, never a whole season in memory.
 
 | Where | Holds | Notes |
 |---|---|---|
-| `data/cache/` (local, git-ignored) | FastF1 cache | **Disposable.** Deleted after bronze is written |
+| `data/cache/` (local, git-ignored) | OpenF1 JSON cache | **Disposable.** Deleted after bronze is written |
 | `data/lake/bronze|silver|gold/` (local, git-ignored) | Parquet working copy | Only what you are working on needs to be local |
 | `data/warehouse.duckdb` (local) | dbt-built gold views/tables | Rebuildable from Parquet |
 | R2 bucket `hammertime-lake` [Default name] | bronze, silver, gold Parquet | Main remote copy, private |
@@ -264,7 +265,8 @@ HammerTime/
 ├─ config/              locked_races.toml, settings
 ├─ src/hammer/
 │  ├─ cli.py            `hammer` commands
-│  ├─ ingest/           FastF1 → bronze
+│  ├─ sources/          one client per data source (openf1.py)
+│  ├─ ingest/           OpenF1 → bronze
 │  ├─ clean/            bronze → silver (Polars + Pandera)
 │  ├─ orchestration/    Dagster assets and jobs
 │  ├─ ml/               features, baselines, models, evaluation

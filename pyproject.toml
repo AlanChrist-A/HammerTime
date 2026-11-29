@@ -1,0 +1,38 @@
+# WHAT: the settings file for the Python side of Hammer Time.
+# WHY: uv (the package tool) reads it to know the project name, Python version and libraries.
+# SAFE TO CHANGE: add a library with `uv add <name>` instead of editing by hand, so uv.lock stays in sync.
+
+[project]  # Section: facts about this Python project.
+name = "hammer"  # The package name; code imports it as `hammer`.
+version = "0.0.1"  # Our own version number; bump it when we make a release.
+description = "Hammer Time: F1 data engineering and ML on public data."  # One-line summary shown by tools.
+readme = "README.md"  # The file shown as the project's front page.
+license = "MIT"  # The licence of our code (not of the F1 data).
+authors = [{ name = "AlanChrist-A" }]  # The only author of this project.
+requires-python = ">=3.12,<3.13"  # CHANGE ME: Python 3.12 only, because FastF1, Dagster, dbt and MLflow all support it.
+dependencies = [
+    "httpx>=0.29.0",  # httpx: downloads data from the OpenF1 web API.
+    "matplotlib>=3.11.2",  # matplotlib: draws charts as image files.
+    "pandas>=3.1.1",  # pandas: the most common table (DataFrame) library.
+    "polars>=2.2.0",  # polars: a faster, lower-memory table library, used for heavy cleaning.
+    "psutil>=7.2.2",  # psutil: reads memory use, for the RAM measurements.
+    "typer>=0.29.3",  # typer: turns Python functions into `hammer` terminal commands.
+]  # Libraries the code needs; `uv add` fills this list for us.
+
+[project.scripts]  # Section: command names that get installed.
+hammer = "hammer.cli:app"  # Typing `hammer` runs the `app` object in src/hammer/cli.py.
+
+[build-system]  # Section: how to turn this folder into an installable package.
+requires = ["hatchling"]  # Hatchling is the small build tool that does the packaging.
+build-backend = "hatchling.build"  # Tells Python which function inside hatchling does the build.
+
+[tool.hatch.build.targets.wheel]  # Section: what goes inside the built package (a "wheel" is Python's install file).
+packages = ["src/hammer"]  # Only our code folder goes in, not data or docs.
+
+[tool.pytest.ini_options]  # Section: settings for pytest, the test runner.
+testpaths = ["tests"]  # Look for tests only in the tests/ folder.
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",  # pytest: runs our automated tests.
+]

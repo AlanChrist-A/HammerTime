@@ -39,7 +39,7 @@
 ## Phase 0: Setup, data check, locked races
 **Terms:** **uv** (installs Python packages and locks exact versions), **telemetry** (speed, throttle, brake, gear and position readings), **data dictionary** (a list explaining every column).
 
-**Tasks:** set up the repo skeleton, uv with Python 3.12 and an empty `hammer` CLI. Load one 2024 race and one 2026 race with FastF1. Measure the real sample rate, speed resolution, disk size per session and RAM per session. Read the FastF1, OpenF1 and F1 data terms, and write down what we may publish. Write `config/locked_races.toml` with the last 6 rounds of 2026.
+**Tasks:** set up the repo skeleton, uv with Python 3.12 and an empty `hammer` CLI. Load one 2024 race and one 2026 race (FastF1 first; switched to OpenF1, see ADR 0006). Measure the real sample rate, speed resolution, disk size per session and RAM per session. Read the OpenF1 and F1 data terms, and write down what we may publish. Write `config/locked_races.toml` with the last 6 rounds of 2026.
 
 **✅ Done when:** one chart compares two drivers on one lap, the data dictionary, size and RAM numbers and data terms are written down, and the locked races file is committed.
 
@@ -58,7 +58,7 @@
 ## Phase 3: Ingest to bronze
 **Terms:** **idempotent** (running twice changes nothing), **Dagster asset** (a named piece of data Dagster knows how to build), **partition** (one folder per season/round/session).
 
-**Tasks:** Dagster assets download Race, Qualifying and Sprint sessions for 2022-2026 one at a time and save raw tables to bronze Parquet. Delete the FastF1 cache after each session. Add `hammer ingest <season> [round]`.
+**Tasks:** Dagster assets download (from OpenF1) Race, Qualifying and Sprint sessions for 2023-2026 one at a time and save raw tables to bronze Parquet. Delete the OpenF1 JSON cache after each session. Add `hammer ingest <season> [round]`.
 
 **✅ Done when:** one command ingests a season, a second run adds no rows, the Dagster UI shows the assets, and tests pass.
 
@@ -74,7 +74,7 @@
 
 **Tasks:** build `ml_features` with a test that no feature uses future laps. Build the baseline first, then LightGBM, and a small PyTorch model only if the question needs it. Log every run to MLflow. The locked races are never touched.
 
-**✅ Done when:** walk-forward results compare model and baseline across 2022 to mid-2026. An honest "no gain" result is acceptable.
+**✅ Done when:** walk-forward results compare model and baseline across 2023 to mid-2026. An honest "no gain" result is acceptable.
 
 ## Phase 6: Evaluation report + locked test
 **Tasks:** report error with confidence intervals, failure cases and the ablation (with vs without the key feature). Then **open the locked 6 races once** and record the final score.

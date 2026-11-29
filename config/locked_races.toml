@@ -1,0 +1,43 @@
+# CAREFUL: the final-test races. Written once in Phase 0, opened once in Phase 6. Never edit by hand.
+# Why: if we tune anything after seeing these races, the final score is no longer honest.
+# Scope: the WHOLE weekend is locked (Race, Qualifying and Sprint), so no session of it leaks into training.
+# Written on 2026-11-29 by `hammer lock-races`.
+
+season = 2026
+count = 6
+
+[[races]]
+round = 18
+name = "United States - Austin"
+date = 2026-10-25
+status_when_locked = "run"
+
+[[races]]
+round = 19
+name = "Mexico - Mexico City"
+date = 2026-11-01
+status_when_locked = "run"
+
+[[races]]
+round = 20
+name = "Brazil - Interlagos"
+date = 2026-11-08
+status_when_locked = "run"
+
+[[races]]
+round = 21
+name = "United States - Las Vegas"
+date = 2026-11-22
+status_when_locked = "run"
+
+[[races]]
+round = 22
+name = "Qatar - Lusail"
+date = 2026-11-29
+status_when_locked = "run"
+
+[[races]]
+round = 23
+name = "United Arab Emirates - Yas Marina Circuit"
+date = 2026-12-06
+status_when_locked = "not yet run"

@@ -1,0 +1,188 @@
+{
+  "session": "2024 Italy - Monza Race",
+  "session_key": 9590,
+  "download_seconds": 181.2,
+  "ram_added_mb": 655.3,
+  "raw_json_cache_added_mb": 199.1,
+  "parquet_car_mb": 2.87,
+  "parquet_pos_mb": 3.56,
+  "drivers": 20,
+  "car_rows": 584360,
+  "pos_rows": 612740,
+  "extra_rows": {
+    "laps": 1009,
+    "stints": 50,
+    "pit": 30,
+    "weather": 133,
+    "race_control": 61,
+    "position": 482,
+    "intervals": 20444
+  },
+  "car_sample_first_driver": {
+    "median_ms": 240.0,
+    "p95_ms": 439.0,
+    "approx_hz": 4.17
+  },
+  "car_median_ms_per_driver": [
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0,
+    240.0
+  ],
+  "pos_sample_first_driver": {
+    "median_ms": 240.0,
+    "p95_ms": 420.0,
+    "approx_hz": 4.17
+  },
+  "speed_resolution_kmh": 1.0,
+  "speed_max_kmh": 363.0,
+  "throttle_over_100_rows": 31952,
+  "brake_values": [
+    0,
+    100,
+    104
+  ],
+  "drs_values": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    10,
+    12,
+    14
+  ],
+  "drs_null_rows": 0,
+  "rows_outside_session_window": 0,
+  "columns": {
+    "car_data": [
+      "date",
+      "session_key",
+      "rpm",
+      "meeting_key",
+      "driver_number",
+      "n_gear",
+      "drs",
+      "throttle",
+      "speed",
+      "brake"
+    ],
+    "location": [
+      "date",
+      "session_key",
+      "driver_number",
+      "meeting_key",
+      "x",
+      "z",
+      "y"
+    ],
+    "drivers": [
+      "meeting_key",
+      "session_key",
+      "driver_number",
+      "broadcast_name",
+      "full_name",
+      "name_acronym",
+      "team_name",
+      "team_colour",
+      "first_name",
+      "last_name",
+      "headshot_url",
+      "country_code"
+    ],
+    "laps": [
+      "meeting_key",
+      "session_key",
+      "driver_number",
+      "lap_number",
+      "date_start",
+      "duration_sector_1",
+      "duration_sector_2",
+      "duration_sector_3",
+      "i1_speed",
+      "i2_speed",
+      "is_pit_out_lap",
+      "lap_duration",
+      "segments_sector_1",
+      "segments_sector_2",
+      "segments_sector_3",
+      "st_speed"
+    ],
+    "stints": [
+      "meeting_key",
+      "session_key",
+      "stint_number",
+      "driver_number",
+      "lap_start",
+      "lap_end",
+      "compound",
+      "tyre_age_at_start"
+    ],
+    "pit": [
+      "date",
+      "session_key",
+      "stop_duration",
+      "lap_number",
+      "lane_duration",
+      "meeting_key",
+      "driver_number",
+      "pit_duration"
+    ],
+    "weather": [
+      "date",
+      "session_key",
+      "rainfall",
+      "humidity",
+      "air_temperature",
+      "pressure",
+      "wind_direction",
+      "meeting_key",
+      "track_temperature",
+      "wind_speed"
+    ],
+    "race_control": [
+      "meeting_key",
+      "session_key",
+      "date",
+      "driver_number",
+      "lap_number",
+      "category",
+      "flag",
+      "scope",
+      "sector",
+      "qualifying_phase",
+      "message"
+    ],
+    "position": [
+      "date",
+      "session_key",
+      "position",
+      "meeting_key",
+      "driver_number"
+    ],
+    "intervals": [
+      "date",
+      "session_key",
+      "meeting_key",
+      "interval",
+      "driver_number",
+      "gap_to_leader"
+    ]
+  }
+}

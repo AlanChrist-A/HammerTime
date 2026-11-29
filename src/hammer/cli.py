@@ -1,0 +1,53 @@
+"""
+WHAT: the `hammer` command-line tool. Each command is one short word you type in a terminal.
+WHY: daily jobs should be one command, for example `uv run hammer probe 2024 16 R`.
+USED BY: you, in the terminal. pyproject.toml maps the word `hammer` to the `app` object below.
+USES: Typer (turns Python functions into terminal commands), locked.py, explore/*.py.
+SAFE TO CHANGE: add a new command by writing a new function with @app.command() above it.
+"""
+
+import json  # Prints reports in a readable format.
+from datetime import date  # Today's date, written into the locked races file.
+
+import typer  # Typer reads the function's arguments and makes them into terminal arguments and options.
+
+app = typer.Typer(help="Hammer Time: F1 data engineering and ML.", no_args_is_help=True)  # The command group. no_args_is_help shows help if you type just `hammer`.
+
+
+@app.command()  # This decorator turns the function below into the command `hammer probe`.
+def probe(year: int, location: str, session_type: str = "R") -> None:  # Arguments become `hammer probe YEAR LOCATION [--session-type R]`, e.g. `hammer probe 2024 Monza`.
+    """Load one session and measure sample rate, resolution, RAM and disk."""  # Typer shows this line in `hammer probe --help`.
+    from hammer.explore.session_probe import probe_session  # Imported inside, so `hammer --help` stays fast.
+
+    report = probe_session(year, location, session_type)  # Run the measurement.
+    short = {k: v for k, v in report.items() if k != "columns"}  # Leave the long column lists out of the screen print.
+    typer.echo(json.dumps(short, indent=2, default=str))  # Print it. typer.echo is a print that works well in every terminal.
+
+
+@app.command()  # The command `hammer compare`.
+def compare(  # Arguments: year, location, then optional settings.
+    year: int,  # Season.
+    location: str,  # Circuit, city or country, e.g. Monza.
+    session_type: str = "R",  # Session type, default Race.
+    d1: str = typer.Option(None, help="First driver code, e.g. VER. Default: winner."),  # Optional --d1.
+    d2: str = typer.Option(None, help="Second driver code. Default: second place."),  # Optional --d2.
+) -> None:  # The closing bracket of the argument list; "-> None" means the command returns nothing.
+    """Chart two drivers' fastest laps: speed, throttle and brake vs distance."""  # Help text.
+    from hammer.explore.compare_chart import compare_fastest_laps  # Imported inside for speed.
+
+    out = compare_fastest_laps(year, location, session_type, d1, d2)  # Draw and save the chart.
+    typer.echo(f"saved {out}")  # Tell the user where it went.
+
+
+@app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".
+def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an existing lock.")) -> None:  # --force is off by default.
+    """Write config/locked_races.toml: the final-test races, opened once in Phase 6."""  # Help text.
+    from hammer.locked import write_locked_file  # Imported inside for speed.
+
+    races = write_locked_file(date.today(), force=force)  # Pick and save the locked races.
+    for race in races:  # Print each locked race.
+        typer.echo(f"locked: round {race.round_number} {race.name} ({race.race_date})")  # One line per race.
+
+
+if __name__ == "__main__":  # True only when this file is run directly with `python cli.py`.
+    app()  # Start the command tool.
