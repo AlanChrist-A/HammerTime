@@ -1,4 +1,4 @@
-# Build Rules (apply to all four projects)
+# Hammer Time Build Rules
 
 **Why this file exists:** you should be able to open any code file months from now, understand what was built, and decide what you want to change.
 
@@ -6,7 +6,7 @@
 
 Every code file must be commented so it can be read like a lesson.
 
-1. **Comment every line of real code wherever possible.** A short block comment is allowed only when several lines form one tiny step and separate comments would say the same thing.
+1. **Comment every line of code.** Each line gets a comment saying what that line does, either at the end of the line or on the line just above. This code is mainly for studying and code review.
 2. **Use simple words.** Write as if explaining to a beginner who knows web development.
 3. **Explain technical terms right there.** Keep the real term, because you need it for interviews, and explain it in the same comment.
 4. **Say why, not only what.** Explain the reason, and what could go wrong without that line.
@@ -29,6 +29,10 @@ amount_paise = 12_550  # This means Rs 125.50.
 # Why: if the network retries this request, we can spot it and avoid charging twice.
 idempotency_key = request.headers["Idempotency-Key"]  # Read the ID sent by the caller.
 ```
+
+## 1b. Study guide rule
+
+[STUDY_GUIDE.md](STUDY_GUIDE.md) is updated in the same phase as the code. It lists every file, what it is for and what it connects to, how to code review it, and how to change it.
 
 ## 2. Learning rule (every phase)
 
