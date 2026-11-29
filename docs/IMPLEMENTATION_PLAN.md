@@ -1,0 +1,148 @@
+# Hammer Time: Implementation Plan
+
+**Status:** locked 2026-11-29. Nothing has been built yet.
+**Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file gets simple comments on nearly every line.
+**Order [Decided]:** core first, then the extras one per phase, then AWS, then demo. You can stop after any phase and still have a finished project.
+**Pace:** you manage the timeline. Each phase ends with a "✅ Done when" check.
+
+## Build order at a glance
+
+| # | Phase | Part |
+|---|---|---|
+| 0 | Setup, data check, locked races | Core |
+| 1 | K4 Energy noise test (kill-shot) | Core |
+| 2 | Lock the one question | Core |
+| 3 | Ingest to bronze (Dagster) | Core |
+| 4 | Silver and gold (Polars, Pandera, dbt) | Core |
+| 5 | Baseline, model, MLflow, walk-forward | Core |
+| 6 | Evaluation report + open locked test once | Core |
+| 7 | FastAPI + replay clock + static export | Core |
+| 8 | Website base: shell, track map, replay, core result | Core |
+| 9 | Hardening: CI, Docker, R2 + Drive sync, Cloudflare deploy | Core |
+| 10 | Driver compare | Extra |
+| 11 | Corner analysis | Extra |
+| 12 | Ideal lap builder | Extra |
+| 13 | Tyre degradation view | Extra |
+| 14 | Race replay leaderboard (full) | Extra |
+| 15 | Battle detector | Extra |
+| 16 | Weather & track evolution | Extra |
+| 17 | Season dashboard | Extra |
+| 18 | Lap anomaly finder | Extra |
+| 19 | Pit what-if lite | Extra |
+| 20 | AI race recap | Extra |
+| 21 | Ask the data | Extra |
+| 22 | Short AWS run (S3 + Athena + Terraform) | Cloud |
+| 23 | Demo video + interview pack | Finish |
+
+---
+
+## Phase 0: Setup, data check, locked races
+**Terms:** **uv** (installs Python packages and locks exact versions), **telemetry** (speed, throttle, brake, gear and position readings), **data dictionary** (a list explaining every column).
+
+**Tasks:** set up the repo skeleton, uv with Python 3.12 and an empty `hammer` CLI. Load one 2024 race and one 2026 race with FastF1. Measure the real sample rate, speed resolution, disk size per session and RAM per session. Read the FastF1, OpenF1 and F1 data terms, and write down what we may publish. Write `config/locked_races.toml` with the last 6 rounds of 2026.
+
+**✅ Done when:** one chart compares two drivers on one lap, the data dictionary, size and RAM numbers and data terms are written down, and the locked races file is committed.
+
+## Phase 1: K4 Energy noise test (kill-shot)
+**Terms:** **noise** (random error in readings), **clipping** (speed stops rising at full throttle because electric power falls).
+
+**Tasks:** pick one published clipping observation and rebuild the speed-vs-distance trace. Measure power noise on steady straights. Pass/fail is fixed before looking: the signature must be **≥ 3x the noise on ≥ 3 laps**, and absent where it should be absent. The rough noise estimate is about ±70 kW per raw sample, so any smoothing must be justified.
+
+**✅ Done when:** a one-page note in `docs/results/` says pass or fail, with charts, and an ADR records it.
+
+## Phase 2: Lock the one question
+**Tasks:** Pass → Energy Story. Fail → Driver DNA. Write the question, success metric, baseline, walk-forward plan and what we will never claim.
+
+**✅ Done when:** `docs/results/question.md` is committed **before** any modelling.
+
+## Phase 3: Ingest to bronze
+**Terms:** **idempotent** (running twice changes nothing), **Dagster asset** (a named piece of data Dagster knows how to build), **partition** (one folder per season/round/session).
+
+**Tasks:** Dagster assets download Race, Qualifying and Sprint sessions for 2022-2026 one at a time and save raw tables to bronze Parquet. Delete the FastF1 cache after each session. Add `hammer ingest <season> [round]`.
+
+**✅ Done when:** one command ingests a season, a second run adds no rows, the Dagster UI shows the assets, and tests pass.
+
+## Phase 4: Silver and gold
+**Terms:** **Pandera** (rules checked on DataFrames), **dbt model** (one SQL file that builds one table), **dbt test** (a check like "this column is unique").
+
+**Tasks:** Polars cleaning to silver (types, units, distance alignment every 10 m), with Pandera checks. dbt builds the gold tables from ARCHITECTURE §5.3, with tests for unique keys, no nulls in keys and value ranges. Add `hammer build`.
+
+**✅ Done when:** `hammer build` rebuilds everything, all tests pass, and a data-quality summary is saved.
+
+## Phase 5: Baseline, model, MLflow
+**Terms:** **baseline** (simple method the model must beat), **walk-forward** (train on the past, test on the next race, move forward), **data leakage** (the model accidentally sees the future).
+
+**Tasks:** build `ml_features` with a test that no feature uses future laps. Build the baseline first, then LightGBM, and a small PyTorch model only if the question needs it. Log every run to MLflow. The locked races are never touched.
+
+**✅ Done when:** walk-forward results compare model and baseline across 2022 to mid-2026. An honest "no gain" result is acceptable.
+
+## Phase 6: Evaluation report + locked test
+**Tasks:** report error with confidence intervals, failure cases and the ablation (with vs without the key feature). Then **open the locked 6 races once** and record the final score.
+
+**✅ Done when:** `docs/results/core_result.md` shows what worked, what failed, how we know and the locked-test score.
+
+## Phase 7: API, replay clock, export
+**Terms:** **REST endpoint** (a URL that returns data), **WebSocket** (a connection that stays open so the server can push updates).
+
+**Tasks:** FastAPI endpoints from ARCHITECTURE §8. `ReplaySource` + `ReplayClock` with play, pause, speed and seek, streamed over WebSocket. The exporter writes compressed static JSON for the site. Add `hammer serve` and `hammer export`.
+
+**✅ Done when:** API tests pass, a WebSocket replay of one race plays at 8x, and exported JSON matches API output in a test.
+
+## Phase 8: Website base
+**Tasks:** React + Vite + TypeScript shell with a dark broadcast theme, a Canvas track map with moving cars, replay controls (local WebSocket or browser playback of the exported JSON), and the core result page. Add Vitest tests.
+
+**✅ Done when:** a full race replays smoothly in the browser, the core result page works, and it is readable on a phone.
+
+## Phase 9: Hardening and first public release
+**Tasks:** GitHub Actions runs pytest, dbt tests, Pandera and Vitest. Docker packaging for the API with one compose file. `hammer sync` pushes the lake to R2, and `hammer backup` copies it to Google Drive. Check Cloudflare Pages limits, then deploy the site.
+
+**✅ Done when:** CI is green, `docker compose up` runs the API, the lake is on R2 and Drive, and the public link works.
+
+---
+
+## Phases 10-21: Extras (one per phase)
+
+Each extra ships with its own pipeline step, tests, API endpoint, export, site page and a short note. **✅ Done when** for every extra: the page works on the public site, its tests pass, and any estimates are labelled.
+
+| # | Feature | Key idea |
+|---|---|---|
+| 10 | Driver compare | Two laps aligned by distance; a time-delta line shows where time was won or lost |
+| 11 | Corner analysis | Detect corners from the speed trace; braking point, min and exit speed; track heatmap |
+| 12 | Ideal lap builder | Best mini-sector per driver combined; "time left on the table" |
+| 13 | Tyre degradation | Fuel-corrected lap time vs tyre age; fitted wear curve per compound |
+| 14 | Replay leaderboard | Full timing tower: positions, gaps, tyres, pit stops, track status |
+| 15 | Battle detector | Cars within 1 s for several laps; DRS use and overtakes on a timeline |
+| 16 | Weather & track evolution | Track temperature, rain and rubbering-in vs lap time |
+| 17 | Season dashboard | Driver form, team pace trend, 2025 vs 2026 rule-change comparison |
+| 18 | Lap anomaly finder | Isolation Forest on lap features; flags "unusual" laps with a jump to the replay |
+| 19 | Pit what-if lite | Monte Carlo on pit-lap timing using measured pit loss and tyre curves; labelled an estimate |
+| 20 | AI race recap | LLM writes from computed facts only; a checker rejects any number not in the facts |
+| 21 | Ask the data | Text → SQL on read-only DuckDB, gold tables only, row limit, SQL shown; runs locally |
+
+The LLM provider for 20-21 is chosen at Phase 20 (Ollama, Gemini, OpenRouter or another).
+
+---
+
+## Phase 22: Short AWS run
+**Terms:** **S3** (AWS file storage), **Athena** (runs SQL on files in S3 and charges per data scanned), **Terraform** (describes cloud resources in code so they can be created and destroyed).
+
+**Tasks:** Terraform creates an S3 bucket, an Athena workgroup and a Glue table definition. Upload gold Parquet, then run the same key queries as DuckDB and compare results. Add a budget alert, then `terraform destroy`.
+
+**✅ Done when:** Athena answers match DuckDB, the cost is recorded and everything is destroyed.
+
+## Phase 23: Demo video + interview pack
+**Tasks:** 60-90 second demo video, README with the architecture diagram, measured resume bullets, 3-5 ADRs reviewed, and known limits.
+
+**✅ Done when:** you can explain each phase in 60 seconds: what public telemetry does and does not contain, how noise was measured, how leakage was prevented, and what the result cannot prove.
+
+---
+
+## Main risks
+
+1. **Energy signal too noisy.** Phase 1 decides, and Driver DNA is the fallback.
+2. **Scope is large: 12 extras.** Core first, so the project is complete after Phase 9.
+3. **Some locked 2026 races may not have run yet.** Phase 0 records the dates, and Phase 6 waits if needed.
+4. **Data terms.** Checked in Phase 0. We publish only small derived data and credit the sources.
+5. **RAM.** One session at a time, Docker only for packaging.
+6. **Free tiers change** (R2, Cloudflare Pages, LLM APIs). Re-check before each phase that uses them.
+7. **Direct F1 entry from India is hard.** Treat this as a passion and data project, and do not make your job search depend on it.

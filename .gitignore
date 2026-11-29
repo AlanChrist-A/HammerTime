@@ -1,0 +1,27 @@
+# Data: rebuildable or stored in the R2 lake, never committed
+data/
+mlruns/
+mlartifacts/
+# Secrets
+.env
+.env.*
+# Python
+.venv/
+__pycache__/
+*.pyc
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+# Frontend
+web/node_modules/
+web/dist/
+# Terraform
+infra/aws/.terraform/
+*.tfstate
+*.tfstate.*
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
