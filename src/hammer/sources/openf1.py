@@ -3,7 +3,7 @@ WHAT: a small, polite client for the OpenF1 web API (https://openf1.org), our ma
       It downloads JSON, saves each answer to data/cache, and never calls faster than the free limit.
 WHY: FastF1 now needs a paid F1TV login (checked 2026-11-29). OpenF1 historical data (2023+) is free with no account.
      The free tier allows 3 requests per second and 30 per minute, so we wait about 2 s between calls.
-USED BY: locked.py, explore/session_probe.py, explore/compare_chart.py.
+USED BY: locked.py, ingest/bronze.py, explore/session_probe.py, explore/compare_chart.py.
 USES: httpx (downloads web pages), config.py.
 SAFE TO CHANGE: OPENF1_MIN_SECONDS_BETWEEN_CALLS in config.py (but not below 2.0), and MAX_RETRIES below.
 DATA LICENCE: OpenF1 data is CC BY-NC-SA 4.0: non-commercial use, and anything we publish from it must keep that licence.
@@ -62,6 +62,10 @@ def get(endpoint: str, **params) -> list[dict]:  # Fetches one endpoint, e.g. ge
     cache_file.parent.mkdir(parents=True, exist_ok=True)  # Make the cache folder if needed.
     cache_file.write_text(json.dumps(data), encoding="utf-8")  # Save the answer for next time.
     return data  # Hand back the rows, a list of dictionaries (one per row).
+
+
+def forget(endpoint: str, **params) -> None:  # Deletes the cached answer for one request, to free disk (used by ingest/bronze.py).
+    _cache_file(endpoint, params).unlink(missing_ok=True)  # unlink = delete the file. missing_ok=True: no error if it is already gone.
 
 
 def find_session(year: int, location: str, session_name: str) -> dict:  # Finds one session, e.g. (2024, "Monza", "Race").

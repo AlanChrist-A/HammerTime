@@ -1,7 +1,7 @@
 """
 WHAT: one place for every folder path and project-wide setting.
 WHY: if a path or setting lives in one file, changing it here changes it everywhere.
-USED BY: sources/openf1.py, locked.py, explore/*.py and cli.py.
+USED BY: sources/openf1.py, locked.py, ingest/bronze.py, explore/*.py and cli.py.
 SAFE TO CHANGE: the values marked CHANGE ME. Do not rename the constants without updating every file that imports them.
 """
 
@@ -14,6 +14,8 @@ CONFIG_DIR = PROJECT_ROOT / "config"  # Small settings files that ARE committed,
 RESULTS_DIR = PROJECT_ROOT / "docs" / "results"  # Measured results and charts we publish in the repo.
 PHASE0_DIR = RESULTS_DIR / "phase0"  # Results of the Phase 0 data check.
 LOCKED_RACES_FILE = CONFIG_DIR / "locked_races.toml"  # The final-test races, opened only once (see docs/adr/0004).
+LAKE_DIR = DATA_DIR / "lake"  # Our own Parquet tables (bronze, silver, gold) live under here. Git-ignored like all of data/.
+BRONZE_DIR = LAKE_DIR / "bronze"  # Bronze = raw OpenF1 tables saved as Parquet, exactly as received (Phase 3).
 
 SEASONS = range(2023, 2027)  # CHANGE ME: seasons we use, 2023 to 2026. OpenF1 has no data before 2023. range() stops before 2027.
 SESSION_TYPES = ("R", "Q", "S")  # CHANGE ME: R = Race, Q = Qualifying, S = Sprint. Practice is left out to save space.

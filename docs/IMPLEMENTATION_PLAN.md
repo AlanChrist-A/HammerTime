@@ -55,10 +55,10 @@
 
 **✅ Done when:** `docs/results/question.md` is committed **before** any modelling.
 
-## Phase 3: Ingest to bronze
+## Phase 3: Ingest to bronze ✅ (2026-11-30: code and tests done; full 2023-2026 download running)
 **Terms:** **idempotent** (running twice changes nothing), **Dagster asset** (a named piece of data Dagster knows how to build), **partition** (one folder per season/round/session).
 
-**Tasks:** Dagster assets download (from OpenF1) Race, Qualifying and Sprint sessions for 2023-2026 one at a time and save raw tables to bronze Parquet. Delete the OpenF1 JSON cache after each session. Add `hammer ingest <season> [round]`.
+**Tasks:** Dagster assets download (from OpenF1) Race, Qualifying and Sprint sessions for 2023-2026 one at a time and save raw tables to bronze Parquet. Delete the OpenF1 JSON cache after each session. Add `hammer ingest <season> [round]`. Decided by question cards: Dagster now (one partition per season), `location` left out, locked weekends skipped until Phase 6.
 
 **✅ Done when:** one command ingests a season, a second run adds no rows, the Dagster UI shows the assets, and tests pass.
 

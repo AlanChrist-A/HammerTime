@@ -2,7 +2,7 @@
 WHAT: the `hammer` command-line tool. Each command is one short word you type in a terminal.
 WHY: daily jobs should be one command, for example `uv run hammer probe 2024 16 R`.
 USED BY: you, in the terminal. pyproject.toml maps the word `hammer` to the `app` object below.
-USES: Typer (turns Python functions into terminal commands), locked.py, explore/*.py.
+USES: Typer (turns Python functions into terminal commands), locked.py, ingest/bronze.py, explore/*.py.
 SAFE TO CHANGE: add a new command by writing a new function with @app.command() above it.
 """
 
@@ -54,6 +54,18 @@ def confirm_test() -> None:  # No arguments: tracks and rules are fixed in PRERE
     from hammer.explore.confirm_test import run_confirm_test  # Imported inside for speed.
 
     typer.echo(json.dumps(run_confirm_test(), indent=2))  # Run, save and print the result.
+
+
+@app.command()  # The command `hammer ingest` (Phase 3).
+def ingest(  # Arguments: season, then an optional round.
+    season: int,  # e.g. 2024.
+    round_number: int = typer.Argument(None, help="Only this round. Default: the whole season."),  # Optional second argument.
+) -> None:  # Returns nothing; progress is printed.
+    """Download R, Q and S sessions to bronze Parquet. Safe to re-run: finished sessions are skipped."""  # Help text.
+    from hammer.ingest.bronze import ingest as run_ingest  # Imported inside for speed. Renamed so it does not clash with this function's name.
+
+    results = run_ingest(season, round_number)  # Do the work; one line is printed per session.
+    typer.echo(f"done: {sum(not r['skipped'] for r in results)} written, {sum(r['skipped'] for r in results)} already done")  # Summary.
 
 
 @app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".

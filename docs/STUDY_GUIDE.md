@@ -1,7 +1,7 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 2 (2026-11-30).
+**Updated:** every phase. Last update: Phase 3 (2026-11-30).
 
 ---
 
@@ -81,6 +81,22 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **New words:** **MAE** (mean absolute error: average seconds off), **ablation** (remove one feature group and see how much worse it gets), **bootstrap** (resample the races many times to see how much the result could vary), **expanding window** (each test uses all earlier races for training).
 
+### Phase 3 files
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/ingest/bronze.py` | Downloads every R/Q/S session of a season and saves each raw table as Parquet in `data/lake/bronze/`. Skips locked weekends, unfinished sessions and sessions already done; deletes the JSON cache after each session | openf1, config, locked_races.toml | cli, definitions |
+| `src/hammer/orchestration/definitions.py` | The Dagster asset `bronze_openf1`, one partition per season. Shows runs and row counts in the Dagster UI | bronze | Dagster |
+| `tests/test_bronze.py` | Tests with a fake OpenF1: folders, locked skip, re-run adds nothing, cache freed | bronze | pytest |
+| `data/lake/bronze/<table>/season=YYYY/round=RR/session=R\|Q\|S/data.parquet` | One raw table of one session (git-ignored) | — | Phase 4 |
+| `data/lake/bronze/_manifest/YYYY_RR_S.json` | "Done" marker with row counts per table. Delete one to force that session to download again | — | bronze |
+
+**Study order for Phase 3:** `bronze.py` from the bottom up: `ingest` (the loop over sessions) → `ingest_session` (one session) → `write_table` → `season_sessions` (how rounds are numbered) → `locked_rounds`. Then `definitions.py`, which is only a thin wrapper. Then `test_bronze.py`, which shows the four promises the code makes. **Lesson of Phase 3:** write the "done" marker last, so a crash never looks like success.
+
+**Tables saved per session:** drivers, laps, stints, pit, weather, race_control, position (race order), intervals, session_result and car_data (telemetry, one download per driver). `location` (x, y, z) is left out on purpose: it doubles download time and Driver DNA does not need it.
+
+**New words:** **bronze** (raw data, stored as received), **idempotent** (running twice changes nothing), **partition** (one folder per season/round/session, so a query reads only what it needs), **Dagster asset** (a named piece of data Dagster knows how to build), **manifest** (a small file listing what was written).
+
 ### How they connect
 
 ```
@@ -89,7 +105,10 @@ you ──► cli.py ──► locked.py ─────────────
             ├──► explore/session_probe.py ──► sources/openf1.py ──► OpenF1 API (internet)
             │                             ▲            │
             ├──► explore/compare_chart.py ┘            ▼
-            └──► explore/noise_test.py (uses both above) ◄── explore/confirm_test.py
+            ├──► explore/noise_test.py (uses both above) ◄── explore/confirm_test.py
+            └──► ingest/bronze.py ──► openf1.py ... then data/lake/bronze/*.parquet, cache deleted
+                       ▲
+     Dagster UI ──► orchestration/definitions.py
                                                data/cache/ (saved answers)
          config.py  ◄── read by all files (paths and settings)
 ```
@@ -106,6 +125,9 @@ uv run hammer probe 2024 Monza   # measure one session (slow the first time, the
 uv run hammer compare 2024 Monza # chart the top two finishers' fastest laps
 uv run hammer noise-test         # Phase 1 test 1: Suzuka 2026 vs 2024 clipping test, prints PASS/FAIL
 uv run hammer confirm-test       # Phase 1 test 2 (final): Melbourne, Silverstone, Baku
+uv run hammer ingest 2024        # Phase 3: download a whole season to bronze (skips sessions already done)
+uv run hammer ingest 2024 16     # just round 16 (Monza 2024)
+uv run dagster dev -m hammer.orchestration.definitions   # Dagster UI at http://localhost:3000 (Ctrl+C to stop, it uses RAM)
 ```
 
 ---
@@ -137,7 +159,9 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Measure something new | Add a key to the `report` dictionary in `session_probe.py` |
 | Change the chart | Edit `compare_chart.py`: colours, panels, size |
 | Re-run the Phase 1 test differently | **Don't** change the LOCKED numbers in `noise_test.py` quietly. Write the change and the reason in the Phase 1 results first, because the rule was pre-registered |
+| Ingest another OpenF1 table | Add its name to `SESSION_TABLES` in `bronze.py`, delete the `_manifest` files of the sessions you want redone, run `hammer ingest` again |
+| Re-download one session | Delete its file in `data/lake/bronze/_manifest/`, then run `hammer ingest <season> <round>` |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |
 | Undo my experiments | `git checkout -- <file>` (one file) or `git stash` (all changes, saved for later) |
 
-**Never:** edit `config/locked_races.toml` or `uv.lock` by hand, or remove the rate-limit wait in `openf1.py`.
+**Never:** edit `config/locked_races.toml` or `uv.lock` by hand, or remove the rate-limit wait in `openf1.py`, or ingest the locked rounds before Phase 6 (`include_locked=True` is for Phase 6 only).
