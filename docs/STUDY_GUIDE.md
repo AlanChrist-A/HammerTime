@@ -1,7 +1,7 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 1 (2026-11-30).
+**Updated:** every phase. Last update: Phase 2 (2026-11-30).
 
 ---
 
@@ -72,6 +72,14 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | **Least-squares line fit** | The straight line that best fits a few points; its slope is the rate of change (here: acceleration) |
 | **Robust standard deviation** | A spread measure based on the median, so a few extreme values do not distort it |
 | **Signal-to-noise** | How many times bigger the effect is than the random wobble in the data |
+
+### Phase 2 files (no code)
+
+| File | Purpose |
+|---|---|
+| `docs/results/question.md` | The locked Driver DNA question: target, clean-lap rule, features, baselines, success bar, walk-forward plan and what we never claim. **Read this before any Phase 3-6 code.** Every modelling file must follow it |
+
+**New words:** **MAE** (mean absolute error: average seconds off), **ablation** (remove one feature group and see how much worse it gets), **bootstrap** (resample the races many times to see how much the result could vary), **expanding window** (each test uses all earlier races for training).
 
 ### How they connect
 

@@ -2,7 +2,7 @@
 
 An F1 data engineering and ML project on public data. A tested pipeline (OpenF1 → bronze/silver/gold Parquet → dbt on DuckDB) feeds one honest ML result and a dark, broadcast-style website with a 2D race replay and analysis tools.
 
-> **Status:** Phase 1 done on 2026-11-30: the K4 noise test FAILED (two pre-registered tests), so the core question is **Driver DNA** ([ADR 0007](docs/adr/0007-k4-fail-driver-dna.md), [Phase 1 results](docs/results/phase1/README.md)). Phase 0: [results](docs/results/phase0/README.md).
+> **Status:** Phase 2 done on 2026-11-30: the core question is locked as **Driver DNA** ([question.md](docs/results/question.md)), after the K4 noise test failed ([ADR 0007](docs/adr/0007-k4-fail-driver-dna.md), [Phase 1 results](docs/results/phase1/README.md)). Phase 0: [results](docs/results/phase0/README.md).
 
 ## Architecture
 

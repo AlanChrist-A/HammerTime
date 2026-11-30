@@ -43,14 +43,14 @@
 
 **✅ Done when:** one chart compares two drivers on one lap, the data dictionary, size and RAM numbers and data terms are written down, and the locked races file is committed.
 
-## Phase 1: K4 Energy noise test (kill-shot)
+## Phase 1: K4 Energy noise test (kill-shot) ✅ (2026-11-30: FAIL, ADR 0007)
 **Terms:** **noise** (random error in readings), **clipping** (speed stops rising at full throttle because electric power falls).
 
 **Tasks:** pick one published clipping observation and rebuild the speed-vs-distance trace. Measure power noise on steady straights. Pass/fail is fixed before looking: the signature must be **≥ 3x the noise on ≥ 3 laps**, and absent where it should be absent. The rough noise estimate is about ±70 kW per raw sample, so any smoothing must be justified.
 
 **✅ Done when:** a one-page note in `docs/results/` says pass or fail, with charts, and an ADR records it.
 
-## Phase 2: Lock the one question
+## Phase 2: Lock the one question ✅ (2026-11-30: Driver DNA, see docs/results/question.md)
 **Tasks:** Pass → Energy Story. Fail → Driver DNA. Write the question, success metric, baseline, walk-forward plan and what we will never claim.
 
 **✅ Done when:** `docs/results/question.md` is committed **before** any modelling.
