@@ -39,6 +39,15 @@ def compare(  # Arguments: year, location, then optional settings.
     typer.echo(f"saved {out}")  # Tell the user where it went.
 
 
+@app.command("noise-test")  # The command `hammer noise-test` (Phase 1).
+def noise_test() -> None:  # No arguments: the case (Suzuka 2026 vs 2024) is fixed in the pre-registration.
+    """Phase 1 K4 test: is clipping visible above the noise? Prints PASS or FAIL."""  # Help text.
+    from hammer.explore.noise_test import run_noise_test  # Imported inside for speed.
+
+    result = run_noise_test()  # Download (cached), measure, decide, save.
+    typer.echo(json.dumps(result, indent=2, default=str))  # Print the result.
+
+
 @app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".
 def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an existing lock.")) -> None:  # --force is off by default.
     """Write config/locked_races.toml: the final-test races, opened once in Phase 6."""  # Help text.

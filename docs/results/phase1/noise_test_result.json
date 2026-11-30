@@ -1,0 +1,108 @@
+{
+  "verdict": {
+    "test_laps_with_signature": 831,
+    "test_laps_total": 1125,
+    "control_share_with_signature": 0.751,
+    "control_laps_total": 960,
+    "signal_test": "PASS",
+    "absence_test": "FAIL",
+    "K4": "FAIL"
+  },
+  "noise": {
+    "2026_Q": {
+      "power_kw": 32.7261376725094,
+      "speed_kmh": 2.1003500000006854
+    },
+    "2026_R": {
+      "power_kw": 31.748369461552954,
+      "speed_kmh": 1.6997484848483309
+    },
+    "2024_Q": {
+      "power_kw": 23.172436043191716,
+      "speed_kmh": 1.1366599999998426
+    },
+    "2024_R": {
+      "power_kw": 25.052970973855523,
+      "speed_kmh": 1.260210000000017
+    }
+  },
+  "laps_with_signature_by_session": [
+    {
+      "year": 2024,
+      "session": "Q",
+      "sum": 77,
+      "count": 114
+    },
+    {
+      "year": 2024,
+      "session": "R",
+      "sum": 644,
+      "count": 846
+    },
+    {
+      "year": 2026,
+      "session": "Q",
+      "sum": 121,
+      "count": 171
+    },
+    {
+      "year": 2026,
+      "session": "R",
+      "sum": 710,
+      "count": 954
+    }
+  ],
+  "median_signal": [
+    {
+      "year": 2024,
+      "lost_kw": 97.5,
+      "lost_kmh": 7.4
+    },
+    {
+      "year": 2026,
+      "lost_kw": 242.3,
+      "lost_kmh": 40.5
+    }
+  ],
+  "biggest_2026_speed_losses": [
+    {
+      "session": "R",
+      "driver": "HAM",
+      "lap": 35,
+      "lost_kmh": 87.5,
+      "lost_kw": 315.2
+    },
+    {
+      "session": "R",
+      "driver": "LEC",
+      "lap": 16,
+      "lost_kmh": 85.8,
+      "lost_kw": 355.5
+    },
+    {
+      "session": "R",
+      "driver": "HAM",
+      "lap": 43,
+      "lost_kmh": 82.7,
+      "lost_kw": 369.3
+    },
+    {
+      "session": "R",
+      "driver": "HAM",
+      "lap": 33,
+      "lost_kmh": 80.8,
+      "lost_kw": 340.7
+    },
+    {
+      "session": "R",
+      "driver": "LEC",
+      "lap": 37,
+      "lost_kmh": 78.8,
+      "lost_kw": 429.0
+    }
+  ],
+  "charts": [
+    "suzuka_fastest_laps_2026_vs_2024.png",
+    "suzuka_signal_vs_noise.png"
+  ]
+}

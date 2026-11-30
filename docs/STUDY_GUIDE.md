@@ -1,7 +1,7 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 0 (2026-11-29).
+**Updated:** every phase. Last update: Phase 1 (2026-11-30).
 
 ---
 
@@ -50,6 +50,26 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | `config/locked_races.toml` | The locked races. **Never edit by hand** | — | ML (Phase 5+) |
 | `docs/results/phase0/` | Measured numbers, charts and data notes | — | you, README |
 
+### Phase 1 files
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/explore/noise_test.py` | The K4 test: finds full-throttle straights, measures lost power and speed, measures noise, applies the pass/fail rule, draws charts | openf1, session_probe, compare_chart | cli |
+| `tests/test_noise_test.py` | Tests for the line fit, robust spread, straight finder, signal and verdict, on made-up data | noise_test | pytest |
+| `docs/results/phase1/PREREGISTRATION.md` | The pass/fail rule, written **before** opening the data | — | you, results |
+| `docs/results/phase1/` | Verdict, per-lap numbers (`suzuka_laps.csv`) and charts | — | you, README |
+
+**Study order for Phase 1:** read PREREGISTRATION.md first (the rules in plain words), then `noise_test.py` from top to bottom: `rolling_fit` → `robust_std` → `find_straights` → `straight_signal` → `measure_session` → `decide` → `run_noise_test`. Each function matches one section of the pre-registration.
+
+**New words:**
+
+| Word | Meaning |
+|---|---|
+| **Pre-registration** | Writing the test rule down before looking at the data, so you cannot bend it later |
+| **Least-squares line fit** | The straight line that best fits a few points; its slope is the rate of change (here: acceleration) |
+| **Robust standard deviation** | A spread measure based on the median, so a few extreme values do not distort it |
+| **Signal-to-noise** | How many times bigger the effect is than the random wobble in the data |
+
 ### How they connect
 
 ```
@@ -57,7 +77,8 @@ you ──► cli.py ──► locked.py ─────────────
             │                             ▼
             ├──► explore/session_probe.py ──► sources/openf1.py ──► OpenF1 API (internet)
             │                             ▲            │
-            └──► explore/compare_chart.py ┘            ▼
+            ├──► explore/compare_chart.py ┘            ▼
+            └──► explore/noise_test.py (uses both above)
                                                data/cache/ (saved answers)
          config.py  ◄── read by all files (paths and settings)
 ```
@@ -72,6 +93,7 @@ uv run pytest                    # run all tests
 uv run hammer --help             # list the commands
 uv run hammer probe 2024 Monza   # measure one session (slow the first time, then cached)
 uv run hammer compare 2024 Monza # chart the top two finishers' fastest laps
+uv run hammer noise-test         # Phase 1: Suzuka 2026 vs 2024 clipping test, prints PASS/FAIL
 ```
 
 ---
@@ -102,6 +124,7 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Add a data source | Add a file in `src/hammer/sources/` that returns plain lists of dictionaries, like `openf1.py` |
 | Measure something new | Add a key to the `report` dictionary in `session_probe.py` |
 | Change the chart | Edit `compare_chart.py`: colours, panels, size |
+| Re-run the Phase 1 test differently | **Don't** change the LOCKED numbers in `noise_test.py` quietly. Write the change and the reason in the Phase 1 results first, because the rule was pre-registered |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |
 | Undo my experiments | `git checkout -- <file>` (one file) or `git stash` (all changes, saved for later) |
 

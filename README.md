@@ -2,7 +2,7 @@
 
 An F1 data engineering and ML project on public data. A tested pipeline (OpenF1 → bronze/silver/gold Parquet → dbt on DuckDB) feeds one honest ML result and a dark, broadcast-style website with a 2D race replay and analysis tools.
 
-> **Status:** Phase 0 (data check) done on 2026-11-29. See [Phase 0 results](docs/results/phase0/README.md).
+> **Status:** Phase 1 (K4 noise test) run on 2026-11-30: pre-registered rule FAILED, decision pending. See [Phase 1 results](docs/results/phase1/README.md). Phase 0: [results](docs/results/phase0/README.md).
 
 ## Architecture
 
