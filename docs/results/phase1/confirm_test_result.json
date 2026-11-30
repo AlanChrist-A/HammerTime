@@ -1,0 +1,57 @@
+{
+  "K4": "FAIL",
+  "tracks": {
+    "Melbourne": {
+      "bar_kmh": 14.1,
+      "bar_kw": 231.3,
+      "share_2026": 0.344,
+      "laps_2026": 1096,
+      "share_2023": 0.002,
+      "laps_2023": 1179,
+      "signal_test": "PASS",
+      "absence_test": "PASS",
+      "track": "PASS"
+    },
+    "Silverstone": {
+      "bar_kmh": 23.6,
+      "bar_kw": 265.8,
+      "share_2026": 0.157,
+      "laps_2026": 1179,
+      "share_2023": 0.004,
+      "laps_2023": 1123,
+      "signal_test": "FAIL",
+      "absence_test": "PASS",
+      "track": "FAIL"
+    },
+    "Baku": {
+      "bar_kmh": 12.0,
+      "bar_kw": 161.7,
+      "share_2026": 0.141,
+      "laps_2026": 1173,
+      "share_2023": 0.0,
+      "laps_2023": 1115,
+      "signal_test": "FAIL",
+      "absence_test": "PASS",
+      "track": "FAIL"
+    }
+  },
+  "glitch_laps_dropped": 11,
+  "median_kmh": {
+    "Baku": {
+      "2023": 1.5,
+      "2024": 2.7,
+      "2026": 10.8
+    },
+    "Melbourne": {
+      "2023": 4.4,
+      "2024": 6.3,
+      "2026": 14.2
+    },
+    "Silverstone": {
+      "2023": 4.5,
+      "2024": 3.3,
+      "2026": 7.5
+    }
+  },
+  "chart": "confirm_tracks_speed_lost.png"
+}

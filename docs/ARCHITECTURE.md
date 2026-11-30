@@ -9,7 +9,7 @@
 
 A **Formula 1 data and ML project** built on public data. At its centre is **one honest ML result**, and around it sit a tested data pipeline and a dark, broadcast-style website with a 2D race replay and 12 analysis features.
 
-### The core question [Decided: the noise test decides]
+### The core question [Decided 2026-11-30: K4 FAILED → Driver DNA, see ADR 0007]
 
 We first run the **K4 Energy noise test** (Phase 1). It asks whether public telemetry is clean enough to see energy "clipping", the moment a car stops speeding up at full throttle because its electric power runs low.
 

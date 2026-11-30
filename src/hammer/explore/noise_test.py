@@ -107,10 +107,10 @@ def lap_windows(laps: pd.DataFrame) -> pd.DataFrame:  # Keeps timed, non-pit-out
     return laps  # The usable laps.
 
 
-def measure_session(year: int, session_type: str):  # Downloads one session and measures every lap. Returns (lap table, noise dict).
+def measure_session(year: int, session_type: str, location: str = LOCATION):  # Downloads one session and measures every lap. Returns (lap table, noise dict). location: which track (default Suzuka).
     from hammer.sources import openf1  # Our OpenF1 client. Imported here so tests can run without it.
 
-    session = openf1.find_session(year, LOCATION, SESSION_NAMES[session_type])  # Which session.
+    session = openf1.find_session(year, location, SESSION_NAMES[session_type])  # Which session.
     key = session["session_key"]  # Its OpenF1 ID.
     drivers = {d["driver_number"]: d["name_acronym"] for d in openf1.get("drivers", session_key=key)}  # Car number -> code.
     laps = lap_windows(pd.DataFrame(openf1.get("laps", session_key=key)))  # All drivers' usable laps.
@@ -128,7 +128,7 @@ def measure_session(year: int, session_type: str):  # Downloads one session and 
             power_wobble += [s["power_wobble"] for s in signals]  # Collect noise samples.
             speed_wobble += [s["speed_wobble"] for s in signals]  # Same for speed.
             rows.append({  # One row for this lap.
-                "year": year, "session": session_type, "driver": code,  # Which lap.
+                "track": location, "year": year, "session": session_type, "driver": code,  # Which lap.
                 "lap": int(lap["lap_number"]),  # Lap number.
                 "lost_kw": max(s["lost_kw"] for s in signals),  # The lap's signal = its biggest straight value.
                 "lost_kmh": max(s["lost_kmh"] for s in signals),  # Same for speed.

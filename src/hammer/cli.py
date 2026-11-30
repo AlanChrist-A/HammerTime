@@ -48,6 +48,14 @@ def noise_test() -> None:  # No arguments: the case (Suzuka 2026 vs 2024) is fix
     typer.echo(json.dumps(result, indent=2, default=str))  # Print the result.
 
 
+@app.command("confirm-test")  # The command `hammer confirm-test` (Phase 1, second pre-registered test).
+def confirm_test() -> None:  # No arguments: tracks and rules are fixed in PREREGISTRATION_2.md.
+    """Phase 1 final K4 test on Melbourne, Silverstone and Baku. Prints PASS or FAIL."""  # Help text.
+    from hammer.explore.confirm_test import run_confirm_test  # Imported inside for speed.
+
+    typer.echo(json.dumps(run_confirm_test(), indent=2))  # Run, save and print the result.
+
+
 @app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".
 def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an existing lock.")) -> None:  # --force is off by default.
     """Write config/locked_races.toml: the final-test races, opened once in Phase 6."""  # Help text.

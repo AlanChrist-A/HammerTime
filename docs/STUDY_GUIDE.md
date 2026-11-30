@@ -55,11 +55,14 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | File | Purpose | Uses | Used by |
 |---|---|---|---|
 | `src/hammer/explore/noise_test.py` | The K4 test: finds full-throttle straights, measures lost power and speed, measures noise, applies the pass/fail rule, draws charts | openf1, session_probe, compare_chart | cli |
+| `src/hammer/explore/confirm_test.py` | The final K4 test: sets a 'normal slowdown' bar from 2024 on Melbourne, Silverstone and Baku, and checks 2026 (should go above it) and 2023 (should not) | noise_test | cli |
+| `tests/test_confirm_test.py` | Tests for glitch removal, bars, the per-track verdict and the 2-of-3 rule | confirm_test | pytest |
 | `tests/test_noise_test.py` | Tests for the line fit, robust spread, straight finder, signal and verdict, on made-up data | noise_test | pytest |
-| `docs/results/phase1/PREREGISTRATION.md` | The pass/fail rule, written **before** opening the data | — | you, results |
+| `docs/results/phase1/PREREGISTRATION.md` | Test 1 rule (Suzuka), written **before** opening the data | — | you, results |
+| `docs/results/phase1/PREREGISTRATION_2.md` | Test 2 rule (unseen tracks), written after Test 1 failed and before opening the new data | — | you, results |
 | `docs/results/phase1/` | Verdict, per-lap numbers (`suzuka_laps.csv`) and charts | — | you, README |
 
-**Study order for Phase 1:** read PREREGISTRATION.md first (the rules in plain words), then `noise_test.py` from top to bottom: `rolling_fit` → `robust_std` → `find_straights` → `straight_signal` → `measure_session` → `decide` → `run_noise_test`. Each function matches one section of the pre-registration.
+**Study order for Phase 1:** read PREREGISTRATION.md first (the rules in plain words), then `noise_test.py` from top to bottom: `rolling_fit` → `robust_std` → `find_straights` → `straight_signal` → `measure_session` → `decide` → `run_noise_test`. Then `confirm_test.py`, which reuses `measure_session` but changes the bar (`bars` → `above_bars` → `judge_track` → `decide`). Each function matches one section of its pre-registration. **Lesson of Phase 1:** compare against what normal looks like (old cars on the same track), not only against measurement noise.
 
 **New words:**
 
@@ -78,7 +81,7 @@ you ──► cli.py ──► locked.py ─────────────
             ├──► explore/session_probe.py ──► sources/openf1.py ──► OpenF1 API (internet)
             │                             ▲            │
             ├──► explore/compare_chart.py ┘            ▼
-            └──► explore/noise_test.py (uses both above)
+            └──► explore/noise_test.py (uses both above) ◄── explore/confirm_test.py
                                                data/cache/ (saved answers)
          config.py  ◄── read by all files (paths and settings)
 ```
@@ -93,7 +96,8 @@ uv run pytest                    # run all tests
 uv run hammer --help             # list the commands
 uv run hammer probe 2024 Monza   # measure one session (slow the first time, then cached)
 uv run hammer compare 2024 Monza # chart the top two finishers' fastest laps
-uv run hammer noise-test         # Phase 1: Suzuka 2026 vs 2024 clipping test, prints PASS/FAIL
+uv run hammer noise-test         # Phase 1 test 1: Suzuka 2026 vs 2024 clipping test, prints PASS/FAIL
+uv run hammer confirm-test       # Phase 1 test 2 (final): Melbourne, Silverstone, Baku
 ```
 
 ---

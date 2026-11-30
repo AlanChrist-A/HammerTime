@@ -1,9 +1,33 @@
 # Phase 1 results: K4 Energy noise test
 
+> ## Final verdict: **K4 FAIL → core question is Driver DNA** (see [ADR 0007](../../adr/0007-k4-fail-driver-dna.md))
+> Two pre-registered tests were run. Test 1 (Suzuka) failed because its rule was too weak. Test 2 (Melbourne, Silverstone, Baku, [rules](PREREGISTRATION_2.md)) passed on only 1 of 3 tracks; it needed 2. Test 2 was declared final, so there is no third attempt.
+
+## Test 2: confirmation on unseen tracks (final)
+
+**Re-run:** `uv run hammer confirm-test` · **Raw result:** [confirm_test_result.json](confirm_test_result.json) · **Every lap:** [confirm_laps.csv](confirm_laps.csv) · **Chart:** [confirm_tracks_speed_lost.png](confirm_tracks_speed_lost.png)
+
+| Track | 2024 bar (km/h / kW) | 2026 laps above (need ≥ 20 %) | 2023 laps above (need ≤ 5 %) | Track |
+|---|---|---|---|---|
+| Melbourne | 14.1 / 231 | **34.4 %** of 1,096 | 0.2 % of 1,179 | **PASS** |
+| Silverstone | 23.6 / 266 | 15.7 % of 1,179 | 0.4 % of 1,123 | FAIL |
+| Baku | 12.0 / 162 | 14.1 % of 1,173 | 0.0 % of 1,115 | FAIL |
+
+**K4 = FAIL** (1 of 3 tracks passed; at least 2 were needed). 11 glitch laps (over 1,000 kW) were dropped, as the rule says.
+
+**What this means, in plain words:**
+- **The absence side worked well.** Almost no old-car laps (2023) went above the bar on any track, so the 2024-based bar is a good bar.
+- **Clipping is real, but not frequent enough.** In 2026 the typical lap lost more speed at full throttle than in older years: 14.2 against 4.4-6.3 km/h at Melbourne, and 10.8 against 1.5-2.7 km/h at Baku. But at Silverstone and Baku, only about 1 lap in 7 went clearly above the normal range, so public 4 Hz data does not show the effect strongly enough, on enough laps, to build the core project on it.
+- **Something to note, not a claim:** Melbourne was before the mid-season rule changes and Silverstone and Baku were after them. Fewer clearly clipped laps after the changes would fit with those rules reducing clipping, but this test was not designed to show that, so we do not claim it.
+
+---
+
+## Test 1: Suzuka (exploratory after it failed)
+
 **Date:** 2026-11-30 · **Rule:** [PREREGISTRATION.md](PREREGISTRATION.md) (committed before the data was opened) · **Raw result:** [noise_test_result.json](noise_test_result.json) · **Every lap:** [suzuka_laps.csv](suzuka_laps.csv)
 **Re-run:** `uv run hammer noise-test`
 
-## 1. Verdict under the pre-registered rule: **K4 FAIL**
+## 1. Verdict under the first pre-registered rule: FAIL
 
 | Test | Rule | Result | |
 |---|---|---|---|
@@ -11,7 +35,7 @@
 | Absence | ≤ 10 % of Suzuka 2024 laps show it | 75 % (721 of 960) | **FAIL** |
 | **K4** | both must pass | | **FAIL** |
 
-Under the rule as written, the core question becomes **Driver DNA**. Whether to accept that or run a new test is your decision (see section 4).
+You chose to run a second, pre-registered test on unseen tracks (Test 2 above).
 
 ## 2. Noise (1 s window, robust spread)
 
@@ -41,7 +65,7 @@ The rule was too weak. It was **not** the data that was too noisy:
 - The biggest 2026 losses were 79-88 km/h (Hamilton and Leclerc, race). That matches the 50-100 km/h reported by the media from practice.
 - **This is an exploratory observation, not a pass.** We saw the data before thinking of this rule, so it cannot count as the pre-registered test.
 
-## 4. Options (your decision)
+## 4. Options considered (Test 2 was chosen)
 
 1. **Accept the FAIL and move to Driver DNA.** This is the strictest reading.
 2. **Run a second pre-registered test on new tracks we have not looked at.** The rule would be written down first and judged against the 2024 cars on the same track, not against noise. Suzuka is then counted as "used up" (exploratory only). This is a legitimate way to recover from a badly designed test, as long as the new data has not been seen.
@@ -63,4 +87,5 @@ The rule was too weak. It was **not** the data that was too noisy:
 - [x] One published case rebuilt (Suzuka 2026, up to 88 km/h lost against the reported 50-100 km/h)
 - [x] Noise measured, and smoothing justified (1 s window, noise roughly halved)
 - [x] One-page result with charts
-- [ ] ADR recording the outcome (after your decision in section 4)
+- [x] Second pre-registered test on unseen tracks
+- [x] ADR recording the outcome ([ADR 0007](../../adr/0007-k4-fail-driver-dna.md))
