@@ -62,10 +62,10 @@
 
 **✅ Done when:** one command ingests a season, a second run adds no rows, the Dagster UI shows the assets, and tests pass.
 
-## Phase 4: Silver and gold
+## Phase 4: Silver and gold ✅ (2026-12-02: 198 sessions cleaned, 10 gold tables in data/warehouse.duckdb, 31 dbt checks pass + 1 warning; see docs/results/phase4/data_quality.md)
 **Terms:** **Pandera** (rules checked on DataFrames), **dbt model** (one SQL file that builds one table), **dbt test** (a check like "this column is unique").
 
-**Tasks:** Polars cleaning to silver (types, units, distance alignment every 10 m), with Pandera checks. dbt builds the gold tables from ARCHITECTURE §5.3, with tests for unique keys, no nulls in keys and value ranges. Add `hammer build`.
+**Tasks:** Polars cleaning to silver (types, units, distance alignment every 10 m), with Pandera checks. dbt builds the gold tables from ARCHITECTURE §5.3, with tests for unique keys, no nulls in keys and value ranges. Add `hammer build`. Decided by question cards: all draft gold tables except ml_features (Phase 5), 10 m grid for every timed lap, gold in DuckDB via dbt, bad rows dropped and counted.
 
 **✅ Done when:** `hammer build` rebuilds everything, all tests pass, and a data-quality summary is saved.
 

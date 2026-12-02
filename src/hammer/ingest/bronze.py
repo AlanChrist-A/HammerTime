@@ -19,6 +19,7 @@ from hammer.config import BRONZE_DIR, LOCKED_RACES_FILE, SESSION_NAMES  # Folder
 from hammer.sources import openf1  # The polite, cached OpenF1 client.
 
 SESSION_TABLES = ("drivers", "laps", "stints", "pit", "weather", "race_control", "position", "intervals", "session_result")  # One download each per session.
+SEASON_TABLES = ("sessions", "meetings")  # Calendar tables: one download per season, not per session. They hold no lap data, so locked weekends listed there leak nothing.
 PER_DRIVER_TABLES = ("car_data",)  # Too big to download in one go, so OpenF1 is asked once per driver.
 CODE_BY_NAME = {name: code for code, name in SESSION_NAMES.items()}  # Reverse lookup: "Race" -> "R", "Sprint" -> "S".
 
@@ -92,8 +93,20 @@ def ingest_session(s: dict, keep_cache: bool = False) -> dict:  # Downloads one 
     return {"skipped": False, "rows": counts}  # Report what was written.
 
 
+def ingest_calendar(season: int) -> dict:  # Saves the season's session and meeting (race weekend) lists. Small, so rewritten every run.
+    counts = {}  # Table -> rows written.
+    for table in SEASON_TABLES:  # "sessions" and "meetings".
+        df = to_frame(openf1.get(table, year=season))  # One request each (cached), e.g. every session of 2024.
+        folder = BRONZE_DIR / table / f"season={season}"  # One file per season, not per session.
+        folder.mkdir(parents=True, exist_ok=True)  # Make the folder.
+        df.write_parquet(folder / "data.parquet", compression="zstd")  # Overwrite: re-running gives the same file, never extra rows.
+        counts[table] = df.height  # Rows saved.
+    return counts  # e.g. {"sessions": 120, "meetings": 25}.
+
+
 def ingest(season: int, round_number: int | None = None, include_locked: bool = False, log=print) -> list[dict]:  # Ingests a season, or one round of it.
     locked = set() if include_locked else locked_rounds()  # CAREFUL: locked weekends are skipped unless Phase 6 asks for them.
+    log(f"{season} calendar: {ingest_calendar(season)}")  # Names, circuits and dates of every session and weekend (needed by gold dim_event / dim_session).
     results = []  # One entry per session.
     for s in season_sessions(season):  # Every R/Q/S session, in date order.
         label = f"{s['season']} round {s['round']:02d} {s['session']}"  # Readable name for the log, e.g. "2024 round 16 R".

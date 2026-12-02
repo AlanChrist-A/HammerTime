@@ -1,7 +1,7 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 3 (2026-11-30).
+**Updated:** every phase. Last update: Phase 4 (2026-12-02).
 
 ---
 
@@ -97,6 +97,29 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **New words:** **bronze** (raw data, stored as received), **idempotent** (running twice changes nothing), **partition** (one folder per season/round/session, so a query reads only what it needs), **Dagster asset** (a named piece of data Dagster knows how to build), **manifest** (a small file listing what was written).
 
+### Phase 4 files
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/clean/rules.py` | The cleaning rules as small pure functions: parse times, drop bad telemetry, match readings to laps, distance from speed x time, 10 m alignment, max power, track-status periods, corner finding and corner measures | numpy, polars, noise_test.rolling_fit | silver |
+| `src/hammer/clean/checks.py` | Pandera rules each silver table must pass (ranges, unique keys, end after start). A failure **stops** the build | pandera | silver |
+| `src/hammer/clean/silver.py` | For each bronze session: read, clean, check, write silver Parquet + manifest. Also the calendar and session index | rules, checks, config | build, definitions |
+| `src/hammer/build.py` | `hammer build`: silver, then `dbt build`, then the quality summary | silver, dbt, duckdb | cli, definitions |
+| `dbt/dbt_project.yml`, `dbt/profiles.yml` | dbt settings and the DuckDB connection (`data/warehouse.duckdb`) | — | dbt |
+| `dbt/macros/silver.sql` | `{{ silver('laps') }}` = read every silver laps file | — | staging models |
+| `dbt/models/staging/stg_*.sql` | One thin model per silver table (not stored, pasted into gold queries) | silver Parquet | gold models |
+| `dbt/models/gold/*.sql` | The gold tables: dim_event, dim_session, dim_driver, fct_lap (with `is_clean`), fct_stint, fct_telemetry_dist, fct_position, fct_corner, fct_weather, fct_track_status | staging | Phase 5, site |
+| `dbt/models/gold/schema.yml` | dbt tests on every gold table | tests/generic | dbt |
+| `dbt/tests/generic/*.sql` | Our own reusable tests: `unique_combination`, `accepted_range` | — | schema.yml |
+| `tests/test_rules.py` | Tests of each cleaning rule and one Pandera check on hand-made data | rules, checks | pytest |
+| `docs/results/phase4/data_quality.md` | Rows dropped per rule, gold row counts, clean-lap share, dbt warnings | — | you, reviewers |
+
+**Study order for Phase 4:** `rules.py` top to bottom (each function has a test in `test_rules.py`; read them side by side) → `checks.py` → `silver.py` `build_session` (it calls the rules in order) → `dbt/models/gold/fct_lap.sql` (the clean-lap rule in SQL) → `schema.yml` → `build.py`. **Lesson of Phase 4:** the checks found four real oddities in F1 data (1,000 s garage "laps", braking after the field's corner point, stints ending before they start, a red flag after the last lap). Each was fixed as a rule with a count, not hidden.
+
+**Layers in one line:** bronze = as received · silver = cleaned and typed, per session · gold = joined tables for questions, in DuckDB.
+
+**New words:** **silver/gold** (cleaned layer / question-ready layer), **Pandera** (checks rules on a table), **dbt model** (one SQL file = one table or view), **dbt test** (a query that returns the rows breaking a rule; zero rows = pass), **view** (a saved query, no stored copy), **ephemeral** (not stored at all; pasted into the queries that use it), **macro** (a reusable SQL snippet), **resample / align by distance** (values at fixed points along the track so laps can be compared point for point).
+
 ### How they connect
 
 ```
@@ -108,7 +131,9 @@ you ──► cli.py ──► locked.py ─────────────
             ├──► explore/noise_test.py (uses both above) ◄── explore/confirm_test.py
             └──► ingest/bronze.py ──► openf1.py ... then data/lake/bronze/*.parquet, cache deleted
                        ▲
-     Dagster UI ──► orchestration/definitions.py
+     Dagster UI ──► orchestration/definitions.py  (bronze_openf1 → silver_tables → gold_tables)
+            └──► build.py ──► clean/silver.py (rules.py + checks.py) ──► data/lake/silver/*.parquet
+                     └──► dbt (dbt/models/*.sql) ──► data/warehouse.duckdb (gold) ──► docs/results/phase4/data_quality.md
                                                data/cache/ (saved answers)
          config.py  ◄── read by all files (paths and settings)
 ```
@@ -127,6 +152,9 @@ uv run hammer noise-test         # Phase 1 test 1: Suzuka 2026 vs 2024 clipping 
 uv run hammer confirm-test       # Phase 1 test 2 (final): Melbourne, Silverstone, Baku
 uv run hammer ingest 2024        # Phase 3: download a whole season to bronze (skips sessions already done)
 uv run hammer ingest 2024 16     # just round 16 (Monza 2024)
+uv run hammer build             # Phase 4: silver + gold + quality summary (only new sessions are cleaned)
+uv run hammer build --force     # re-clean every session (after you change a rule)
+uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
 uv run dagster dev -m hammer.orchestration.definitions   # Dagster UI at http://localhost:3000 (Ctrl+C to stop, it uses RAM)
 ```
 
@@ -161,6 +189,9 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Re-run the Phase 1 test differently | **Don't** change the LOCKED numbers in `noise_test.py` quietly. Write the change and the reason in the Phase 1 results first, because the rule was pre-registered |
 | Ingest another OpenF1 table | Add its name to `SESSION_TABLES` in `bronze.py`, delete the `_manifest` files of the sessions you want redone, run `hammer ingest` again |
 | Re-download one session | Delete its file in `data/lake/bronze/_manifest/`, then run `hammer ingest <season> <round>` |
+| Change a cleaning rule | Edit the function in `clean/rules.py`, add or change its test in `test_rules.py`, run `uv run pytest`, then `uv run hammer build --force` |
+| Add a gold table | Add `dbt/models/gold/<name>.sql`, add its tests to `schema.yml`, add its name to `GOLD_TABLES` in `build.py`, run `uv run hammer build` |
+| Add a dbt test | Add it under the table in `dbt/models/gold/schema.yml`; `severity: warn` reports without failing |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |
 | Undo my experiments | `git checkout -- <file>` (one file) or `git stash` (all changes, saved for later) |
 

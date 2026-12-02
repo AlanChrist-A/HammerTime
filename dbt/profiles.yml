@@ -1,0 +1,10 @@
+# WHAT: tells dbt which database to connect to. Here: a local DuckDB file, so no server is needed.
+# SAFE TO CHANGE: threads (more = faster but more RAM). Keep 1 on this laptop.
+
+hammer:  # Must match `profile:` in dbt_project.yml.
+  target: local  # Which output below to use by default.
+  outputs:  # Possible connections.
+    local:  # The only one for now.
+      type: duckdb  # Uses the dbt-duckdb adapter.
+      path: "{{ env_var('HAMMER_WAREHOUSE', '../data/warehouse.duckdb') }}"  # The database file. `hammer build` sets HAMMER_WAREHOUSE to the full path.
+      threads: 1  # One model at a time, to keep RAM low.

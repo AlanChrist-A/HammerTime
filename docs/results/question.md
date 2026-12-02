@@ -87,4 +87,4 @@ MAE for B0, B1, M0 and M1; the gain with its 95 % range; the gain split by year,
 
 ## Changes
 
-None yet.
+- **2026-12-02 (Phase 4, before any model or feature table):** the clean-lap rule said "yellow flag in its sector". OpenF1 numbers yellow flags by **marshal sector** (about 20 per track), and these cannot be matched to the 3 timing sectors without track position data, which we do not download. The rule is therefore made **stricter**: a lap is not clean if a yellow or double yellow was shown **anywhere on track** while the lap was being driven. This removes a few more laps and cannot make the model look better. Built in `dbt/models/gold/fct_lap.sql`.

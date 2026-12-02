@@ -13,9 +13,12 @@ requires-python = ">=3.12,<3.13"  # CHANGE ME: Python 3.12 only, because FastF1,
 dependencies = [
     "dagster>=1.13.31",  # dagster: runs pipeline steps (assets) and records each run (Phase 3+).
     "dagster-webserver>=1.13.31",  # dagster-webserver: the Dagster web UI (`uv run dagster dev`).
+    "dbt-duckdb>=1.11.1",  # dbt-duckdb: dbt (SQL models + tests) running on DuckDB; builds the gold tables (Phase 4).
+    "duckdb>=2.0.1",  # duckdb: a small SQL database in one file; runs SQL directly on Parquet (Phase 4).
     "httpx>=0.29.0",  # httpx: downloads data from the OpenF1 web API.
     "matplotlib>=3.11.2",  # matplotlib: draws charts as image files.
     "pandas>=3.1.1",  # pandas: the most common table (DataFrame) library.
+    "pandera[polars]>=0.36.0",  # pandera: checks that tables follow rules (ranges, unique keys); guards silver (Phase 4).
     "polars>=2.2.0",  # polars: a faster, lower-memory table library, used for heavy cleaning.
     "psutil>=7.2.2",  # psutil: reads memory use, for the RAM measurements.
     "typer>=0.29.3",  # typer: turns Python functions into `hammer` terminal commands.

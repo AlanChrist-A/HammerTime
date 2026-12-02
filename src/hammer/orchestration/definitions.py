@@ -4,7 +4,7 @@ WHY: Dagster shows each asset in a web UI, records every run and its row counts,
 HOW TO OPEN THE UI: `uv run dagster dev -m hammer.orchestration.definitions`, then open http://localhost:3000.
      In the UI: Assets -> bronze_openf1 -> Materialize -> pick a season. Close the UI (Ctrl+C) when done; it uses RAM.
 USED BY: Dagster only. `hammer ingest` does the same work without Dagster.
-USES: ingest/bronze.py (the real work lives there, so it can be tested without Dagster).
+USES: ingest/bronze.py, clean/silver.py and build.py (the real work lives there, so it can be tested without Dagster).
 SAFE TO CHANGE: add a new asset with @asset below. Keep the work itself in a normal Python module, not here.
 """
 
@@ -28,4 +28,27 @@ def bronze_openf1(context: AssetExecutionContext) -> MaterializeResult:  # Dagst
     })
 
 
-defs = Definitions(assets=[bronze_openf1])  # Dagster looks for a variable of type Definitions in this module.
+@asset(partitions_def=SEASON_PARTITIONS, group_name="silver", deps=[bronze_openf1])  # Silver for one season; deps = drawn after bronze in the UI's lineage graph.
+def silver_tables(context: AssetExecutionContext) -> MaterializeResult:  # Bronze -> silver for the season picked in the UI.
+    """Cleaned, typed silver tables (Polars + Pandera checks) for one season, in data/lake/silver."""  # Shown in the UI.
+    from hammer.clean.silver import build_silver  # Imported inside so the UI starts fast.
+
+    results = build_silver(int(context.partition_key), log=context.log.info)  # Run the cleaning; progress goes to the run log.
+    return MaterializeResult(metadata={"sessions_built": sum(not r["skipped"] for r in results)})  # Shown on the asset page.
+
+
+@asset(group_name="gold", deps=[silver_tables])  # Gold is not split by season: dbt rebuilds every gold table from all silver.
+def gold_tables(context: AssetExecutionContext) -> MaterializeResult:  # Silver -> gold with dbt, plus the quality summary.
+    """Gold tables in data/warehouse.duckdb, built and tested by dbt. Same as `hammer build` after silver."""  # Shown in the UI.
+    from hammer.build import run_dbt, summarise, write_summary  # Imported inside so the UI starts fast.
+
+    results = run_dbt()  # Build and test every gold model.
+    failed = [r for r in results if r["status"] in ("fail", "error")]  # Real failures.
+    if failed:  # CAREFUL: never mark gold as built if a test failed.
+        raise RuntimeError(f"dbt build failed: {failed}")  # The run shows as failed in the UI.
+    summary = summarise()  # Row counts and dropped rows.
+    write_summary(summary, results)  # Save docs/results/phase4/data_quality.*.
+    return MaterializeResult(metadata={f"rows_{t}": n for t, n in summary["gold_rows"].items()})  # Row count per gold table, shown in the UI.
+
+
+defs = Definitions(assets=[bronze_openf1, silver_tables, gold_tables])  # Dagster looks for a variable of type Definitions in this module.

@@ -2,7 +2,7 @@
 WHAT: the `hammer` command-line tool. Each command is one short word you type in a terminal.
 WHY: daily jobs should be one command, for example `uv run hammer probe 2024 16 R`.
 USED BY: you, in the terminal. pyproject.toml maps the word `hammer` to the `app` object below.
-USES: Typer (turns Python functions into terminal commands), locked.py, ingest/bronze.py, explore/*.py.
+USES: Typer (turns Python functions into terminal commands), locked.py, ingest/bronze.py, build.py, explore/*.py.
 SAFE TO CHANGE: add a new command by writing a new function with @app.command() above it.
 """
 
@@ -66,6 +66,15 @@ def ingest(  # Arguments: season, then an optional round.
 
     results = run_ingest(season, round_number)  # Do the work; one line is printed per session.
     typer.echo(f"done: {sum(not r['skipped'] for r in results)} written, {sum(r['skipped'] for r in results)} already done")  # Summary.
+
+
+@app.command()  # The command `hammer build` (Phase 4).
+def build(force: bool = typer.Option(False, help="Rebuild silver for every session, not only new or changed ones.")) -> None:  # --force is off by default.
+    """Bronze -> silver (Polars + Pandera) -> gold (dbt + DuckDB), then save the data-quality summary."""  # Help text.
+    from hammer.build import run_build  # Imported inside for speed.
+
+    run_build(force=force)  # Do it all; progress lines are printed. Stops with an error if any quality check fails.
+    typer.echo("summary: docs/results/phase4/data_quality.md")  # Where to look.
 
 
 @app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".

@@ -23,6 +23,8 @@ def fake(monkeypatch, tmp_path):  # monkeypatch swaps real functions for fakes; 
 
     def fake_get(endpoint, **params):  # Stands in for openf1.get.
         calls.append((endpoint, params))  # Remember the call.
+        if endpoint == "meetings":  # The season's race weekends.
+            return [{"meeting_key": 1}, {"meeting_key": 2}]  # Two weekends.
         if endpoint == "sessions":  # The season's session list.
             return SESSIONS  # Our fake season.
         if endpoint == "drivers":  # Two drivers in every session.
@@ -57,7 +59,7 @@ def test_second_run_adds_nothing(fake):  # Idempotent: a re-run downloads nothin
     before = len(calls)  # Downloads so far.
     again = bronze.ingest(2024, log=lambda msg: None)  # Second run.
     assert all(r["skipped"] for r in again)  # Every session already done.
-    assert len(calls) - before == 1  # Only the season's session list is read again (the calendar is faked separately), no session data.
+    assert len(calls) - before == 3  # Only the season's calendar tables (sessions twice, meetings once) are read again; no session data.
     assert pl.read_parquet(lake / "car_data" / "**" / "*.parquet").height == 12  # Still 2 sessions x 6 rows.
 
 

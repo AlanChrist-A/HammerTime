@@ -1,0 +1,119 @@
+# WHAT: the tests dbt runs on every gold table during `hammer build` (`dbt build` builds a table, then tests it at once).
+# HOW TO READ: each "data_tests" item is one check. not_null = no empty values; unique = no repeats;
+#   accepted_values = only these values; relationships = every value exists in another table;
+#   unique_combination and accepted_range are our own tests in dbt/tests/generic/.
+# SAFE TO CHANGE: add tests freely. "severity: warn" means "report it but do not fail the build".
+
+version: 2  # The format of this file.
+
+models:  # One entry per gold table.
+  - name: dim_session  # Sessions.
+    columns:  # Column tests.
+      - name: session_key  # The key.
+        data_tests: [unique, not_null]  # Every session once, never empty.
+      - name: session  # R, Q or S.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["R", "Q", "S"]  # Only these three.
+      - name: track_length_m  # Measured lap length.
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 3000  # The shortest F1 track (Monaco) is about 3.3 km.
+                max_value: 7500  # The longest (Spa) is about 7 km.
+
+  - name: dim_event  # Race weekends.
+    columns:
+      - name: meeting_key  # The key.
+        data_tests: [unique, not_null]  # Every weekend once.
+
+  - name: dim_driver  # Drivers per season.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["season", "driver_number"]  # One row per driver per season.
+
+  - name: fct_lap  # Laps.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["session_key", "driver_number", "lap_number"]  # One row per lap.
+    columns:
+      - name: session_key  # Every lap belongs to a known session.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_session')  # The other table.
+                field: session_key  # Its matching column.
+      - name: lap_number
+        data_tests: [not_null]  # Never empty.
+      - name: tyre_age_laps
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0  # Tyre age cannot be negative.
+      - name: compound
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]  # The five F1 compounds.
+              config:
+                severity: warn  # OpenF1 sometimes sends "UNKNOWN"; report it, do not stop.
+
+  - name: fct_stint  # Stints.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["session_key", "driver_number", "stint_number"]  # One row per stint.
+
+  - name: fct_telemetry_dist  # 10 m telemetry (a view; uniqueness is checked in silver by Pandera).
+    columns:
+      - name: session_key
+        data_tests: [not_null]  # Every row knows its session.
+
+  - name: fct_position  # Position changes.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["session_key", "driver_number", "changed_at"]  # One change per car per moment.
+    columns:
+      - name: position
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 1  # 1st is the best possible...
+                max_value: 24  # ...and no grid has had more than 22 cars in these seasons.
+
+  - name: fct_corner  # Corner measurements.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["session_key", "driver_number", "lap_number", "corner"]  # One row per lap and corner.
+    columns:
+      - name: min_speed_kmh
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0  # Not negative...
+                max_value: 400  # ...and not faster than any F1 car.
+
+  - name: fct_weather  # Weather per minute.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["session_key", "minute"]  # One row per session-minute.
+
+  - name: fct_track_status  # Yellow / SC / VSC / red periods.
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["YELLOW", "DOUBLE YELLOW", "SC", "VSC", "RED"]  # Only these kinds.
+      - name: duration_s
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0  # A period cannot end before it starts.

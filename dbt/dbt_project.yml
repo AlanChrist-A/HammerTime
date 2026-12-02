@@ -1,0 +1,24 @@
+# WHAT: the dbt project settings. dbt turns each .sql file in models/ into one table or view in data/warehouse.duckdb.
+# WHY: gold tables are plain SQL, easy to read, and every one has tests (models/gold/schema.yml).
+# RUN: `uv run hammer build` (runs silver, then dbt, then writes the quality summary). dbt alone: see docs/STUDY_GUIDE.md.
+# SAFE TO CHANGE: materializations below (table = stored copy, view = saved query, ephemeral = pasted into the query that uses it).
+
+name: hammer  # Project name; the {{ ref() }} function looks models up inside it.
+version: "1.0.0"  # Our own version number for the dbt project.
+config-version: 2  # The format of this file (dbt's current one).
+profile: hammer  # Which connection in profiles.yml to use.
+
+model-paths: ["models"]  # Where the SQL models live.
+macro-paths: ["macros"]  # Where reusable SQL snippets (macros) live.
+test-paths: ["tests"]  # Where custom tests live.
+clean-targets: ["target"]  # What `dbt clean` deletes (compiled files).
+
+vars:  # Values the SQL can read with {{ var('name') }}.
+  silver: "../data/lake/silver"  # Where silver Parquet is. `hammer build` passes the full path instead, so it works from any folder.
+
+models:  # Settings per folder of models.
+  hammer:  # This project.
+    staging:  # models/staging: one thin model per silver table.
+      +materialized: ephemeral  # Not stored; pasted into the gold queries as a sub-query. Saves disk.
+    gold:  # models/gold: the tables the site and ML use.
+      +materialized: table  # Stored as real tables in data/warehouse.duckdb, so reading them is fast.
