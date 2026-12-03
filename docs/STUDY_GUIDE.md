@@ -1,7 +1,7 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 4 (2026-12-02).
+**Updated:** every phase. Last update: Phase 5 (2026-12-03).
 
 ---
 
@@ -120,6 +120,23 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **New words:** **silver/gold** (cleaned layer / question-ready layer), **Pandera** (checks rules on a table), **dbt model** (one SQL file = one table or view), **dbt test** (a query that returns the rows breaking a rule; zero rows = pass), **view** (a saved query, no stored copy), **ephemeral** (not stored at all; pasted into the queries that use it), **macro** (a reusable SQL snippet), **resample / align by distance** (values at fixed points along the track so laps can be compared point for point).
 
+### Phase 5 files
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `dbt/models/gold/fct_lap_style.sql` | The six raw style measurements per lap: braking point, throttle pickup, min corner speed (from corners), coasting share, full-throttle share, throttle wobble (from 10 m telemetry) | fct_corner, fct_telemetry_dist | features.py |
+| `src/hammer/model/features.py` | Builds `ml_features`: (last clean lap, next clean lap) pairs in a stint, base features, style fingerprint (earlier races) and recent style (last 5 clean laps), each "as of" the start of the next lap. `check_no_future()` counts rule breaks (must be 0) | gold tables, silver intervals | walk_forward, cli, definitions |
+| `src/hammer/model/walk_forward.py` | The ladder B0, B1, M0, M1; the 12-setting tuning on 2024 (once, then frozen); the walk-forward loop; the bootstrap gain; MLflow logging; the summary | ml_features.parquet, lightgbm, mlflow | cli, definitions |
+| `config/lgbm_params.json` | The frozen LightGBM settings chosen by tuning. Do not edit by hand | — | walk_forward (and Phase 6) |
+| `tests/test_features.py` | Lap pairs, and the **no-future test**: change everything after a cut-off time, rebuild, and check earlier rows did not change | features | pytest |
+| `tests/test_walk_forward.py` | B1 fallbacks, the bootstrap gain, and "training is always older than the test weekend" | walk_forward | pytest |
+| `docs/results/phase5/walk_forward.md` | MAE per model and season, and the style gain with its 95 % range | — | you, reviewers |
+| `docs/results/phase5/tuning.json` | The score of every grid setting, best first | — | you, reviewers |
+
+**Study order for Phase 5:** `docs/results/question.md` (what we promised) → `fct_lap_style.sql` → `features.py` top to bottom: `pairs`, `fingerprint`, `recent`, `build_features`, `check_no_future` → `test_features.py` (read `after_cutoff` slowly: it is the proof) → `walk_forward.py`: `walk`, `b1_predict`, `fit_predict`, `bootstrap_gain`, `tune`, `run_phase5` → `test_walk_forward.py` → the results file.
+
+**New words:** **feature** (an input column the model reads), **target** (the column it predicts), **baseline** (a simple rule the model must beat), **walk-forward** (train on the past, test on the next weekend, move on), **data leakage** (a feature that secretly contains the future), **as-of join** (for each row, take the latest value from another table at or before a time), **LightGBM** (many small decision trees, each fixing the last one's errors), **hyperparameters / settings** (choices like tree size, made before training), **MAE** (average size of the miss), **bootstrap** (resample whole weekends many times to see how much the result could wobble), **MLflow** (a logbook of every training run).
+
 ### How they connect
 
 ```
@@ -134,6 +151,9 @@ you ──► cli.py ──► locked.py ─────────────
      Dagster UI ──► orchestration/definitions.py  (bronze_openf1 → silver_tables → gold_tables)
             └──► build.py ──► clean/silver.py (rules.py + checks.py) ──► data/lake/silver/*.parquet
                      └──► dbt (dbt/models/*.sql) ──► data/warehouse.duckdb (gold) ──► docs/results/phase4/data_quality.md
+                                                        │
+            ├──► model/features.py ◄────────────────────┘  ──► data/lake/gold/ml_features.parquet (+ table ml_features)
+            └──► model/walk_forward.py ──► lightgbm ──► data/mlflow.db (MLflow) + docs/results/phase5/walk_forward.md
                                                data/cache/ (saved answers)
          config.py  ◄── read by all files (paths and settings)
 ```
@@ -154,6 +174,9 @@ uv run hammer ingest 2024        # Phase 3: download a whole season to bronze (s
 uv run hammer ingest 2024 16     # just round 16 (Monza 2024)
 uv run hammer build             # Phase 4: silver + gold + quality summary (only new sessions are cleaned)
 uv run hammer build --force     # re-clean every session (after you change a rule)
+uv run hammer features          # Phase 5: build ml_features and check the no-future rule
+uv run hammer train             # Phase 5: tune once (if config/lgbm_params.json is missing), then walk forward B0/B1/M0/M1
+uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # MLflow UI at http://localhost:5000 (Ctrl+C to stop)
 uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
 uv run dagster dev -m hammer.orchestration.definitions   # Dagster UI at http://localhost:3000 (Ctrl+C to stop, it uses RAM)
 ```
@@ -192,7 +215,10 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Change a cleaning rule | Edit the function in `clean/rules.py`, add or change its test in `test_rules.py`, run `uv run pytest`, then `uv run hammer build --force` |
 | Add a gold table | Add `dbt/models/gold/<name>.sql`, add its tests to `schema.yml`, add its name to `GOLD_TABLES` in `build.py`, run `uv run hammer build` |
 | Add a dbt test | Add it under the table in `dbt/models/gold/schema.yml`; `severity: warn` reports without failing |
+| Add a model feature | Add the column in `features.py` (as of the start of lap N!), add its name to `BASE_FEATURES` or `STYLE_FEATURES`, add a proof column to `check_no_future` if it uses a new time, run `uv run pytest tests/test_features.py`. Write it in question.md "Changes" first |
+| Try other LightGBM settings | **Don't** after Phase 5: the settings are frozen. Before tuning: edit `GRID` in `walk_forward.py` and run `hammer train --retune` |
+| Look at the runs | `uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |
 | Undo my experiments | `git checkout -- <file>` (one file) or `git stash` (all changes, saved for later) |
 
-**Never:** edit `config/locked_races.toml` or `uv.lock` by hand, or remove the rate-limit wait in `openf1.py`, or ingest the locked rounds before Phase 6 (`include_locked=True` is for Phase 6 only).
+**Never:** edit `config/locked_races.toml` or `uv.lock` by hand, or remove the rate-limit wait in `openf1.py`, or ingest the locked rounds before Phase 6 (`include_locked=True` is for Phase 6 only), or edit `config/lgbm_params.json` by hand.

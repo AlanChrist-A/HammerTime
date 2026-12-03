@@ -1,0 +1,19 @@
+{
+  "frozen_on": "Phase 5",
+  "tuned_on": "2024 test weekends (train 2023 + earlier 2024), model M0",
+  "params": {
+    "num_leaves": 15,
+    "learning_rate": 0.03,
+    "num_boost_round": 200
+  },
+  "fixed": {
+    "objective": "l1",
+    "min_data_in_leaf": 50,
+    "feature_fraction": 0.9,
+    "seed": 7,
+    "deterministic": true,
+    "force_col_wise": true,
+    "num_threads": 4,
+    "verbose": -1
+  }
+}

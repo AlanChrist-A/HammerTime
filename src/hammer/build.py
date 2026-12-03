@@ -18,7 +18,7 @@ from hammer.config import DBT_DIR, RESULTS_DIR, SILVER_DIR, WAREHOUSE_FILE  # Fo
 
 PHASE4_DIR = RESULTS_DIR / "phase4"  # Where the quality summary goes (committed, so reviewers can see it).
 GOLD_TABLES = ("dim_event", "dim_session", "dim_driver", "fct_lap", "fct_stint", "fct_telemetry_dist",  # Every gold model,
-               "fct_position", "fct_corner", "fct_weather", "fct_track_status")  # in the order shown in the summary.
+               "fct_position", "fct_corner", "fct_weather", "fct_track_status", "fct_lap_style")  # in the order shown in the summary.
 
 
 def run_dbt() -> list[dict]:  # Runs `dbt build` (build every model, then test it). Returns one line per model or test.

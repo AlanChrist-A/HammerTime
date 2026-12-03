@@ -51,4 +51,22 @@ def gold_tables(context: AssetExecutionContext) -> MaterializeResult:  # Silver 
     return MaterializeResult(metadata={f"rows_{t}": n for t, n in summary["gold_rows"].items()})  # Row count per gold table, shown in the UI.
 
 
-defs = Definitions(assets=[bronze_openf1, silver_tables, gold_tables])  # Dagster looks for a variable of type Definitions in this module.
+@asset(group_name="ml", deps=[gold_tables])  # Phase 5: the features table, built from gold.
+def ml_features(context: AssetExecutionContext) -> MaterializeResult:  # One run builds the whole table.
+    """ml_features: one row per (last clean lap, next clean lap) pair in a stint, Race + Sprint, checked for no future data."""  # Shown in the UI.
+    from hammer.model.features import write_features  # The real work lives in model/features.py.
+
+    df = write_features()  # Build, check the no-future rule, save.
+    return MaterializeResult(metadata={"rows": df.height})  # Shown on the asset page.
+
+
+@asset(group_name="ml", deps=[ml_features])  # Phase 5: the walk-forward models, after the features.
+def walk_forward(context: AssetExecutionContext) -> MaterializeResult:  # Tunes once, then walks forward.
+    """B0, B1, M0, M1 walk-forward from 2024 round 1, logged to MLflow. Same as `hammer train`."""  # Shown in the UI.
+    from hammer.model.walk_forward import run_phase5  # The real work lives in model/walk_forward.py.
+
+    s = run_phase5(log=context.log.info)  # Progress goes to the Dagster run log.
+    return MaterializeResult(metadata={"mae_M0": s["mae"]["M0"], "mae_M1": s["mae"]["M1"], "gain": s["gain_all"]["gain"]})  # Headline numbers.
+
+
+defs = Definitions(assets=[bronze_openf1, silver_tables, gold_tables, ml_features, walk_forward])  # Dagster looks for a variable of type Definitions in this module.

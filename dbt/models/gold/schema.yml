@@ -117,3 +117,22 @@ models:  # One entry per gold table.
           - accepted_range:
               arguments:
                 min_value: 0  # A period cannot end before it starts.
+
+  - name: fct_lap_style  # Raw driving-style measurements per lap (Phase 5).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["session_key", "driver_number", "lap_number"]  # One row per lap.
+    columns:
+      - name: full_throttle_share
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0  # A share is between 0...
+                max_value: 1  # ...and 1.
+      - name: coasting_share
+        data_tests:
+          - accepted_range:
+              arguments:
+                min_value: 0  # Same for coasting.
+                max_value: 1

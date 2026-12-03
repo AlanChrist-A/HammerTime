@@ -69,12 +69,14 @@
 
 **✅ Done when:** `hammer build` rebuilds everything, all tests pass, and a data-quality summary is saved.
 
-## Phase 5: Baseline, model, MLflow
+## Phase 5: Baseline, model, MLflow ✅
 **Terms:** **baseline** (simple method the model must beat), **walk-forward** (train on the past, test on the next race, move forward), **data leakage** (the model accidentally sees the future).
 
 **Tasks:** build `ml_features` with a test that no feature uses future laps. Build the baseline first, then LightGBM, and a small PyTorch model only if the question needs it. Log every run to MLflow. The locked races are never touched.
 
 **✅ Done when:** walk-forward results compare model and baseline across 2023 to mid-2026. An honest "no gain" result is acceptable.
+
+**As built (2026-12-03):** decided by question cards: pairs inside one tyre stint, fingerprint from all earlier races, a 12-setting grid tuned on 2024 with M0, MLflow in `data/mlflow.db`. `hammer features` + `hammer train`. Result: [walk_forward.md](results/phase5/walk_forward.md).
 
 ## Phase 6: Evaluation report + locked test
 **Tasks:** report error with confidence intervals, failure cases and the ablation (with vs without the key feature). Then **open the locked 6 races once** and record the final score.

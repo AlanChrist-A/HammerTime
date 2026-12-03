@@ -77,6 +77,25 @@ def build(force: bool = typer.Option(False, help="Rebuild silver for every sessi
     typer.echo("summary: docs/results/phase4/data_quality.md")  # Where to look.
 
 
+@app.command()  # The command `hammer features` (Phase 5).
+def features() -> None:  # No arguments.
+    """Build ml_features from gold (Race + Sprint lap pairs), check the no-future rule, save it."""  # Help text.
+    from hammer.model.features import FEATURES_FILE, write_features  # Imported inside for speed.
+
+    df = write_features()  # Build, check and save. Stops with an error if any row uses future data.
+    typer.echo(f"ml_features: {df.height:,} rows -> {FEATURES_FILE}")  # Where it went.
+
+
+@app.command()  # The command `hammer train` (Phase 5).
+def train(retune: bool = typer.Option(False, help="CAREFUL: tune again and overwrite the frozen settings.")) -> None:  # --retune is off by default.
+    """Walk-forward B0, B1, M0 and M1 from 2024 round 1 to 2026 round 17, logged to MLflow."""  # Help text.
+    from hammer.model.walk_forward import run_phase5  # Imported inside for speed.
+
+    s = run_phase5(retune=retune)  # Tune once if needed, then walk forward. Progress lines are printed.
+    typer.echo(f"MAE {s['mae']} | gain M0-M1 {s['gain_all']}")  # Short result.
+    typer.echo("summary: docs/results/phase5/walk_forward.md")  # Where to look.
+
+
 @app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".
 def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an existing lock.")) -> None:  # --force is off by default.
     """Write config/locked_races.toml: the final-test races, opened once in Phase 6."""  # Help text.

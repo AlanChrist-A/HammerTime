@@ -177,6 +177,8 @@ Parquet files are split into folders by `season=YYYY/round=RR/session=R|Q|S/`. T
 
 **As built in Phase 4 (2026-12-02):** gold lives in `data/warehouse.duckdb`, built by dbt from silver Parquet. `fct_telemetry_dist` is a **view** over silver (no second copy of ~70 M rows). Distance comes from speed x time, scaled so every lap of a session has the same length (no x/y data). `fct_position` has one row per **position change** (OpenF1 sends changes, not a 4 Hz stream). `fct_corner` corners are **found from the data** (slowest points of the field's typical lap), numbered in track order. `ml_features` is built in Phase 5.
 
+**As built in Phase 5 (2026-12-03):** `fct_lap_style` (dbt) holds six raw style measurements per lap. `ml_features` is built in Python (`src/hammer/model/features.py`), not dbt, because every feature must be taken "as of" the start of the predicted lap (as-of joins and running averages are clearer and testable in Polars). It is saved to `data/lake/gold/ml_features.parquet` and copied into the warehouse as table `ml_features`. Each row keeps proof columns (latest lap, time and session it used) and `check_no_future()` must return 0 before the file is written.
+
 ---
 
 ## 6. ML design
