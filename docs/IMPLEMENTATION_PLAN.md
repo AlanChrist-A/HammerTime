@@ -83,6 +83,8 @@
 
 **✅ Done when:** `docs/results/core_result.md` shows what worked, what failed, how we know and the locked-test score.
 
+**As built (2026-12-03), locked test pending:** decided by question cards: ablation drops each of the 6 measurements and each view (fingerprint, recent); Markdown + PNG charts; failures as the 20 worst laps plus grouped causes. `hammer report` writes [core_result.md](results/core_result.md). `hammer locked-test` refuses to run until round 23 (2026-12-06) has finished, then opens the 6 weekends once.
+
 ## Phase 7: API, replay clock, export
 **Terms:** **REST endpoint** (a URL that returns data), **WebSocket** (a connection that stays open so the server can push updates).
 

@@ -73,7 +73,9 @@ def b1_predict(train: pl.DataFrame, test: pl.DataFrame) -> np.ndarray:  # B1: av
     return out.select(pl.coalesce("b1", "b1_c", pl.lit(train["target"].mean()))).to_series().to_numpy()  # First one that exists; fallback 2: overall average.
 
 
-def walk(df: pl.DataFrame, test_weeks: pl.DataFrame, models: list[str], params: dict, log=print) -> pl.DataFrame:  # The walk-forward loop.
+def walk(df: pl.DataFrame, test_weeks: pl.DataFrame, models: list[str], params: dict, log=print,  # The walk-forward loop.
+         feature_sets: dict[str, list[str]] | None = None) -> pl.DataFrame:  # feature_sets: extra models by name (Phase 6 ablation), e.g. {"M1_no_fp": [...]}.
+    sets = {**MODEL_FEATURES, **(feature_sets or {})}  # M0, M1 and any extra models.
     vocab, out = make_vocab(df), []  # Category numbers, and one table of predictions per weekend.
     for wk in test_weeks.iter_rows(named=True):  # Each test weekend, oldest first.
         train = df.filter(pl.col("session_start") < wk["start"])  # CAREFUL: only sessions that started before this weekend began.
@@ -84,8 +86,8 @@ def walk(df: pl.DataFrame, test_weeks: pl.DataFrame, models: list[str], params: 
                 preds[m] = np.zeros(test.height)  # Always 0 seconds.
             elif m == "B1":  # B1: tyre-wear average.
                 preds[m] = b1_predict(train, test)
-            else:  # M0 or M1.
-                preds[m] = fit_predict(train, test, MODEL_FEATURES[m], params, vocab)
+            else:  # M0, M1 or an extra model.
+                preds[m] = fit_predict(train, test, sets[m], params, vocab)  # Same settings for all; only the feature list differs.
         out.append(test.select("season", "round", "meeting_key", "session", "session_key", "driver_number", "lap_number", "compound", "target")  # Keys + truth...
                    .with_columns(*[pl.Series(f"pred_{m}", p) for m, p in preds.items()]))  # ...+ predictions.
         log(f"{wk['season']} R{wk['round']:02d}: train {train.height:,} test {test.height:,} " +  # Progress line.

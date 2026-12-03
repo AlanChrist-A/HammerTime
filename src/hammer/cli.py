@@ -96,6 +96,24 @@ def train(retune: bool = typer.Option(False, help="CAREFUL: tune again and overw
     typer.echo("summary: docs/results/phase5/walk_forward.md")  # Where to look.
 
 
+@app.command()  # The command `hammer report` (Phase 6).
+def report(ablation: bool = typer.Option(True, help="Run the ablation first if it has not been run (about 20-30 min).")) -> None:  # --no-ablation skips it.
+    """Write docs/results/core_result.md: errors with ranges, splits, ablation, worst laps, locked-test score if opened."""  # Help text.
+    from hammer.model.report import CORE_FILE, run_report  # Imported inside for speed.
+
+    s = run_report(ablation=ablation)  # Build the numbers, charts and report.
+    typer.echo(f"gain M0-M1 {s['gain_all']} -> {CORE_FILE}")  # Short result.
+
+
+@app.command("locked-test")  # The command `hammer locked-test` (Phase 6, run ONCE).
+def locked_test() -> None:  # No arguments.
+    """CAREFUL: open the 6 locked weekends once and score the frozen models. Refuses if not all have run, or if already opened."""  # Help text.
+    from hammer.model.locked_test import run_locked_test  # Imported inside for speed.
+
+    r = run_locked_test()  # Do it (or stop with the reason).
+    typer.echo(json.dumps({"mae": r["mae"], "gain": r["gain"]}, indent=2))  # The score.
+
+
 @app.command("lock-races")  # The command `hammer lock-races`. The name is given because Python names cannot contain "-".
 def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an existing lock.")) -> None:  # --force is off by default.
     """Write config/locked_races.toml: the final-test races, opened once in Phase 6."""  # Help text.

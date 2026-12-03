@@ -1,7 +1,7 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 5 (2026-12-03).
+**Updated:** every phase. Last update: Phase 6 (2026-12-03).
 
 ---
 
@@ -137,6 +137,20 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **New words:** **feature** (an input column the model reads), **target** (the column it predicts), **baseline** (a simple rule the model must beat), **walk-forward** (train on the past, test on the next weekend, move on), **data leakage** (a feature that secretly contains the future), **as-of join** (for each row, take the latest value from another table at or before a time), **LightGBM** (many small decision trees, each fixing the last one's errors), **hyperparameters / settings** (choices like tree size, made before training), **MAE** (average size of the miss), **bootstrap** (resample whole weekends many times to see how much the result could wobble), **MLflow** (a logbook of every training run).
 
+### Phase 6 files
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/model/report.py` | The evaluation: MAE with 95 % ranges, the style gain split by season / compound / session / track, the ablation (8 retrained variants of M1), failure causes, the worst 20 laps, 3 charts, and `docs/results/core_result.md` | walk_forward, Phase 5 predictions, ml_features, fct_weather, matplotlib | cli, locked_test |
+| `src/hammer/model/locked_test.py` | `hammer locked-test`: the ONE-TIME final test. `check_ready` refuses if already opened or a locked session has not finished; then download, clean, build, train once before round 18, score, save | bronze, silver, build, features, walk_forward, report | cli |
+| `tests/test_report.py` | Ablation groups, cause rules, and both refusals of the locked-test guard (no network, no real data) | report, locked_test | pytest |
+| `docs/results/core_result.md` | **The answer to the project's question**, with how we know and where it fails | — | you, reviewers, recruiters |
+| `docs/results/phase6/*.png`, `report.json` | Charts and raw numbers behind core_result.md | — | core_result.md |
+
+**Study order for Phase 6:** `core_result.md` (the answer) → `report.py`: `ablation_sets`, `mae_ci`, `causes`, `summarise`, `write_report` → `locked_test.py`: `check_ready` first (the safety lock), then `run_locked_test` step by step → `test_report.py`.
+
+**New words:** **ablation** (remove one part, retrain, and see how much worse it gets: that is how much the part helped), **confidence range / interval** (the values the result could plausibly take if we had seen other races), **failure analysis** (looking at the biggest misses to learn what the model cannot see), **held-out / locked test** (data no decision was ever based on, opened once at the end).
+
 ### How they connect
 
 ```
@@ -153,7 +167,9 @@ you ──► cli.py ──► locked.py ─────────────
                      └──► dbt (dbt/models/*.sql) ──► data/warehouse.duckdb (gold) ──► docs/results/phase4/data_quality.md
                                                         │
             ├──► model/features.py ◄────────────────────┘  ──► data/lake/gold/ml_features.parquet (+ table ml_features)
-            └──► model/walk_forward.py ──► lightgbm ──► data/mlflow.db (MLflow) + docs/results/phase5/walk_forward.md
+            ├──► model/walk_forward.py ──► lightgbm ──► data/mlflow.db (MLflow) + docs/results/phase5/walk_forward.md
+            ├──► model/report.py (ablation via walk_forward) ──► docs/results/core_result.md + phase6/*.png
+            └──► model/locked_test.py ──► bronze → silver → dbt → features → score once ──► phase6/locked_test.json → report.py
                                                data/cache/ (saved answers)
          config.py  ◄── read by all files (paths and settings)
 ```
@@ -176,6 +192,9 @@ uv run hammer build             # Phase 4: silver + gold + quality summary (only
 uv run hammer build --force     # re-clean every session (after you change a rule)
 uv run hammer features          # Phase 5: build ml_features and check the no-future rule
 uv run hammer train             # Phase 5: tune once (if config/lgbm_params.json is missing), then walk forward B0/B1/M0/M1
+uv run hammer report            # Phase 6: ablation (first time, ~20-30 min) + core_result.md with charts
+uv run hammer report --no-ablation   # re-write the report from saved predictions only (seconds)
+uv run hammer locked-test       # Phase 6 FINAL, ONCE: only after 2026-12-06 (Abu Dhabi). Refuses if a race has not run or if already opened
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # MLflow UI at http://localhost:5000 (Ctrl+C to stop)
 uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
 uv run dagster dev -m hammer.orchestration.definitions   # Dagster UI at http://localhost:3000 (Ctrl+C to stop, it uses RAM)
@@ -218,6 +237,8 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Add a model feature | Add the column in `features.py` (as of the start of lap N!), add its name to `BASE_FEATURES` or `STYLE_FEATURES`, add a proof column to `check_no_future` if it uses a new time, run `uv run pytest tests/test_features.py`. Write it in question.md "Changes" first |
 | Try other LightGBM settings | **Don't** after Phase 5: the settings are frozen. Before tuning: edit `GRID` in `walk_forward.py` and run `hammer train --retune` |
 | Look at the runs | `uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
+| Add a failure cause | Add a `.when(...)` line in `causes()` in `report.py` (order matters: the first match wins), add a case to `test_causes_first_rule_wins`, run `hammer report --no-ablation` |
+| Re-run the locked test | **You can't, on purpose.** It is a one-time test. If it crashed before scoring (e.g. OpenF1 had no data yet), it saved nothing and can be run again |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |
 | Undo my experiments | `git checkout -- <file>` (one file) or `git stash` (all changes, saved for later) |
 

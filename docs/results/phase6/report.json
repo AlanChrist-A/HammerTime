@@ -1,0 +1,739 @@
+{
+  "rows": 58494,
+  "weekends": 65,
+  "mae": {
+    "B0": {
+      "mae": 0.6079516702567783,
+      "low": 0.503266640921833,
+      "high": 0.724100577639752
+    },
+    "B1": {
+      "mae": 0.6585955780352512,
+      "low": 0.5526904820537515,
+      "high": 0.7767004097380401
+    },
+    "M0": {
+      "mae": 0.5683034360426616,
+      "low": 0.4648131469184905,
+      "high": 0.6853320331809443
+    },
+    "M1": {
+      "mae": 0.5671848476280258,
+      "low": 0.46324078602108926,
+      "high": 0.6850690554819505
+    }
+  },
+  "gain_all": {
+    "gain": 0.0011185884146358914,
+    "low": -0.0016328277096574364,
+    "high": 0.0036983410485477617,
+    "weekends": 65
+  },
+  "gain_2025_2026": {
+    "gain": 0.002276189962608788,
+    "low": 0.000646328303832594,
+    "high": 0.003916160162589329,
+    "weekends": 41
+  },
+  "gain_without_big_jumps": {
+    "gain": 0.0007541211332299171,
+    "low": -0.0018440517349558967,
+    "high": 0.0031136724361612005,
+    "weekends": 65
+  },
+  "rows_without_big_jumps": 58075,
+  "by_season": [
+    {
+      "season": 2024,
+      "rows": 23691,
+      "gain": -0.0005819732617011442,
+      "low": -0.006678271328456756,
+      "high": 0.004831777575013786,
+      "weekends": 24
+    },
+    {
+      "season": 2025,
+      "rows": 22046,
+      "gain": 0.0026735018416804623,
+      "low": 0.000937294283547504,
+      "high": 0.004521676000742343,
+      "weekends": 24
+    },
+    {
+      "season": 2026,
+      "rows": 12757,
+      "gain": 0.0015895757362223081,
+      "low": -0.0013093535740142587,
+      "high": 0.004916014053231636,
+      "weekends": 17
+    }
+  ],
+  "by_compound": [
+    {
+      "compound": "HARD",
+      "rows": 25885,
+      "gain": 0.0011826661781805903,
+      "low": -0.0007240674269577991,
+      "high": 0.0033750463707813037,
+      "weekends": 61
+    },
+    {
+      "compound": "INTERMEDIATE",
+      "rows": 2362,
+      "gain": -0.01850302636005127,
+      "low": -0.08088216039809494,
+      "high": 0.007381054033035419,
+      "weekends": 8
+    },
+    {
+      "compound": "MEDIUM",
+      "rows": 23685,
+      "gain": 0.0020168907945080925,
+      "low": -0.0005998910434804875,
+      "high": 0.0046909044242309005,
+      "weekends": 64
+    },
+    {
+      "compound": "SOFT",
+      "rows": 6551,
+      "gain": 0.004713048729568949,
+      "low": 0.0007352138652158737,
+      "high": 0.009479687246094529,
+      "weekends": 53
+    },
+    {
+      "compound": "WET",
+      "rows": 11,
+      "gain": -0.011245066307267687,
+      "low": -0.011245066307267687,
+      "high": -0.011245066307267687,
+      "weekends": 1
+    }
+  ],
+  "by_session": [
+    {
+      "session": "R",
+      "rows": 53578,
+      "gain": 0.0012408114712724129,
+      "low": -0.0017225551788677775,
+      "high": 0.0040403497395182664,
+      "weekends": 65
+    },
+    {
+      "session": "S",
+      "rows": 4916,
+      "gain": -0.00021348378399533194,
+      "low": -0.004600657859647814,
+      "high": 0.004149260005950407,
+      "weekends": 18
+    }
+  ],
+  "by_circuit": [
+    {
+      "circuit": "Silverstone",
+      "rows": 2117,
+      "weekends": 3,
+      "gain": -0.023739170819445765
+    },
+    {
+      "circuit": "Montreal",
+      "rows": 3072,
+      "weekends": 3,
+      "gain": -0.006878073527957551
+    },
+    {
+      "circuit": "Melbourne",
+      "rows": 1853,
+      "weekends": 3,
+      "gain": -0.006661189631257947
+    },
+    {
+      "circuit": "Imola",
+      "rows": 2009,
+      "weekends": 2,
+      "gain": -0.0034581788997527507
+    },
+    {
+      "circuit": "Miami",
+      "rows": 2652,
+      "weekends": 3,
+      "gain": -0.0024238042997546394
+    },
+    {
+      "circuit": "Sakhir",
+      "rows": 1840,
+      "weekends": 2,
+      "gain": -0.0018122849545005315
+    },
+    {
+      "circuit": "Madring",
+      "rows": 811,
+      "weekends": 1,
+      "gain": -0.0016387149550677327
+    },
+    {
+      "circuit": "Shanghai",
+      "rows": 2470,
+      "weekends": 3,
+      "gain": -0.001316996210848631
+    },
+    {
+      "circuit": "Spa-Francorchamps",
+      "rows": 2097,
+      "weekends": 3,
+      "gain": -0.0011540555815630071
+    },
+    {
+      "circuit": "Catalunya",
+      "rows": 2948,
+      "weekends": 3,
+      "gain": -0.000965259725490053
+    },
+    {
+      "circuit": "Spielberg",
+      "rows": 3584,
+      "weekends": 3,
+      "gain": -0.0004763969659021261
+    },
+    {
+      "circuit": "Yas Marina Circuit",
+      "rows": 1801,
+      "weekends": 2,
+      "gain": -0.00018104361694243343
+    },
+    {
+      "circuit": "Zandvoort",
+      "rows": 3646,
+      "weekends": 3,
+      "gain": 3.191362692256394e-05
+    },
+    {
+      "circuit": "Monza",
+      "rows": 2415,
+      "weekends": 3,
+      "gain": 0.00036313380428554254
+    },
+    {
+      "circuit": "Mexico City",
+      "rows": 2045,
+      "weekends": 2,
+      "gain": 0.0008564537728645849
+    },
+    {
+      "circuit": "Singapore",
+      "rows": 3065,
+      "weekends": 3,
+      "gain": 0.0009028624420915898
+    },
+    {
+      "circuit": "Hungaroring",
+      "rows": 2467,
+      "weekends": 3,
+      "gain": 0.0025293321855480166
+    },
+    {
+      "circuit": "Suzuka",
+      "rows": 1974,
+      "weekends": 3,
+      "gain": 0.004812542477170001
+    },
+    {
+      "circuit": "Las Vegas",
+      "rows": 1405,
+      "weekends": 2,
+      "gain": 0.0050261058965358485
+    },
+    {
+      "circuit": "Austin",
+      "rows": 2171,
+      "weekends": 2,
+      "gain": 0.0055155251165180386
+    },
+    {
+      "circuit": "Jeddah",
+      "rows": 1533,
+      "weekends": 2,
+      "gain": 0.005566942247187012
+    },
+    {
+      "circuit": "Baku",
+      "rows": 2126,
+      "weekends": 3,
+      "gain": 0.008130176981737403
+    },
+    {
+      "circuit": "Interlagos",
+      "rows": 2400,
+      "weekends": 2,
+      "gain": 0.008245505067466685
+    },
+    {
+      "circuit": "Lusail",
+      "rows": 2110,
+      "weekends": 2,
+      "gain": 0.012046282986434564
+    },
+    {
+      "circuit": "Monte Carlo",
+      "rows": 3375,
+      "weekends": 3,
+      "gain": 0.01621155937834351
+    },
+    {
+      "circuit": "Kuala Lumpur",
+      "rows": 508,
+      "weekends": 1,
+      "gain": 0.02307627694733594
+    }
+  ],
+  "ablation": {
+    "M1_no_brake_point_m": {
+      "mae": 0.5674510700504778,
+      "gain": 0.00026622242245208177,
+      "low": -0.00025146105408706054,
+      "high": 0.0008591495177327716,
+      "weekends": 65
+    },
+    "M1_no_throttle_pickup_m": {
+      "mae": 0.5679217881624462,
+      "gain": 0.0007369405344205885,
+      "low": 5.7045913163039833e-05,
+      "high": 0.0016052937059942895,
+      "weekends": 65
+    },
+    "M1_no_coasting_share": {
+      "mae": 0.5676211808361845,
+      "gain": 0.0004363332081588071,
+      "low": -0.00021443765206285585,
+      "high": 0.0011207997349877694,
+      "weekends": 65
+    },
+    "M1_no_full_throttle_share": {
+      "mae": 0.568856955112464,
+      "gain": 0.0016721074844381087,
+      "low": 0.0006910873255232243,
+      "high": 0.0028907138512844085,
+      "weekends": 65
+    },
+    "M1_no_throttle_wobble": {
+      "mae": 0.5675141733022897,
+      "gain": 0.0003293256742639124,
+      "low": -0.00014350528035281246,
+      "high": 0.0008524976431977661,
+      "weekends": 65
+    },
+    "M1_no_min_corner_speed_kmh": {
+      "mae": 0.5674495009178108,
+      "gain": 0.0002646532897850253,
+      "low": -0.0018066764124912609,
+      "high": 0.00208938662383345,
+      "weekends": 65
+    },
+    "M1_no_fingerprint": {
+      "mae": 0.5679161200281673,
+      "gain": 0.0007312724001414447,
+      "low": -0.00016531831848539647,
+      "high": 0.001828794369562089,
+      "weekends": 65
+    },
+    "M1_no_recent": {
+      "mae": 0.5678022633800212,
+      "gain": 0.0006174157519954487,
+      "low": -0.0021339551244895934,
+      "high": 0.002890827833541491,
+      "weekends": 65
+    }
+  },
+  "causes": [
+    {
+      "cause": "normal lap",
+      "rows": 38148,
+      "err": 13300.573347334475,
+      "mae_M0": 0.3500766513765764,
+      "mae_M1": 0.34865716020065207,
+      "share_rows": 0.6521694532772593,
+      "share_error": 0.4008984910301852
+    },
+    {
+      "cause": "big jump (> 5 s)",
+      "rows": 329,
+      "err": 8881.717158124762,
+      "mae_M0": 27.047076582897528,
+      "mae_M1": 26.996100784573745,
+      "share_rows": 0.005624508496597942,
+      "share_error": 0.2677077832259542
+    },
+    {
+      "cause": "traffic (< 1 s behind a car)",
+      "rows": 14981,
+      "err": 6172.189376449785,
+      "mae_M0": 0.41368942897832434,
+      "mae_M1": 0.41200115989919134,
+      "share_rows": 0.2561117379560297,
+      "share_error": 0.186038702449406
+    },
+    {
+      "cause": "rain nearby",
+      "rows": 2859,
+      "err": 3380.19725018198,
+      "mae_M0": 1.1682113871057533,
+      "mae_M1": 1.1823005422112558,
+      "share_rows": 0.048876807877731056,
+      "share_error": 0.10188402722157174
+    },
+    {
+      "cause": "non-clean laps in between",
+      "rows": 2177,
+      "err": 1442.2333450627332,
+      "mae_M0": 0.6668494277137862,
+      "mae_M1": 0.6624866077458581,
+      "share_rows": 0.03721749239238213,
+      "share_error": 0.04347099607288276
+    }
+  ],
+  "top1pct_share_error": 0.33728163589523324,
+  "worst": [
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 63,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.0,
+      "target": -113.81899999999999,
+      "pred_M0": -0.350246138405662,
+      "pred_M1": -0.20212527788512355,
+      "err_M1": 113.61687472211486,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 3,
+      "lap_number": 7,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.459,
+      "target": -112.072,
+      "pred_M0": -0.3368805349893964,
+      "pred_M1": -0.17674742017175007,
+      "err_M1": 111.89525257982825,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 43,
+      "lap_number": 37,
+      "compound": "HARD",
+      "tyre_age_laps": 33,
+      "laps_since_last_clean": 32,
+      "gap_ahead_s": 4.199,
+      "target": -112.70300000000002,
+      "pred_M0": -0.3421915476878297,
+      "pred_M1": -0.9510406767558033,
+      "err_M1": 111.75195932324421,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 12,
+      "lap_number": 7,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.165,
+      "target": -112.51899999999999,
+      "pred_M0": -0.3368805349893964,
+      "pred_M1": -1.0534354484188004,
+      "err_M1": 111.4655645515812,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 1,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 1.299,
+      "target": -110.856,
+      "pred_M0": -0.31372132332415187,
+      "pred_M1": -0.16127592121289083,
+      "err_M1": 110.6947240787871,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 22,
+      "lap_number": 7,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.469,
+      "target": -110.21799999999999,
+      "pred_M0": -0.3368805349893964,
+      "pred_M1": -0.8560710694947149,
+      "err_M1": 109.36192893050527,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 5,
+      "lap_number": 7,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.008,
+      "target": -109.97500000000001,
+      "pred_M0": -0.3368805349893964,
+      "pred_M1": -0.6350635357938356,
+      "err_M1": 109.33993646420618,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 41,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 1.292,
+      "target": -109.259,
+      "pred_M0": -0.31372132332415187,
+      "pred_M1": -0.15552717164275962,
+      "err_M1": 109.10347282835724,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 81,
+      "lap_number": 13,
+      "compound": "HARD",
+      "tyre_age_laps": 9,
+      "laps_since_last_clean": 8,
+      "gap_ahead_s": 1.613,
+      "target": -110.07300000000001,
+      "pred_M0": -0.2887588005293639,
+      "pred_M1": -0.9815350412339026,
+      "err_M1": 109.09146495876611,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 30,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.804,
+      "target": -109.82199999999999,
+      "pred_M0": -0.38844129656600956,
+      "pred_M1": -0.7887424058466731,
+      "err_M1": 109.03325759415331,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 55,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 1.012,
+      "target": -109.77600000000001,
+      "pred_M0": -0.3738997417049423,
+      "pred_M1": -0.930693534323499,
+      "err_M1": 108.84530646567652,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 23,
+      "lap_number": 10,
+      "compound": "HARD",
+      "tyre_age_laps": 6,
+      "laps_since_last_clean": 5,
+      "gap_ahead_s": 1.429,
+      "target": -109.415,
+      "pred_M0": -0.20967072104520473,
+      "pred_M1": -0.8055303314768858,
+      "err_M1": 108.60946966852312,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 27,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.068,
+      "target": -109.22,
+      "pred_M0": -0.39661693943461934,
+      "pred_M1": -0.8017100232048785,
+      "err_M1": 108.41828997679512,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 44,
+      "lap_number": 7,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.014,
+      "target": -108.085,
+      "pred_M0": -0.3368805349893964,
+      "pred_M1": -0.5859428946340994,
+      "err_M1": 107.49905710536589,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 11,
+      "lap_number": 7,
+      "compound": "SOFT",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.98,
+      "target": -107.899,
+      "pred_M0": -0.3192638771624615,
+      "pred_M1": -0.8145475510406122,
+      "err_M1": 107.08445244895938,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 77,
+      "lap_number": 7,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.976,
+      "target": -107.38499999999999,
+      "pred_M0": -0.31930785299528763,
+      "pred_M1": -0.9321853481306926,
+      "err_M1": 106.4528146518693,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 87,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.768,
+      "target": -106.61800000000001,
+      "pred_M0": -0.38844129656600956,
+      "pred_M1": -0.20331771708256852,
+      "err_M1": 106.41468228291744,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 31,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.064,
+      "target": -105.804,
+      "pred_M0": -0.39661693943461934,
+      "pred_M1": -0.5830163226243689,
+      "err_M1": 105.22098367737563,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 13,
+      "circuit": "Monza",
+      "session": "R",
+      "driver_number": 18,
+      "lap_number": 7,
+      "compound": "HARD",
+      "tyre_age_laps": 3,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.044,
+      "target": -105.70600000000002,
+      "pred_M0": -0.39661693943461934,
+      "pred_M1": -0.5695957226948701,
+      "err_M1": 105.13640427730515,
+      "cause": "big jump (> 5 s)"
+    },
+    {
+      "season": 2026,
+      "round": 12,
+      "circuit": "Zandvoort",
+      "session": "R",
+      "driver_number": 10,
+      "lap_number": 6,
+      "compound": "MEDIUM",
+      "tyre_age_laps": 6,
+      "laps_since_last_clean": 2,
+      "gap_ahead_s": 0.759,
+      "target": -91.977,
+      "pred_M0": -0.41925801137417046,
+      "pred_M1": -0.6014933428561615,
+      "err_M1": 91.37550665714384,
+      "cause": "rain nearby"
+    }
+  ],
+  "code": "7c19373+changes",
+  "data": "323b06666ac4"
+}

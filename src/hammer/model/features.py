@@ -28,8 +28,8 @@ STYLE_FEATURES = tuple(f"fp_{s}" for s in STYLE) + tuple(f"recent_{s}" for s in 
 CATEGORICAL = ("compound", "session", "circuit")  # Text features; the model treats them as categories, not numbers.
 
 
-def load_inputs() -> dict[str, pl.DataFrame]:  # Reads everything the features need from the warehouse, Race and Sprint only.
-    locked = [f"{season}-{rnd}" for season, rnd in locked_rounds()]  # e.g. ["2026-18", ...]: the final-test weekends as text.
+def load_inputs(include_locked: bool = False) -> dict[str, pl.DataFrame]:  # Reads everything the features need from the warehouse, Race and Sprint only.
+    locked = [] if include_locked else [f"{season}-{rnd}" for season, rnd in locked_rounds()]  # e.g. ["2026-18", ...]. CAREFUL: include_locked=True is for the Phase 6 locked test only.
     with duckdb.connect(str(WAREHOUSE_FILE), read_only=True) as db:  # Read-only: this step never changes gold.
         db.execute("set TimeZone = 'UTC'")  # Return times in UTC (otherwise DuckDB uses this computer's time zone).
         laps = db.sql("""
