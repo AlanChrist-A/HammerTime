@@ -99,7 +99,7 @@ def mae(pred: pl.DataFrame, m: str) -> float:  # Mean absolute error of model m 
 
 def bootstrap_gain(pred: pl.DataFrame, a: str = "M0", b: str = "M1", n: int = N_BOOT) -> dict:  # Gain = MAE(a) - MAE(b), with a 95 % range by race.
     per = pred.group_by("meeting_key").agg((pl.col("target") - pl.col(f"pred_{a}")).abs().sum().alias("ea"),  # Total error of a per weekend,
-                                           (pl.col("target") - pl.col(f"pred_{b}")).abs().sum().alias("eb"), pl.len().alias("n"))  # of b, and the row count.
+                                           (pl.col("target") - pl.col(f"pred_{b}")).abs().sum().alias("eb"), pl.len().alias("n")).sort("meeting_key")  # of b, and the row count. Sorted, so the same seed always gives the same range.
     ea, eb, cnt = per["ea"].to_numpy(), per["eb"].to_numpy(), per["n"].to_numpy()  # As arrays.
     idx = np.random.default_rng(SEED).integers(0, len(cnt), size=(n, len(cnt)))  # n resamples of whole weekends, drawn with replacement.
     gains = (ea[idx].sum(1) - eb[idx].sum(1)) / cnt[idx].sum(1)  # The gain in each resample.

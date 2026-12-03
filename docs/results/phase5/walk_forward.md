@@ -2,7 +2,7 @@
 
 Written by `uv run hammer train`. Raw numbers: [walk_forward.json](walk_forward.json). Settings: [lgbm_params.json](../../../config/lgbm_params.json).
 
-**Test rows:** 58,494 predictions on 65 race weekends (2024 round 1 to 2026 round 17). Code `58c62a8+changes`, data `323b06666ac4`.
+**Test rows:** 58,494 predictions on 65 race weekends (2024 round 1 to 2026 round 17). Code `0df3f6e+changes`, data `323b06666ac4`.
 
 ## Error (MAE, seconds, lower is better)
 
@@ -19,7 +19,7 @@ Positive = the style features helped. The range is a 95 % bootstrap by race week
 
 | Test weekends | Gain (s) | 95 % range | Meets question.md success rule? |
 |---|---|---|---|
-| 2024-2026 (all), 65 weekends | +0.0011 | -0.0016 to +0.0035 | no |
-| 2025-2026 (never used for tuning), 41 weekends | +0.0023 | +0.0007 to +0.0039 | yes |
+| 2024-2026 (all), 65 weekends | +0.0011 | -0.0016 to +0.0037 | no |
+| 2025-2026 (never used for tuning), 41 weekends | +0.0023 | +0.0006 to +0.0039 | yes |
 
 This is the Phase 5 walk-forward. Phase 6 adds failure cases, the ablation and the one-time locked test (2026 rounds 18-23).
