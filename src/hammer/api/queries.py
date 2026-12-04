@@ -15,7 +15,7 @@ from decimal import Decimal  # Exact decimal numbers (DuckDB returns them for so
 
 import duckdb  # The database that holds the gold tables.
 
-from hammer.config import RESULTS_DIR, WAREHOUSE_FILE  # Where the Phase 6 report and the gold database live.
+from hammer.config import LAKE_DIR, RESULTS_DIR, WAREHOUSE_FILE  # Where the Phase 6 report and the gold database live.
 
 BATTLE_GAP_S = 1.0  # CHANGE ME: two cars count as "in a battle" on a lap when they cross the line less than this many seconds apart.
 
@@ -148,6 +148,12 @@ def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /re
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}  # Empty if the report was never built.
 
 
+def track(con, session_key: int, tracks_dir=LAKE_DIR / "tracks") -> dict:  # GET /sessions/{id}/track: the circuit outline.
+    r = rows(con, "select circuit_short_name from dim_session where session_key = ?", [session_key])  # Which circuit.
+    path = tracks_dir / f"{r[0]['circuit_short_name']}.json" if r else None  # Its outline file (api/track.py writes it).
+    return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else {}  # Empty = not fetched yet.
+
+
 def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race replay; replay.py turns them into frames.
     start = rows(con, "select min(epoch(lap_start)) as t0 from fct_lap where session_key = ?", [session_key])[0]["t0"]  # Race start.
     if start is None:  # No timed laps at all.
@@ -155,7 +161,7 @@ def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race 
     lap_rows = rows(con, """select l.driver_number, d.name_acronym as driver, l.lap_number,
                                    round(epoch(l.lap_start) - ?, 3) as t_start,
                                    round(coalesce(epoch(l.lap_end), epoch(l.lap_start) + l.lap_duration) - ?, 3) as t_end,
-                                   l.compound
+                                   l.compound, d.team_colour
                             from fct_lap l
                             left join dim_driver d on d.season = l.season and d.driver_number = l.driver_number
                             where l.session_key = ? and l.lap_start is not null

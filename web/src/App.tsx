@@ -1,0 +1,29 @@
+// WHAT: the site frame: top bar and the three pages. HashRouter puts the page in the URL after "#", e.g. /#/replay/9590,
+//       so the static host needs no special settings.
+import { HashRouter, Link, Route, Routes } from 'react-router-dom' // Page switching.
+import Home from './pages/Home' // Season and race list.
+import Replay from './pages/Replay' // One race replay.
+import CoreResult from './pages/CoreResult' // The ML result.
+
+export default function App() { // The whole site.
+  return (
+    <HashRouter>
+      <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-zinc-800 bg-pit/95 px-4 py-3 backdrop-blur"> {/* Top bar. */}
+        <Link to="/" className="font-black tracking-tight"> {/* Logo, links home. */}
+          <span className="text-hammer">HAMMER</span> TIME {/* Red + white wordmark. */}
+        </Link>
+        <nav className="ml-auto flex gap-4 text-sm text-zinc-400"> {/* Page links on the right. */}
+          <Link to="/" className="hover:text-white">Races</Link>
+          <Link to="/results" className="hover:text-white">Core result</Link>
+        </nav>
+      </header>
+      <main className="mx-auto max-w-6xl p-4"> {/* Page area, centred, at most ~1150 px wide. */}
+        <Routes> {/* Which page for which URL. */}
+          <Route path="/" element={<Home />} />
+          <Route path="/replay/:key" element={<Replay />} />
+          <Route path="/results" element={<CoreResult />} />
+        </Routes>
+      </main>
+    </HashRouter>
+  )
+}

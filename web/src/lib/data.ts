@@ -1,0 +1,36 @@
+// WHAT: loads data for the pages. If the local API (`hammer serve`) is running it asks the API;
+//       otherwise it reads the exported files in /data (the public site always does this).
+// WHY: one function per page need, so pages never care where the data came from.
+
+import type { RaceEvent, Timeline, Track } from './types' // The data shapes.
+
+let apiUp: Promise<boolean> | null = null // Remembers the answer of the first check, so we only ask once.
+
+export function hasApi(): Promise<boolean> { // True if the local API answers within one second.
+  apiUp ??= fetch('/api/health', { signal: AbortSignal.timeout(1000) }) // Ask once; give up after 1 s.
+    .then((r) => r.ok) // HTTP 200 = up.
+    .catch(() => false) // No server (e.g. the public site) = down.
+  return apiUp // The same promise for every caller.
+}
+
+export async function readJson(bytes: ArrayBuffer): Promise<unknown> { // Bytes of a .json or .json.gz file -> data.
+  const head = new Uint8Array(bytes, 0, 2) // The first two bytes.
+  if (head[0] === 0x1f && head[1] === 0x8b) { // 1f 8b = the gzip "magic number": the file is still compressed.
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) // Unzip in the browser.
+    bytes = await new Response(stream).arrayBuffer() // Collect the unzipped bytes.
+  } // Otherwise the server already unzipped it for us.
+  return JSON.parse(new TextDecoder().decode(bytes)) // Bytes -> text -> data.
+}
+
+export async function load<T>(apiPath: string, filePath: string): Promise<T> { // Generic loader used below.
+  const url = (await hasApi()) ? `/api${apiPath}` : `${import.meta.env.BASE_URL}data/${filePath}.json.gz` // Pick the source.
+  const r = await fetch(url) // Download.
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`) // Missing file or unknown race: show an error.
+  return (await readJson(await r.arrayBuffer())) as T // Parse it.
+}
+
+export const seasons = () => load<number[]>('/seasons', 'seasons') // Every season.
+export const events = (y: number) => load<RaceEvent[]>(`/seasons/${y}/events`, `seasons/${y}/events`) // A calendar.
+export const timeline = (k: number) => load<Timeline>(`/sessions/${k}/replay-timeline`, `sessions/${k}/replay-timeline`) // Replay input.
+export const track = (k: number) => load<Track>(`/sessions/${k}/track`, `sessions/${k}/track`) // Outline.
+export const coreResult = () => load<Record<string, unknown>>('/results/core', 'results_core') // The Phase 6 report.

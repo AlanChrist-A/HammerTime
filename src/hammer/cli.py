@@ -133,6 +133,15 @@ def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, 
     uvicorn.run("hammer.api.app:app", host="127.0.0.1", port=port, reload=reload)  # 127.0.0.1 = this computer only, never the network.
 
 
+@app.command()  # The command `hammer tracks` (Phase 8).
+def tracks(force: bool = typer.Option(False, help="Fetch every circuit again, not only missing ones.")) -> None:  # --force.
+    """Download one circuit outline per track with FastF1 into data/lake/tracks/ (slow the first time)."""  # Help text.
+    from hammer.api.queries import connect  # Imported inside for speed.
+    from hammer.api.track import fetch_all
+
+    typer.echo(f"new outlines: {fetch_all(connect(), force=force)}")  # Fetch and list what was new.
+
+
 @app.command()  # The command `hammer export` (Phase 7).
 def export() -> None:  # No arguments: exports every race session.
     """Write gzip JSON for the public site to web/public/data/ (races only)."""  # Help text.

@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient  # Calls the API in-process, without a
 from hammer.api import ask as A  # The /ask guard.
 from hammer.api import export as E  # The exporter.
 from hammer.api import queries as Q  # The shared reads.
+from hammer.api import track as TR  # Circuit outlines.
 from hammer.api.app import create_app  # The app factory.
 from hammer.api.replay import FileReplaySource, ReplayClock  # The replay.
 
@@ -150,3 +151,13 @@ def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": e
     assert E.read(out / "seasons" / "2026" / "events.json.gz") == client.get("/seasons/2026/events").json()
     for name in E.SESSION_FILES:  # Every per-session file.
         assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name
+
+
+def test_track_outline():  # A square "circuit" becomes evenly spaced points in a 0-1 box; corners land at the right progress.
+    x = [0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0, 0, 0, 0]  # A 4 x 4 square, clockwise, back to the start.
+    y = [0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0]
+    out = TR.build_outline(x, y, rotation=0, corners=[(1, 4, 0), (2, 4, 4)])  # Corners at the first two turns.
+    assert len(out["points"]) == TR.N_POINTS and out["aspect"] == 1.0  # Square: as tall as it is wide.
+    assert out["points"][0] == [0.0, 0.0] and max(max(p) for p in out["points"]) == 1.0  # Starts at the line, fits 0-1.
+    assert [c["progress"] for c in out["corners"]] == [0.25, 0.5]  # A quarter and half way round.
+    assert TR.build_outline(x, y, rotation=90, corners=[])["aspect"] == 1.0  # Rotating a square keeps it square.

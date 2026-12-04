@@ -94,10 +94,12 @@
 
 **As built (2026-12-04):** decided by question cards: all 12 endpoints (feature endpoints are simple reads, refined in their own phases); `/ask` uses OpenRouter (key and model in `.env`) behind a SQL guard; export = race sessions only, gzip `.json.gz`; replay sends 4 frames per second; car places are estimated from lap timing (lap fraction 0-1), since OpenF1 `location` (x/y) was never downloaded. `/compare` and `/ask` are not exported (local only).
 
-## Phase 8: Website base
+## Phase 8: Website base ✅ (2026-12-04)
 **Tasks:** React + Vite + TypeScript shell with a dark broadcast theme, a Canvas track map with moving cars, replay controls (local WebSocket or browser playback of the exported JSON), and the core result page. Add Vitest tests.
 
 **✅ Done when:** a full race replays smoothly in the browser, the core result page works, and it is readable on a phone.
+
+**As built:** React 19 + Vite + TypeScript + Tailwind in `web/`; pages Home, Replay, Core result (hash routes). Replay runs in the browser from the exported files, or over the local WebSocket when `hammer serve` runs. Circuit outlines come from FastF1 (`hammer tracks`, needs an F1 account login); until then the map is a labelled schematic oval. Car places are estimated from lap timing. 9 Vitest tests mirror the Python replay tests. Checked in the browser at desktop and phone width.
 
 ## Phase 9: Hardening and first public release
 **Tasks:** GitHub Actions runs pytest, dbt tests, Pandera and Vitest. Docker packaging for the API with one compose file. `hammer sync` pushes the lake to R2, and `hammer backup` copies it to Google Drive. Check Cloudflare Pages limits, then deploy the site.

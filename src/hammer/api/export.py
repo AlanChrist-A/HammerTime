@@ -5,7 +5,7 @@ WHY: the public site has no backend (ARCHITECTURE section 2). It reads these fil
 USED BY: `hammer export` (cli.py), tests/test_api.py.
 OUTPUT: web/public/data/
           seasons.json.gz, results_core.json.gz, seasons/{year}/events.json.gz,
-          sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline}.json.gz
+          sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline,track}.json.gz
 NOT EXPORTED: /compare (any driver pair and lap, too many files) and /ask (needs a live LLM); both stay local only.
 SAFE TO CHANGE: SESSION_FILES (add a new per-session file by adding its query function).
 """
@@ -20,7 +20,7 @@ from hammer.config import PROJECT_ROOT  # The repo root.
 EXPORT_DIR = PROJECT_ROOT / "web" / "public" / "data"  # CHANGE ME: where the website expects its data files.
 SESSION_FILES = {  # File name -> the function that makes it. Names match the API URLs.
     "laps": Q.laps, "corners": Q.corners, "ideal-lap": Q.ideal_lap, "tyres": Q.tyres,
-    "battles": Q.battles, "weather": Q.weather, "replay-timeline": Q.replay_timeline,
+    "battles": Q.battles, "weather": Q.weather, "replay-timeline": Q.replay_timeline, "track": Q.track,
 }
 
 

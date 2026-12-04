@@ -1,0 +1,49 @@
+// WHAT: tests for the browser replay. Same made-up race as tests/test_api.py, so Python and TypeScript must agree.
+// RUN: `npm test` in web/.
+import { describe, expect, it } from 'vitest' // Test tools.
+import { ReplayClock, ReplaySource } from './replay' // What we test.
+import type { Timeline } from './types' // Data shape.
+
+const lap = (d: number, n: number) => ({ // One 100 s lap; car 2 is 0.5 s behind car 1.
+  driver_number: d, driver: d === 1 ? 'AAA' : 'BBB', lap_number: n, compound: 'SOFT', team_colour: 'ffffff',
+  t_start: (n - 1) * 100 + (d - 1) * 0.5, t_end: n * 100 + (d - 1) * 0.5,
+})
+const tl: Timeline = { // Two drivers, two laps, a swap at 150 s, a safety car 50-60 s.
+  session_key: 100,
+  laps: [lap(1, 1), lap(1, 2), lap(2, 1), lap(2, 2)],
+  positions: [{ driver_number: 1, t: 0, position: 1 }, { driver_number: 2, t: 0, position: 2 },
+    { driver_number: 1, t: 150, position: 2 }, { driver_number: 2, t: 150, position: 1 }],
+  status: [{ status: 'SC', t_start: 50, t_end: 60 }],
+}
+
+describe('ReplaySource', () => { // Matches test_replay_source_frames in Python.
+  const src = new ReplaySource(tl)
+  it('knows the race length', () => expect(src.duration).toBe(200.5)) // BBB's last lap ends at 200.5 s.
+  it('places cars by lap fraction under the safety car', () => {
+    const f = src.frame(55)
+    expect(f.flag).toBe('SC')
+    expect(f.cars.map((c) => c.progress)).toEqual([0.55, 0.545])
+  })
+  it('applies position changes', () => {
+    const f = src.frame(160)
+    expect(f.cars.map((c) => c.driver)).toEqual(['BBB', 'AAA'])
+    expect(f.cars[0].lap).toBe(2)
+  })
+  it('stops finished cars', () => expect(src.frame(200.2).cars[1].status).toBe('stopped'))
+  it('keeps team colours', () => expect(src.colours.get('AAA')).toBe('#ffffff'))
+})
+
+describe('ReplayClock', () => { // Matches test_clock in Python.
+  it('plays, speeds up, seeks and stops at the end', () => {
+    const c = new ReplayClock(100)
+    expect(c.tick(1)).toBe(0) // Paused.
+    c.playing = true
+    c.setSpeed(8)
+    expect(c.tick(0.25)).toBe(2) // 8x.
+    c.seek(99)
+    c.tick(1)
+    expect(c.t).toBe(100)
+    expect(c.playing).toBe(false)
+    expect(() => c.setSpeed(3)).toThrow()
+  })
+})

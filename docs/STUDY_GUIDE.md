@@ -166,6 +166,31 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **New words:** **REST endpoint** (a URL that returns data), **WebSocket** (a connection that stays open so the server can push updates), **gzip** (compression; browsers unzip it automatically), **SQL guard** (code that checks a query before it runs), **interpolation** (guessing in-between values, here a car's place inside a lap).
 
+### Phase 8 files (the website, in `web/`)
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/api/track.py` | Downloads one circuit outline per track with **FastF1** (fastest lap's x/y), makes 400 evenly spaced points in a 0-1 box, finds where each corner is as a lap fraction. Saved to `data/lake/tracks/` | FastF1 (needs your F1 login), dim_session | `hammer tracks`, queries.track |
+| `web/vite.config.ts` | Dev server + builder settings. `/api/...` is forwarded to `hammer serve` (also the WebSocket) | Vite, Tailwind, Vitest | `npm run dev/build/test` |
+| `web/src/index.css` | Tailwind + our colours (`hammer` red, `pit` dark panel) | Tailwind | every page |
+| `web/src/lib/types.ts` | Shapes of the data (same field names as Python) | – | all of `web/src` |
+| `web/src/lib/data.ts` | Loads data: the local API if it answers, else the exported `/data/*.json.gz` files (unzips gzip in the browser) | fetch, DecompressionStream | pages |
+| `web/src/lib/replay.ts` | **TypeScript copy of `api/replay.py`**: `ReplaySource.frame(t)` and `ReplayClock` | types | usePlayer, tests |
+| `web/src/lib/track.ts` | Lap progress (0-1) → x/y on the outline; a plain oval if no outline yet | types | TrackMap |
+| `web/src/lib/usePlayer.ts` | Runs the replay: **browser** mode (every screen refresh, smooth, public site) or **live** mode (API WebSocket, 4 frames/s) | replay, WebSocket | Replay page |
+| `web/src/components/TrackMap.tsx` | Draws track and cars on a `<canvas>`; redraws when the size changes (phones) | track | Replay page |
+| `web/src/pages/Home.tsx` | Season buttons + race cards | data | App |
+| `web/src/pages/Replay.tsx` | Map, timing tower, flag, play/pause, 1-16x, time slider, mode switch | everything above | App |
+| `web/src/pages/CoreResult.tsx` | The Phase 6 report: errors with 95% ranges, gain bars by split, ablation | data | App |
+| `web/src/App.tsx`, `main.tsx` | Top bar + page switching (`/#/`, `/#/replay/<key>`, `/#/results`); entry point | react-router | browser |
+| `web/src/lib/*.test.ts` | Vitest: the replay gives the SAME answers as the Python tests; progress → point; gzip reading | replay, track, data | `npm test` |
+
+**Study order for Phase 8:** `types.ts` → `data.ts` (`load`) → `replay.ts` next to `api/replay.py` (same logic, two languages) → `track.ts` (`pointAt`) → `TrackMap.tsx` (the drawing steps) → `usePlayer.ts` (browser branch first) → `Replay.tsx` → `Home.tsx` → `CoreResult.tsx` → `track.py`.
+
+**New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
+
+**Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.
+
 ### How they connect
 
 ```
@@ -212,6 +237,11 @@ uv run hammer report --no-ablation   # re-write the report from saved prediction
 uv run hammer locked-test       # Phase 6 FINAL, ONCE: only after 2026-12-06 (Abu Dhabi). Refuses if a race has not run or if already opened
 uv run hammer serve             # Phase 7: local API at http://127.0.0.1:8000/docs (Ctrl+C to stop)
 uv run hammer export            # Phase 7: gzip JSON for every race into web/public/data/
+uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
+cd web; npm install             # Phase 8: install the website's tools (once)
+npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
+npm test                        # website tests (Vitest)
+npm run build                   # production build into web/dist/
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # MLflow UI at http://localhost:5000 (Ctrl+C to stop)
 uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
 uv run dagster dev -m hammer.orchestration.definitions   # Dagster UI at http://localhost:3000 (Ctrl+C to stop, it uses RAM)
@@ -253,7 +283,12 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Add a dbt test | Add it under the table in `dbt/models/gold/schema.yml`; `severity: warn` reports without failing |
 | Add a model feature | Add the column in `features.py` (as of the start of lap N!), add its name to `BASE_FEATURES` or `STYLE_FEATURES`, add a proof column to `check_no_future` if it uses a new time, run `uv run pytest tests/test_features.py`. Write it in question.md "Changes" first |
 | Try other LightGBM settings | **Don't** after Phase 5: the settings are frozen. Before tuning: edit `GRID` in `walk_forward.py` and run `hammer train --retune` |
-| Look at the runs | `uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
+| Look at the runs | `uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
+cd web; npm install             # Phase 8: install the website's tools (once)
+npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
+npm test                        # website tests (Vitest)
+npm run build                   # production build into web/dist/
+uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
 | Add a failure cause | Add a `.when(...)` line in `causes()` in `report.py` (order matters: the first match wins), add a case to `test_causes_first_rule_wins`, run `hammer report --no-ablation` |
 | Re-run the locked test | **You can't, on purpose.** It is a one-time test. If it crashed before scoring (e.g. OpenF1 had no data yet), it saved nothing and can be run again |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |

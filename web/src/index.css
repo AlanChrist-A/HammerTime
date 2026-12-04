@@ -1,0 +1,12 @@
+/* WHAT: the site's only CSS file. Tailwind makes the utility classes; @theme sets our broadcast colours. */
+@import "tailwindcss"; /* Loads Tailwind. */
+
+@theme { /* Our own colour names, usable as classes like bg-pit or text-hammer. */
+  --color-hammer: #e10600; /* F1-style red, for highlights. */
+  --color-pit: #15151e; /* Dark panel background. */
+  --font-sans: "Inter", system-ui, sans-serif; /* Clean broadcast-style font, with a safe fallback. */
+}
+
+body { /* The page itself. */
+  @apply bg-zinc-950 text-zinc-100 antialiased; /* Near-black background, light text, smooth letters. */
+}

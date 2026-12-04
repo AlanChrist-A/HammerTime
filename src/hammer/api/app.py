@@ -92,6 +92,12 @@ def create_app(db_path=None, complete=A.openrouter_complete, sleep=asyncio.sleep
             need_session(c, session_key)
             return Q.replay_timeline(c, session_key)
 
+    @app.get("/sessions/{session_key}/track")  # The circuit outline (empty until `hammer tracks` has run).
+    def track(session_key: int):
+        with con() as c:
+            need_session(c, session_key)
+            return Q.track(c, session_key)
+
     @app.get("/results/core")  # The Phase 6 ML result.
     def core():
         return Q.core_result()
