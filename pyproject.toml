@@ -15,6 +15,7 @@ dependencies = [
     "dagster-webserver>=1.13.31",  # dagster-webserver: the Dagster web UI (`uv run dagster dev`).
     "dbt-duckdb>=1.11.1",  # dbt-duckdb: dbt (SQL models + tests) running on DuckDB; builds the gold tables (Phase 4).
     "duckdb>=2.0.1",  # duckdb: a small SQL database in one file; runs SQL directly on Parquet (Phase 4).
+    "fastapi>=0.165.0",  # fastapi: the local web API (REST endpoints + WebSocket replay) (Phase 7).
     "httpx>=0.29.0",  # httpx: downloads data from the OpenF1 web API.
     "lightgbm>=4.7.0",  # lightgbm: gradient-boosted decision trees, the M0 and M1 models (Phase 5).
     "matplotlib>=3.11.2",  # matplotlib: draws charts as image files.
@@ -24,6 +25,7 @@ dependencies = [
     "polars>=2.2.0",  # polars: a faster, lower-memory table library, used for heavy cleaning.
     "psutil>=7.2.2",  # psutil: reads memory use, for the RAM measurements.
     "typer>=0.29.3",  # typer: turns Python functions into `hammer` terminal commands.
+    "uvicorn>=0.55.0",  # uvicorn: the web server that runs the FastAPI app (`hammer serve`).
 ]  # Libraries the code needs; `uv add` fills this list for us.
 
 [project.scripts]  # Section: command names that get installed.

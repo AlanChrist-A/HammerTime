@@ -26,3 +26,7 @@ infra/aws/.terraform/
 Thumbs.db
 .vscode/
 .idea/
+# Exported JSON for the site (Phase 7). Rebuilt with `hammer export`.
+web/public/data/
+# Keep the example settings file (it holds no secrets).
+!.env.example

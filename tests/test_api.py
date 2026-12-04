@@ -1,0 +1,152 @@
+"""
+WHAT: tests for Phase 7: every API endpoint, the replay clock (including an 8x WebSocket replay), the /ask SQL guard,
+      and that the exported JSON files equal the API's answers. A tiny made-up database is used; no real data or network.
+RUN: `uv run pytest tests/test_api.py`.
+"""
+
+import json  # Builds WebSocket messages.
+
+import duckdb  # Builds the tiny test database.
+import pytest  # Test runner: fixtures and "expect an error" checks.
+from fastapi.testclient import TestClient  # Calls the API in-process, without a real server.
+
+from hammer.api import ask as A  # The /ask guard.
+from hammer.api import export as E  # The exporter.
+from hammer.api import queries as Q  # The shared reads.
+from hammer.api.app import create_app  # The app factory.
+from hammer.api.replay import FileReplaySource, ReplayClock  # The replay.
+
+T0 = "2026-01-01 12:00:00+00"  # Made-up race start time.
+
+
+@pytest.fixture()  # A fresh tiny warehouse for each test.
+def db(tmp_path):  # tmp_path = an empty temporary folder pytest gives us.
+    path = tmp_path / "w.duckdb"  # The test database file.
+    c = duckdb.connect(str(path))  # Writable here, only to build it.
+    c.execute(f"""
+        create table dim_event as select 1 as meeting_key, 2026 as season, 1 as round, 'Test GP' as meeting_name,
+            'Test' as circuit_short_name, 'Race' as circuit_type, 'Nowhere' as country_name, 'Test' as location,
+            timestamptz '{T0}' as date_start, timestamptz '{T0}' as date_end;
+        create table dim_session as select * from (values (100, 2026, 1, 'R', 'Race', 1, 'Test', 'Nowhere', timestamptz '{T0}', timestamptz '{T0}', 5000.0))
+            t(session_key, season, round, session, session_name, meeting_key, circuit_short_name, country_name, date_start, date_end, track_length_m);
+        create table dim_driver as select * from (values (2026, 1, 'AAA', 'A A', 'Team', 'ffffff'), (2026, 2, 'BBB', 'B B', 'Team', '000000'))
+            t(season, driver_number, name_acronym, full_name, team_name, team_colour);
+        -- Two drivers, two 100 s laps each; BBB is 0.5 s behind AAA.
+        create table fct_lap as select 100 as session_key, 2026 as season, 1 as round, 'R' as session, d as driver_number, n as lap_number,
+            'Team' as team_name, timestamptz '{T0}' + to_seconds((n - 1) * 100 + (d - 1) * 0.5) as lap_start,
+            timestamptz '{T0}' + to_seconds(n * 100 + (d - 1) * 0.5) as lap_end, 100.0 as lap_duration,
+            30.0 + d as duration_sector_1, 40.0 as duration_sector_2, 30.0 - d as duration_sector_3, 300 as i1_speed, 300 as i2_speed,
+            300 as st_speed, false as is_pit_out_lap, false as is_pit_in_lap, 1 as stint_number, 'SOFT' as compound,
+            n as tyre_age_laps, n as lap_in_stint, false as under_neutralisation, false as under_yellow, 0 as frozen_samples,
+            0.0 as max_power_kw, false as has_glitch, true as is_clean
+            from range(1, 3) a(d), range(1, 3) b(n);
+        create table fct_position as select * from (values (100, 1, timestamptz '{T0}', 1), (100, 2, timestamptz '{T0}', 2),
+            (100, 2, timestamptz '{T0}' + interval 150 second, 1), (100, 1, timestamptz '{T0}' + interval 150 second, 2))
+            t(session_key, driver_number, changed_at, position);
+        create table fct_track_status as select 100 as session_key, 'SC' as status, null::bigint as sector,
+            timestamptz '{T0}' + interval 50 second as period_start, timestamptz '{T0}' + interval 60 second as period_end, 10.0 as duration_s;
+        create table fct_stint as select 100 as session_key, 2026 as season, 1 as round, 'R' as session, d as driver_number, 1 as stint_number,
+            'SOFT' as compound, 1 as lap_start, 2 as lap_end, 2 as stint_laps, 0 as tyre_age_at_start from range(1, 3) a(d);
+        create table fct_corner as select 100 as session_key, d::int as driver_number, 1 as lap_number, 1 as corner, 500 as corner_distance_m,
+            100.0 + d as min_speed_kmh, 0 as min_speed_offset_m, 400 as brake_start_m, 600 as full_throttle_m from range(1, 3) a(d);
+        create table fct_weather as select 100 as session_key, timestamptz '{T0}' as minute, 20.0 as air_temperature, 30.0 as track_temperature,
+            50.0 as humidity, 1000.0 as pressure, 0 as rainfall, 1.0 as wind_speed, 90.0 as wind_direction;
+        create table fct_telemetry_dist as select 100 as session_key, d as driver_number, n as lap_number, x * 10 as distance_m,
+            200.0 + d as speed, 100.0 as throttle, 0 as brake, 7 as n_gear, 11000 as rpm, 0::smallint as drs
+            from range(1, 3) a(d), range(1, 3) b(n), range(0, 5) c(x);
+        create table fct_lap_style as select 100 as session_key, 1 as driver_number, 1 as lap_number, 1.0 as brake_point_m,
+            1.0 as throttle_pickup_m, 1.0 as min_corner_speed_kmh, 0.1 as coasting_share, 0.6 as full_throttle_share, 0.1 as throttle_wobble;
+    """)  # Every gold table, with just enough rows.
+    c.close()  # Done writing.
+    return path  # Tests open it read-only.
+
+
+@pytest.fixture()  # The API on the tiny database, with an instant sleep and a fake LLM.
+def client(db):
+    async def no_wait(_):  # Replaces asyncio.sleep so the replay test does not take real seconds.
+        return None
+    fake_llm = lambda prompt: "```sql\nselect name_acronym from dim_driver order by 1;\n```"  # Always the same safe answer.
+    return TestClient(create_app(db_path=db, complete=fake_llm, sleep=no_wait))  # In-process client.
+
+
+def test_core_endpoints(client):  # health, seasons, events and laps answer with the right data.
+    assert client.get("/health").json() == {"status": "ok"}
+    assert client.get("/seasons").json() == [2026]
+    ev = client.get("/seasons/2026/events").json()  # One weekend with one race.
+    assert ev[0]["sessions"] == [{"session_key": 100, "session": "R", "session_name": "Race"}]
+    assert len(client.get("/sessions/100/laps").json()) == 4  # 2 drivers x 2 laps.
+    assert client.get("/sessions/999/laps").status_code == 404  # Unknown session.
+
+
+def test_feature_endpoints(client):  # Each feature endpoint returns sensible numbers.
+    ideal = client.get("/sessions/100/ideal-lap").json()  # Best sectors summed: 31+40+29 = 100.
+    assert ideal[0]["ideal_lap"] == 100.0 and ideal[0]["time_lost"] == 0.0
+    battles = client.get("/sessions/100/battles").json()  # BBB crosses 0.5 s after AAA on both laps.
+    assert [(b["driver"], b["ahead_driver"], b["gap_s"]) for b in battles] == [("BBB", "AAA", 0.5)] * 2
+    assert [c["min_speed_kmh"] for c in client.get("/sessions/100/corners").json()] == [101.0, 102.0]
+    assert len(client.get("/sessions/100/tyres").json()) == 2 and len(client.get("/sessions/100/weather").json()) == 1
+    traces = client.get("/sessions/100/compare", params={"d1": "aaa", "d2": "BBB"}).json()["traces"]  # Lower case works too.
+    assert [len(t["points"]) for t in traces] == [5, 5] and traces[0]["points"][1]["distance_m"] == 10
+    assert client.get("/results/core").status_code == 200  # Returns the report (or {} if not built).
+
+
+def test_replay_source_frames(db):  # Cars are placed by lap fraction, position changes and flags apply.
+    src = FileReplaySource(Q.replay_timeline(Q.connect(db), 100))
+    assert src.duration == 200.5  # BBB's second lap ends at 200.5 s.
+    f = src.frame(55)  # 55 s: under the safety car (50-60 s).
+    assert f["flag"] == "SC" and [c["progress"] for c in f["cars"]] == [0.55, 0.545]
+    f = src.frame(160)  # After the 150 s position swap.
+    assert [c["driver"] for c in f["cars"]] == ["BBB", "AAA"] and f["cars"][0]["lap"] == 2
+    assert src.frame(200.2)["cars"][1]["status"] == "stopped"  # AAA finished at 200 s.
+
+
+def test_clock():  # play, pause, speed and seek.
+    clk = ReplayClock(100)
+    assert clk.tick(1) == 0  # Paused: time does not move.
+    clk.play(); clk.set_speed(8)
+    assert clk.tick(0.25) == 2  # 8x: 0.25 real s = 2 race s.
+    clk.seek(99); clk.tick(1)
+    assert clk.t == 100 and not clk.playing  # Stops at the end.
+    with pytest.raises(ValueError):
+        clk.set_speed(3)  # Not an allowed speed.
+
+
+def test_websocket_replay_at_8x(client):  # The Phase 7 "done when": a WebSocket replay plays at 8x.
+    with client.websocket_connect("/sessions/100/replay") as ws:
+        assert ws.receive_json() == {"type": "meta", "duration": 200.5}
+        assert ws.receive_json()["t"] == 0  # The grid, before playing.
+        ws.send_text(json.dumps({"cmd": "speed", "value": 8}))
+        assert ws.receive_json()["t"] == 0  # Still paused: the same moment again.
+        ws.send_text(json.dumps({"cmd": "play"}))
+        times = [ws.receive_json()["t"] for _ in range(3)]  # Three ticks.
+        assert times == [2, 4, 6]  # Each 0.25 s tick moves 2 race seconds.
+        ws.send_text(json.dumps({"cmd": "bogus"}))  # A bad command.
+        for _ in range(200):  # Frames keep coming; read until the error shows up (the race ends after ~100 ticks).
+            if ws.receive_json()["type"] == "error":  # The error arrived and the stream did not break.
+                break
+        else:  # Loop ended without finding it.
+            pytest.fail("no error message")
+
+
+def test_ask_guard():  # Unsafe SQL is rejected; safe SQL gets a row limit.
+    assert A.guard("select * from fct_lap").endswith(f"limit {A.MAX_ROWS}")
+    for bad in ["drop table fct_lap", "select 1; drop table fct_lap", "select * from read_csv('x.csv')",
+                "select * from secret_table", "select 42", "copy fct_lap to 'x.csv'"]:
+        with pytest.raises(A.UnsafeSQL):
+            A.guard(bad)
+    assert A.extract_sql("```sql\nselect 1;\n```") == "select 1"
+
+
+def test_ask_endpoint(client):  # The fake LLM's SQL runs and is shown.
+    r = client.post("/ask", json={"question": "Which drivers?"}).json()
+    assert r["sql"] == "select name_acronym from dim_driver order by 1" and r["rows"] == [{"name_acronym": "AAA"}, {"name_acronym": "BBB"}]
+
+
+def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": exported JSON equals the API output.
+    out = tmp_path / "data"
+    summary = E.run_export(Q.connect(db), out)
+    assert summary["races"] == 1 and summary["files"] == 3 + len(E.SESSION_FILES)
+    assert E.read(out / "seasons.json.gz") == client.get("/seasons").json()
+    assert E.read(out / "seasons" / "2026" / "events.json.gz") == client.get("/seasons/2026/events").json()
+    for name in E.SESSION_FILES:  # Every per-session file.
+        assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name

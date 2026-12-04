@@ -1,0 +1,100 @@
+"""
+WHAT: "Ask the data". A question in plain English goes to an LLM (through OpenRouter), the LLM writes one SQL query,
+      a guard checks that the query is safe, and DuckDB runs it on the gold tables with a row limit.
+WHY: lets you explore the data without writing SQL. It runs locally only, with your own OpenRouter key.
+SAFETY: (1) the database connection is read-only, (2) only ONE SELECT on gold tables is allowed, (3) a row limit is
+        forced, and (4) the SQL is always returned so you can see what ran (ARCHITECTURE section 10).
+USED BY: api/app.py (POST /ask), tests/test_api.py.
+SETUP: put OPENROUTER_API_KEY=... and OPENROUTER_MODEL=... in the .env file at the repo root (see .env.example).
+SAFE TO CHANGE: MAX_ROWS, BLOCKED_WORDS. Never remove a guard check.
+"""
+
+import os  # Reads environment variables (the API key).
+import re  # Regular expressions: finds whole words in the SQL.
+
+import duckdb  # Parses SQL to list the tables it reads.
+import httpx  # Sends the question to OpenRouter.
+
+from hammer.config import PROJECT_ROOT  # The .env file sits at the repo root.
+
+MAX_ROWS = 500  # CHANGE ME: the most rows /ask ever returns.
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"  # OpenRouter's chat endpoint (OpenAI-style).
+GOLD_TABLES = {"dim_event", "dim_session", "dim_driver", "fct_lap", "fct_lap_style", "fct_position", "fct_stint",  # The only
+               "fct_track_status", "fct_corner", "fct_weather", "fct_telemetry_dist"}  # tables /ask may read.
+BLOCKED_WORDS = ("attach", "copy", "pragma", "install", "load", "create", "insert", "update", "delete", "drop", "alter",  # Anything that
+                 "export", "import", "call", "set", "read_csv", "read_parquet", "read_json", "glob", "read_text", "read_blob")  # changes or reads files.
+
+
+class UnsafeSQL(ValueError):  # Raised when the guard rejects a query; the API turns it into a 400 error.
+    pass
+
+
+def env(name: str) -> str | None:  # Reads a setting from the environment, or from the .env file if not set there.
+    if os.environ.get(name):  # Already set in the terminal.
+        return os.environ[name]
+    path = PROJECT_ROOT / ".env"  # The git-ignored secrets file.
+    if path.exists():  # Only if you created it.
+        for line in path.read_text(encoding="utf-8").splitlines():  # One KEY=value per line.
+            key, sep, value = line.partition("=")  # Split at the first "=".
+            if sep and key.strip() == name:  # Found our key.
+                return value.strip().strip('"')  # Value without spaces or quotes.
+    return None  # Not set anywhere.
+
+
+def openrouter_complete(prompt: str) -> str:  # The LLM adapter: prompt text in, answer text out.
+    key, model = env("OPENROUTER_API_KEY"), env("OPENROUTER_MODEL")  # Your key and chosen model, e.g. a free model id.
+    if not key or not model:  # Missing setup.
+        raise RuntimeError("set OPENROUTER_API_KEY and OPENROUTER_MODEL in .env (see .env.example)")  # Clear message.
+    r = httpx.post(OPENROUTER_URL, headers={"Authorization": f"Bearer {key}"}, timeout=60,  # Send the question.
+                   json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0})  # 0 = least random.
+    r.raise_for_status()  # Stop on an HTTP error (wrong key, no credit, etc.).
+    return r.json()["choices"][0]["message"]["content"]  # The answer text.
+
+
+def schema_text(con) -> str:  # Describes the gold tables for the LLM, one line per table.
+    lines = []  # Collected lines.
+    for t in sorted(GOLD_TABLES):  # Alphabetical, so the prompt is stable.
+        cols = ", ".join(f"{c[0]} {c[1]}" for c in con.execute(f"describe {t}").fetchall())  # "name TYPE, name TYPE ...".
+        lines.append(f"{t}({cols})")  # e.g. fct_lap(session_key BIGINT, ...).
+    return "\n".join(lines)  # One block of text.
+
+
+def make_prompt(question: str, schema: str) -> str:  # The instructions sent to the LLM.
+    return ("You write one DuckDB SQL SELECT query that answers the question. Use only these tables:\n"
+            f"{schema}\n"
+            "Driver codes like VER are in dim_driver.name_acronym; join on season and driver_number.\n"
+            "Reply with the SQL only, no explanation.\n"
+            f"Question: {question}")  # The question goes last.
+
+
+def extract_sql(text: str) -> str:  # Pulls the SQL out of the LLM's reply (it may wrap it in ``` fences).
+    m = re.search(r"```(?:sql)?\s*(.*?)```", text, re.S | re.I)  # Text between ``` marks, if any.
+    return (m.group(1) if m else text).strip().rstrip(";").strip()  # The SQL without fences or a trailing semicolon.
+
+
+def guard(sql: str) -> str:  # Checks the SQL is one safe SELECT on gold tables; returns it with a forced row limit.
+    lowered = sql.lower()  # Case-insensitive checks.
+    if ";" in sql:  # Two statements, e.g. "select 1; drop table x".
+        raise UnsafeSQL("only one statement is allowed")
+    if not re.match(r"\s*(select|with)\b", lowered):  # Must start with SELECT or WITH.
+        raise UnsafeSQL("only SELECT queries are allowed")
+    for word in BLOCKED_WORDS:  # Words that could change data or read files.
+        if re.search(rf"\b{word}\b", lowered):  # As a whole word only, so "settled" does not match "set".
+            raise UnsafeSQL(f"'{word}' is not allowed")
+    try:  # Ask DuckDB which tables the query reads.
+        tables = {t.split(".")[-1].lower() for t in duckdb.get_table_names(sql)}  # e.g. {"fct_lap", "dim_driver"}.
+    except duckdb.Error as e:  # Not valid SQL at all.
+        raise UnsafeSQL(f"cannot parse SQL: {e}") from e
+    if not tables:  # A query that reads no table at all.
+        raise UnsafeSQL("the query must read a gold table")
+    if not tables <= GOLD_TABLES:  # Any table outside the allowed list.
+        raise UnsafeSQL(f"tables not allowed: {sorted(tables - GOLD_TABLES)}")
+    return f"select * from ({sql}) as q limit {MAX_ROWS}"  # Wrap it so the row limit always applies.
+
+
+def ask(con, question: str, complete=openrouter_complete) -> dict:  # The whole flow; `complete` can be swapped for a fake in tests.
+    from hammer.api.queries import rows  # The shared row reader (imported here to keep the import order simple).
+
+    sql = extract_sql(complete(make_prompt(question, schema_text(con))))  # Question -> LLM -> SQL.
+    safe = guard(sql)  # Reject anything unsafe before it runs.
+    return {"question": question, "sql": sql, "rows": rows(con, safe)}  # Always show the SQL alongside the answer.

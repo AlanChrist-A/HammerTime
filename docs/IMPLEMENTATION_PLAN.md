@@ -85,12 +85,14 @@
 
 **As built (2026-12-03), locked test pending:** decided by question cards: ablation drops each of the 6 measurements and each view (fingerprint, recent); Markdown + PNG charts; failures as the 20 worst laps plus grouped causes. `hammer report` writes [core_result.md](results/core_result.md). `hammer locked-test` refuses to run until round 23 (2026-12-06) has finished, then opens the 6 weekends once.
 
-## Phase 7: API, replay clock, export
+## Phase 7: API, replay clock, export ✅ (2026-12-04)
 **Terms:** **REST endpoint** (a URL that returns data), **WebSocket** (a connection that stays open so the server can push updates).
 
 **Tasks:** FastAPI endpoints from ARCHITECTURE §8. `ReplaySource` + `ReplayClock` with play, pause, speed and seek, streamed over WebSocket. The exporter writes compressed static JSON for the site. Add `hammer serve` and `hammer export`.
 
 **✅ Done when:** API tests pass, a WebSocket replay of one race plays at 8x, and exported JSON matches API output in a test.
+
+**As built (2026-12-04):** decided by question cards: all 12 endpoints (feature endpoints are simple reads, refined in their own phases); `/ask` uses OpenRouter (key and model in `.env`) behind a SQL guard; export = race sessions only, gzip `.json.gz`; replay sends 4 frames per second; car places are estimated from lap timing (lap fraction 0-1), since OpenF1 `location` (x/y) was never downloaded. `/compare` and `/ask` are not exported (local only).
 
 ## Phase 8: Website base
 **Tasks:** React + Vite + TypeScript shell with a dark broadcast theme, a Canvas track map with moving cars, replay controls (local WebSocket or browser playback of the exported JSON), and the core result page. Add Vitest tests.

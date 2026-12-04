@@ -947,6 +947,7 @@ dependencies = [
     { name = "dagster-webserver" },
     { name = "dbt-duckdb" },
     { name = "duckdb" },
+    { name = "fastapi" },
     { name = "httpx" },
     { name = "lightgbm" },
     { name = "matplotlib" },
@@ -956,6 +957,7 @@ dependencies = [
     { name = "polars" },
     { name = "psutil" },
     { name = "typer" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
@@ -969,6 +971,7 @@ requires-dist = [
     { name = "dagster-webserver", specifier = ">=1.13.31" },
     { name = "dbt-duckdb", specifier = ">=1.11.1" },
     { name = "duckdb", specifier = ">=2.0.1" },
+    { name = "fastapi", specifier = ">=0.165.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
@@ -978,6 +981,7 @@ requires-dist = [
     { name = "polars", specifier = ">=2.2.0" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "typer", specifier = ">=0.29.3" },
+    { name = "uvicorn", specifier = ">=0.55.0" },
 ]
 
 [package.metadata.requires-dev]

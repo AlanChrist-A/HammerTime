@@ -151,6 +151,21 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **New words:** **ablation** (remove one part, retrain, and see how much worse it gets: that is how much the part helped), **confidence range / interval** (the values the result could plausibly take if we had seen other races), **failure analysis** (looking at the biggest misses to learn what the model cannot see), **held-out / locked test** (data no decision was ever based on, opened once at the end).
 
+### Phase 7 files
+
+| File | Purpose | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/api/queries.py` | Every data read (seasons, events, laps, compare, corners, ideal lap, tyres, battles, weather, core result, replay timeline). Returns plain lists/dicts | DuckDB gold tables (read-only) | app, export, replay |
+| `src/hammer/api/replay.py` | `FileReplaySource` builds a frame (every car's lap, lap fraction 0-1, position, tyre, flag) at any time t; `ReplayClock` = play, pause, speed (1/2/4/8/16x), seek. Car places are **estimated from lap timing** (no x/y data) | queries.replay_timeline | app |
+| `src/hammer/api/ask.py` | "Ask the data": question → OpenRouter LLM → SQL → **guard** (one SELECT, gold tables only, no file/write words, forced 500-row limit) → rows | OpenRouter (your key in `.env`), DuckDB | app |
+| `src/hammer/api/app.py` | The FastAPI app: 12 REST endpoints + the replay WebSocket (4 frames per real second) | queries, replay, ask | `hammer serve`, tests |
+| `src/hammer/api/export.py` | Writes gzip JSON per race to `web/public/data/` using the SAME query functions as the API | queries | `hammer export` |
+| `tests/test_api.py` | Tiny made-up database: every endpoint, the clock, an 8x WebSocket replay, the SQL guard, and export == API | all api files | pytest |
+
+**Study order for Phase 7:** `queries.py` (`rows`, then one simple function like `tyres`) → `app.py` (find the same function behind its URL) → `replay.py` (`car_at`, then `ReplayClock.tick`) → the WebSocket function at the bottom of `app.py` → `ask.py` (`guard` is the important part) → `export.py` → `test_api.py`.
+
+**New words:** **REST endpoint** (a URL that returns data), **WebSocket** (a connection that stays open so the server can push updates), **gzip** (compression; browsers unzip it automatically), **SQL guard** (code that checks a query before it runs), **interpolation** (guessing in-between values, here a car's place inside a lap).
+
 ### How they connect
 
 ```
@@ -195,6 +210,8 @@ uv run hammer train             # Phase 5: tune once (if config/lgbm_params.json
 uv run hammer report            # Phase 6: ablation (first time, ~20-30 min) + core_result.md with charts
 uv run hammer report --no-ablation   # re-write the report from saved predictions only (seconds)
 uv run hammer locked-test       # Phase 6 FINAL, ONCE: only after 2026-12-06 (Abu Dhabi). Refuses if a race has not run or if already opened
+uv run hammer serve             # Phase 7: local API at http://127.0.0.1:8000/docs (Ctrl+C to stop)
+uv run hammer export            # Phase 7: gzip JSON for every race into web/public/data/
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # MLflow UI at http://localhost:5000 (Ctrl+C to stop)
 uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
 uv run dagster dev -m hammer.orchestration.definitions   # Dagster UI at http://localhost:3000 (Ctrl+C to stop, it uses RAM)

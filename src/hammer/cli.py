@@ -124,5 +124,22 @@ def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an exi
         typer.echo(f"locked: round {race.round_number} {race.name} ({race.race_date})")  # One line per race.
 
 
+@app.command()  # The command `hammer serve` (Phase 7).
+def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, default 8000.
+          reload: bool = typer.Option(False, help="Restart when code changes (for development).")) -> None:  # --reload.
+    """Run the local API at http://127.0.0.1:PORT (open /docs for the endpoint list)."""  # Help text.
+    import uvicorn  # The web server. Imported inside for speed.
+
+    uvicorn.run("hammer.api.app:app", host="127.0.0.1", port=port, reload=reload)  # 127.0.0.1 = this computer only, never the network.
+
+
+@app.command()  # The command `hammer export` (Phase 7).
+def export() -> None:  # No arguments: exports every race session.
+    """Write gzip JSON for the public site to web/public/data/ (races only)."""  # Help text.
+    from hammer.api.export import run_export  # Imported inside for speed.
+
+    typer.echo(json.dumps(run_export(), indent=2))  # Write the files and print the summary.
+
+
 if __name__ == "__main__":  # True only when this file is run directly with `python cli.py`.
     app()  # Start the command tool.
