@@ -1,0 +1,11 @@
+# Files Docker must not copy into the image: data is attached at run time, the rest is not needed.
+data/
+.venv/
+.git/
+web/
+mlruns/
+mlartifacts/
+dbt/target/
+dbt/logs/
+.env
+.env.*

@@ -1,0 +1,12 @@
+# WHAT: `docker compose up` builds the image from Dockerfile and starts the API at http://127.0.0.1:8000.
+# NEEDS: data/warehouse.duckdb, made by `uv run hammer build`. Stop with Ctrl+C or `docker compose down`.
+services:  # The containers to run; we have one.
+  api:  # Its name.
+    build: .  # Build the image from the Dockerfile in this folder.
+    ports:
+      - "127.0.0.1:8000:8000"  # This computer's port 8000 -> the container's 8000. 127.0.0.1 keeps it off the network.
+    volumes:
+      - ./data:/app/data:ro  # Attach our data folder inside the container. ro = read-only, so the API cannot change it.
+    env_file:
+      - path: .env  # The OpenRouter key for /ask, if you made a .env.
+        required: false  # Start fine without one.

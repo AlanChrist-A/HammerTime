@@ -126,11 +126,12 @@ def lock_races(force: bool = typer.Option(False, help="CAREFUL: overwrite an exi
 
 @app.command()  # The command `hammer serve` (Phase 7).
 def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, default 8000.
+          host: str = typer.Option("127.0.0.1", help="127.0.0.1 = this computer only. Docker uses 0.0.0.0."),  # --host.
           reload: bool = typer.Option(False, help="Restart when code changes (for development).")) -> None:  # --reload.
     """Run the local API at http://127.0.0.1:PORT (open /docs for the endpoint list)."""  # Help text.
     import uvicorn  # The web server. Imported inside for speed.
 
-    uvicorn.run("hammer.api.app:app", host="127.0.0.1", port=port, reload=reload)  # 127.0.0.1 = this computer only, never the network.
+    uvicorn.run("hammer.api.app:app", host=host, port=port, reload=reload)  # Start the server on that address and port.
 
 
 @app.command()  # The command `hammer tracks` (Phase 8).
@@ -148,6 +149,14 @@ def export() -> None:  # No arguments: exports every race session.
     from hammer.api.export import run_export  # Imported inside for speed.
 
     typer.echo(json.dumps(run_export(), indent=2))  # Write the files and print the summary.
+
+
+@app.command()  # The command `hammer sync` (Phase 9).
+def sync(dry_run: bool = typer.Option(False, help="Only list what would be uploaded.")) -> None:  # --dry-run.
+    """Copy new or changed lake files to Cloudflare R2 (needs the R2 values in .env)."""  # Help text.
+    from hammer.sync import run_sync  # Imported inside for speed.
+
+    typer.echo(json.dumps(run_sync(dry_run=dry_run), indent=2))  # Upload and print the summary.
 
 
 if __name__ == "__main__":  # True only when this file is run directly with `python cli.py`.

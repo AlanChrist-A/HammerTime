@@ -106,6 +106,8 @@
 
 **✅ Done when:** CI is green, `docker compose up` runs the API, the lake is on R2 and Drive, and the public link works.
 
+**Changed on 2026-12-10:** the Google Drive backup is postponed (R2 only for now). CI also builds the Docker image. The site is uploaded with `npm run deploy` (wrangler direct upload), because the exported data is git-ignored and Cloudflare cannot build it from GitHub. CI runs `dbt parse` (no data in CI); dbt data tests run in `hammer build`.
+
 ---
 
 ## Phases 10-21: Extras (one per phase)

@@ -1,0 +1,41 @@
+# WHAT: GitHub Actions runs these checks on every push and pull request. A green tick on GitHub = all passed.
+# JOBS: python (pytest incl. Pandera checks, plus dbt parse), web (Vitest + type check + build), docker (builds the API image).
+# NOTE: CI has no F1 data (it is git-ignored), so dbt's data tests run locally in `hammer build`; CI checks the SQL compiles.
+name: CI
+
+on:
+  push:
+    branches: [main]  # Every push to main.
+  pull_request:  # Every pull request.
+
+jobs:
+  python:
+    runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
+    steps:
+      - uses: actions/checkout@v4  # Download our code.
+      - uses: astral-sh/setup-uv@v6  # Install uv.
+      - run: uv sync --frozen  # Install the exact versions in uv.lock (Python 3.12 comes with it).
+      - run: uv run pytest -q  # All Python tests, including the Pandera rule tests.
+      - run: uv run dbt parse --project-dir dbt --profiles-dir dbt  # Checks every dbt model and test definition compiles.
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web  # Every command below runs inside web/.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22  # The Node.js version.
+          cache: npm  # Reuse downloaded packages between runs.
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci  # Install the exact versions in package-lock.json.
+      - run: npm test  # Vitest.
+      - run: npm run build  # Type check (tsc) and build the site.
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hammer-api .  # Proves the Dockerfile still builds.
