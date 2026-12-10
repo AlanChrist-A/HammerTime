@@ -54,7 +54,7 @@ def db(tmp_path):  # tmp_path = an empty temporary folder pytest gives us.
             50.0 as humidity, 1000.0 as pressure, 0 as rainfall, 1.0 as wind_speed, 90.0 as wind_direction;
         create table fct_telemetry_dist as select 100 as session_key, d as driver_number, n as lap_number, x * 10 as distance_m,
             200.0 + d as speed, 100.0 as throttle, 0 as brake, 7 as n_gear, 11000 as rpm, 0::smallint as drs
-            from range(1, 3) a(d), range(1, 3) b(n), range(0, 5) c(x);
+            from range(1, 3) a(d), range(1, 3) b(n), range(0, 61) c(x);  -- 0 to 600 m, past the corner at 500 m
         create table fct_lap_style as select 100 as session_key, 1 as driver_number, 1 as lap_number, 1.0 as brake_point_m,
             1.0 as throttle_pickup_m, 1.0 as min_corner_speed_kmh, 0.1 as coasting_share, 0.6 as full_throttle_share, 0.1 as throttle_wobble;
     """)  # Every gold table, with just enough rows.
@@ -84,12 +84,13 @@ def test_feature_endpoints(client):  # Each feature endpoint returns sensible nu
     assert ideal[0]["ideal_lap"] == 100.0 and ideal[0]["time_lost"] == 0.0
     battles = client.get("/sessions/100/battles").json()  # BBB crosses 0.5 s after AAA on both laps.
     assert [(b["driver"], b["ahead_driver"], b["gap_s"]) for b in battles] == [("BBB", "AAA", 0.5)] * 2
-    assert [c["min_speed_kmh"] for c in client.get("/sessions/100/corners").json()] == [101.0, 102.0]
+    corners = client.get("/sessions/100/corners").json()  # Two drivers, one corner at 500 m.
+    assert [(c["min_speed_kmh"], c["exit_speed_kmh"], c["track_length_m"]) for c in corners] == [(101.0, 201.0, 5000.0), (102.0, 202.0, 5000.0)]
     assert len(client.get("/sessions/100/tyres").json()) == 2 and len(client.get("/sessions/100/weather").json()) == 1
     traces = client.get("/sessions/100/compare", params={"d1": "aaa", "d2": "BBB"}).json()["traces"]  # Lower case works too.
-    assert [len(t["points"]) for t in traces] == [5, 5] and traces[0]["points"][1]["distance_m"] == 10
+    assert [len(t["points"]) for t in traces] == [61, 61] and traces[0]["points"][1]["distance_m"] == 10
     best = client.get("/sessions/100/fastest-laps").json()  # Phase 10: one best lap per driver, each with its trace.
-    assert [(b["driver"], b["lap_number"], len(b["points"])) for b in best] == [("AAA", 1, 5), ("BBB", 1, 5)]
+    assert [(b["driver"], b["lap_number"], len(b["points"])) for b in best] == [("AAA", 1, 61), ("BBB", 1, 61)]
     assert client.get("/results/core").status_code == 200  # Returns the report (or {} if not built).
 
 

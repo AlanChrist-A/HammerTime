@@ -112,13 +112,21 @@ def fastest_laps(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/fas
     return best  # The website picks any two of these and draws the gap between them.
 
 
+EXIT_M = 100  # CHANGE ME: "exit speed" = speed this many metres after the corner's slowest point (a multiple of 10).
+
+
 def corners(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/corners: each driver's typical corner numbers.
-    return rows(con, """select c.driver_number, d.name_acronym as driver, c.corner, any_value(c.corner_distance_m) as corner_distance_m,
+    return rows(con, f"""select c.driver_number, d.name_acronym as driver, c.corner, any_value(c.corner_distance_m) as corner_distance_m,
                                round(median(c.min_speed_kmh), 1) as min_speed_kmh, median(c.brake_start_m) as brake_start_m,
-                               median(c.full_throttle_m) as full_throttle_m, count(*) as laps
+                               median(c.full_throttle_m) as full_throttle_m,
+                               round(median(t.speed), 1) as exit_speed_kmh,  -- Phase 11: speed {EXIT_M} m after the corner
+                               any_value(s.track_length_m) as track_length_m,  -- Phase 11: lap length, to place corners on the map
+                               count(*) as laps
                         from fct_corner c
                         join dim_session s on s.session_key = c.session_key
                         left join dim_driver d on d.season = s.season and d.driver_number = c.driver_number
+                        left join fct_telemetry_dist t on t.session_key = c.session_key and t.driver_number = c.driver_number
+                             and t.lap_number = c.lap_number and t.distance_m = c.corner_distance_m + {EXIT_M}  -- same lap, 100 m later
                         where c.session_key = ? group by all order by c.driver_number, c.corner""", [session_key])  # Median over laps.
 
 

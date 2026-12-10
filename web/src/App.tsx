@@ -5,6 +5,7 @@ import Home from './pages/Home' // Season and race list.
 import Replay from './pages/Replay' // One race replay.
 import CoreResult from './pages/CoreResult' // The ML result.
 import Compare from './pages/Compare' // Phase 10: driver compare.
+import Corners from './pages/Corners' // Phase 11: corner analysis.
 
 export default function App() { // The whole site.
   return (
@@ -24,6 +25,7 @@ export default function App() { // The whole site.
           <Route path="/replay/:key" element={<Replay />} />
           <Route path="/results" element={<CoreResult />} />
           <Route path="/compare/:key" element={<Compare />} />
+          <Route path="/corners/:key" element={<Corners />} />
         </Routes>
       </main>
     </HashRouter>

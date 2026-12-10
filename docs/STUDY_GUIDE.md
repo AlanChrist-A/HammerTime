@@ -197,6 +197,16 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Why the gap is an estimate:** it is rebuilt from speed every 10 m, not from timing beams, so it can drift a little (the official lap times are shown next to it). **Study order:** `compare.test.ts` → `compare.ts` → `fastest_laps()` → `Compare.tsx` (`path()` first).
 
+**Phase 11: Corner analysis**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `api/queries.py` → `corners()` | Per driver and corner: median braking point, minimum speed, and now **exit speed** (speed `EXIT_M` = 100 m after the corner, found by joining the same lap's telemetry) plus the lap length | fct_corner, fct_telemetry_dist, dim_session | API `/sessions/{id}/corners`, export |
+| `web/src/lib/corners.ts` | `cornerView()`: for one driver, each corner's speed vs the best driver there and where it sits on the lap; `heat()`: km/h lost → green/yellow/red | types | Corners page |
+| `web/src/pages/Corners.tsx` | Track map with a coloured dot per corner (the "heatmap") and a table (`/#/corners/<key>`, button on the replay page) | data, corners, track | App |
+
+**Where corners come from:** Phase 4 (`clean/rules.py` → `find_corners`) finds them as the slowest points of the field's typical lap, so they are numbered in track order, not by official turn numbers. **Study order:** `corners.test.ts` → `corners.ts` → `corners()` SQL → `Corners.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.

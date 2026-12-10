@@ -56,3 +56,15 @@ export interface BestLap { // One entry of GET /sessions/{id}/fastest-laps (Phas
   lap_time: number // Its official time in seconds.
   points: TracePoint[] // Speed, throttle and brake every 10 m.
 }
+
+export interface CornerRow { // One row of GET /sessions/{id}/corners: one driver at one corner, median over clean laps.
+  driver: string // Code.
+  corner: number // 1, 2, 3 ... in track order (found from the data, so not always the official turn number).
+  corner_distance_m: number // Where the corner is, metres from the line.
+  min_speed_kmh: number // Slowest speed through it.
+  brake_start_m: number | null // Where braking started, metres before (negative) the corner. Empty = no braking.
+  full_throttle_m: number | null // Where full throttle came back, metres after the corner.
+  exit_speed_kmh: number | null // Speed 100 m after the corner (Phase 11).
+  track_length_m: number | null // Lap length, to place the corner on the map (Phase 11).
+  laps: number // How many laps the medians use.
+}
