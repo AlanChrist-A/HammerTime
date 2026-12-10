@@ -195,19 +195,19 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 | File | Purpose | Uses | Used by |
 |---|---|---|---|
-| `src/hammer/sync.py` | `hammer sync`: copies the lake to a **private Hugging Face dataset**. Hugging Face fingerprints files, so unchanged ones are skipped. Never deletes anything there | huggingface_hub, `HF_TOKEN` in `.env` | cli.py |
-| `tests/test_sync.py` | Tests the lake size summary and the missing-token message (no real upload) | sync.py | pytest |
+| `src/hammer/sync.py` | `hammer sync`: copies new or changed lake files (other size or newer time) into the **Google Drive for desktop** folder `G:/My Drive/hammer-time-lake`; the Drive app uploads them. Never deletes anything there | shutil, optional `HAMMER_DRIVE_DIR` in `.env` | cli.py |
+| `tests/test_sync.py` | Tests copy-new, skip-unchanged, copy-changed, and the "Drive not found" message (temp folders) | sync.py | pytest |
 | `.github/workflows/ci.yml` | GitHub Actions: pytest (incl. Pandera rules) + `dbt parse`, Vitest + site build, Docker image build. Runs on every push | uv, npm, docker | GitHub |
 | `Dockerfile`, `.dockerignore` | Recipe for an image that runs `hammer serve` (code only, no data) | uv image | compose.yaml, CI |
 | `compose.yaml` | `docker compose up` = build + run the API on 127.0.0.1:8000 with `data/` attached read-only | Dockerfile | you |
 | `web/package.json` → `deploy`, `web/wrangler.jsonc` | `npm run deploy` builds the site and uploads it to Cloudflare (static files on Workers, the newer form of Pages). Live at https://hammer-time.hammer-time-web.workers.dev | wrangler, @cloudflare/vite-plugin | you |
-| `.env.example` | Now also lists `HF_TOKEN` | – | sync.py |
+| `.env.example` | Now also lists `HAMMER_DRIVE_DIR` (optional) | – | sync.py |
 
 **Study order for Phase 9:** `ci.yml` (three jobs) → `Dockerfile` (read the comments top to bottom) → `compose.yaml` → `sync.py` (`plan_uploads` first, then `run_sync`) → `test_sync.py`.
 
-**New words:** **CI** (continuous integration: a robot runs the tests on every push), **GitHub Actions** (GitHub's CI), **Docker image** (a frozen box with Linux + Python + our code), **container** (a running image), **volume** (a folder on your computer attached inside a container), **Hugging Face dataset** (a git-like folder for data files on huggingface.co; ours is private), **fingerprint / hash** (a short code made from a file's bytes; same bytes = same code, so unchanged files are skipped), **wrangler** (Cloudflare's command-line tool).
+**New words:** **CI** (continuous integration: a robot runs the tests on every push), **GitHub Actions** (GitHub's CI), **Docker image** (a frozen box with Linux + Python + our code), **container** (a running image), **volume** (a folder on your computer attached inside a container), **Google Drive for desktop** (Google's app that shows Drive as a G: drive and uploads anything put there), **modified time** (when a file last changed; a newer time means copy again), **wrangler** (Cloudflare's command-line tool).
 
-**Honest limits:** CI has no F1 data (git-ignored), so it checks dbt SQL compiles (`dbt parse`) while dbt's data tests run in `hammer build` on your laptop. The site is uploaded from your laptop (`npm run deploy`), not built by Cloudflare from GitHub, because the exported race data is not in git. R2 was dropped (it needs a card on file); the lake copy is on Hugging Face instead. The Google Drive backup is postponed. On the public site the live (WebSocket) mode is off; it works only with `npm run dev` + `hammer serve`.
+**Honest limits:** CI has no F1 data (git-ignored), so it checks dbt SQL compiles (`dbt parse`) while dbt's data tests run in `hammer build` on your laptop. The site is uploaded from your laptop (`npm run deploy`), not built by Cloudflare from GitHub, because the exported race data is not in git. R2 was dropped (it needs a card on file); the lake copy goes to Google Drive instead, through the Drive for desktop app. The Google Drive backup is postponed. On the public site the live (WebSocket) mode is off; it works only with `npm run dev` + `hammer serve`.
 
 ### How they connect
 
@@ -261,8 +261,8 @@ npm run dev                     # website at http://localhost:5173 (run `hammer 
 npm test                        # website tests (Vitest)
 npm run build                   # production build into web/dist/
 npm run deploy                  # Phase 9: build + upload to Cloudflare (first time: `npx wrangler login`)
-cd ..; uv run hammer sync --dry-run   # Phase 9: show the target dataset and lake size (needs HF_TOKEN in .env)
-uv run hammer sync              # upload the lake (unchanged files skipped)
+cd ..; uv run hammer sync --dry-run   # Phase 9: list lake files not yet in G:/My Drive/hammer-time-lake
+uv run hammer sync              # copy them; Google Drive for desktop uploads them
 docker compose up --build       # Phase 9: API in Docker at http://127.0.0.1:8000/docs (Docker Desktop must be running)
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # MLflow UI at http://localhost:5000 (Ctrl+C to stop)
 uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
@@ -311,8 +311,8 @@ npm run dev                     # website at http://localhost:5173 (run `hammer 
 npm test                        # website tests (Vitest)
 npm run build                   # production build into web/dist/
 npm run deploy                  # Phase 9: build + upload to Cloudflare (first time: `npx wrangler login`)
-cd ..; uv run hammer sync --dry-run   # Phase 9: show the target dataset and lake size (needs HF_TOKEN in .env)
-uv run hammer sync              # upload the lake (unchanged files skipped)
+cd ..; uv run hammer sync --dry-run   # Phase 9: list lake files not yet in G:/My Drive/hammer-time-lake
+uv run hammer sync              # copy them; Google Drive for desktop uploads them
 docker compose up --build       # Phase 9: API in Docker at http://127.0.0.1:8000/docs (Docker Desktop must be running)
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
 | Add a failure cause | Add a `.when(...)` line in `causes()` in `report.py` (order matters: the first match wins), add a case to `test_causes_first_rule_wins`, run `hammer report --no-ablation` |

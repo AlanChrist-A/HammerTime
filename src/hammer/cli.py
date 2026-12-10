@@ -152,8 +152,8 @@ def export() -> None:  # No arguments: exports every race session.
 
 
 @app.command()  # The command `hammer sync` (Phase 9).
-def sync(dry_run: bool = typer.Option(False, help="Only show where it would go and how big the lake is.")) -> None:  # --dry-run.
-    """Copy the lake to a private Hugging Face dataset; unchanged files are skipped (needs HF_TOKEN in .env)."""  # Help text.
+def sync(dry_run: bool = typer.Option(False, help="Only list what would be copied.")) -> None:  # --dry-run.
+    """Copy new or changed lake files into your Google Drive folder (Google Drive for desktop uploads them)."""  # Help text.
     from hammer.sync import run_sync  # Imported inside for speed.
 
     typer.echo(json.dumps(run_sync(dry_run=dry_run), indent=2))  # Upload and print the summary.

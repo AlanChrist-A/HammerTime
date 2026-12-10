@@ -19,7 +19,6 @@ dependencies = [
     "fastapi>=0.165.0",  # fastapi: the local web API (REST endpoints + WebSocket replay) (Phase 7).
     "fastf1>=3.10.0",  # fastf1: downloads circuit outlines (x/y of one lap) for the track map (Phase 8). Needs an F1 account login.
     "httpx>=0.29.0",  # httpx: downloads data from the OpenF1 web API.
-    "huggingface-hub>=2.6.0",  # huggingface-hub: uploads the data lake to a private Hugging Face dataset for `hammer sync` (Phase 9).
     "lightgbm>=4.7.0",  # lightgbm: gradient-boosted decision trees, the M0 and M1 models (Phase 5).
     "matplotlib>=3.11.2",  # matplotlib: draws charts as image files.
     "mlflow>=3.18.0",  # mlflow: records every model run (settings, scores, code and data version); view with `uv run mlflow ui` (Phase 5).
