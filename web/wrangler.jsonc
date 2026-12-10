@@ -1,0 +1,13 @@
+// WHAT: Cloudflare settings for the public site. `npm run deploy` uploads the built files in dist/ as static files.
+// SAFE TO CHANGE: name (changes the web address). Live at https://hammer-time.hammer-time-web.workers.dev
+{
+  "$schema": "node_modules/wrangler/config-schema.json", // Lets the editor check this file.
+  "name": "hammer-time", // The project name on Cloudflare (part of the web address).
+  "compatibility_date": "2026-12-07", // Cloudflare behaves as it did on this date, so later changes cannot break the site.
+  "observability": {
+    "enabled": true // Keeps request logs in the Cloudflare dashboard.
+  },
+  "assets": {
+    "not_found_handling": "single-page-application" // Any unknown path serves index.html, so page links work.
+  }
+}

@@ -7,6 +7,7 @@ import type { RaceEvent, Timeline, Track } from './types' // The data shapes.
 let apiUp: Promise<boolean> | null = null // Remembers the answer of the first check, so we only ask once.
 
 export function hasApi(): Promise<boolean> { // True if the local API answers within one second.
+  if (!import.meta.env.DEV) return Promise.resolve(false) // The built public site never has the API (and Cloudflare answers /api with the home page).
   apiUp ??= fetch('/api/health', { signal: AbortSignal.timeout(1000) }) // Ask once; give up after 1 s.
     .then((r) => r.ok) // HTTP 200 = up.
     .catch(() => false) // No server (e.g. the public site) = down.

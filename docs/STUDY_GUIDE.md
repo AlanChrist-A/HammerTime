@@ -191,23 +191,23 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.
 
-### Phase 9 files (release: CI, Docker, R2, deploy)
+### Phase 9 files (release: CI, Docker, lake copy, deploy)
 
 | File | Purpose | Uses | Used by |
 |---|---|---|---|
-| `src/hammer/sync.py` | `hammer sync`: copies new or changed lake files to Cloudflare R2. "Changed" = the MD5 fingerprint differs. Never deletes anything in R2 | boto3, `.env` R2 values | cli.py |
-| `tests/test_sync.py` | Tests which files get uploaded and how they are named (no real R2) | sync.py | pytest |
+| `src/hammer/sync.py` | `hammer sync`: copies the lake to a **private Hugging Face dataset**. Hugging Face fingerprints files, so unchanged ones are skipped. Never deletes anything there | huggingface_hub, `HF_TOKEN` in `.env` | cli.py |
+| `tests/test_sync.py` | Tests the lake size summary and the missing-token message (no real upload) | sync.py | pytest |
 | `.github/workflows/ci.yml` | GitHub Actions: pytest (incl. Pandera rules) + `dbt parse`, Vitest + site build, Docker image build. Runs on every push | uv, npm, docker | GitHub |
 | `Dockerfile`, `.dockerignore` | Recipe for an image that runs `hammer serve` (code only, no data) | uv image | compose.yaml, CI |
 | `compose.yaml` | `docker compose up` = build + run the API on 127.0.0.1:8000 with `data/` attached read-only | Dockerfile | you |
-| `web/package.json` → `deploy` | `npm run deploy` builds the site and uploads `web/dist` to Cloudflare Pages with wrangler | wrangler | you |
-| `.env.example` | Now also lists the four R2 values | – | sync.py |
+| `web/package.json` → `deploy`, `web/wrangler.jsonc` | `npm run deploy` builds the site and uploads it to Cloudflare (static files on Workers, the newer form of Pages). Live at https://hammer-time.hammer-time-web.workers.dev | wrangler, @cloudflare/vite-plugin | you |
+| `.env.example` | Now also lists `HF_TOKEN` | – | sync.py |
 
 **Study order for Phase 9:** `ci.yml` (three jobs) → `Dockerfile` (read the comments top to bottom) → `compose.yaml` → `sync.py` (`plan_uploads` first, then `run_sync`) → `test_sync.py`.
 
-**New words:** **CI** (continuous integration: a robot runs the tests on every push), **GitHub Actions** (GitHub's CI), **Docker image** (a frozen box with Linux + Python + our code), **container** (a running image), **volume** (a folder on your computer attached inside a container), **R2** (Cloudflare's file storage, S3-compatible), **MD5 / ETag** (a fingerprint of a file's bytes; same bytes = same fingerprint), **wrangler** (Cloudflare's command-line tool).
+**New words:** **CI** (continuous integration: a robot runs the tests on every push), **GitHub Actions** (GitHub's CI), **Docker image** (a frozen box with Linux + Python + our code), **container** (a running image), **volume** (a folder on your computer attached inside a container), **Hugging Face dataset** (a git-like folder for data files on huggingface.co; ours is private), **fingerprint / hash** (a short code made from a file's bytes; same bytes = same code, so unchanged files are skipped), **wrangler** (Cloudflare's command-line tool).
 
-**Honest limits:** CI has no F1 data (git-ignored), so it checks dbt SQL compiles (`dbt parse`) while dbt's data tests run in `hammer build` on your laptop. The site is uploaded from your laptop (`npm run deploy`), not built by Cloudflare from GitHub, because the exported race data is not in git. The Google Drive backup is postponed.
+**Honest limits:** CI has no F1 data (git-ignored), so it checks dbt SQL compiles (`dbt parse`) while dbt's data tests run in `hammer build` on your laptop. The site is uploaded from your laptop (`npm run deploy`), not built by Cloudflare from GitHub, because the exported race data is not in git. R2 was dropped (it needs a card on file); the lake copy is on Hugging Face instead. The Google Drive backup is postponed. On the public site the live (WebSocket) mode is off; it works only with `npm run dev` + `hammer serve`.
 
 ### How they connect
 
@@ -260,9 +260,9 @@ cd web; npm install             # Phase 8: install the website's tools (once)
 npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
 npm test                        # website tests (Vitest)
 npm run build                   # production build into web/dist/
-npm run deploy                  # Phase 9: build + upload to Cloudflare Pages (first time opens a Cloudflare login)
-cd ..; uv run hammer sync --dry-run   # Phase 9: list lake files R2 does not have yet (needs R2 values in .env)
-uv run hammer sync              # upload them
+npm run deploy                  # Phase 9: build + upload to Cloudflare (first time: `npx wrangler login`)
+cd ..; uv run hammer sync --dry-run   # Phase 9: show the target dataset and lake size (needs HF_TOKEN in .env)
+uv run hammer sync              # upload the lake (unchanged files skipped)
 docker compose up --build       # Phase 9: API in Docker at http://127.0.0.1:8000/docs (Docker Desktop must be running)
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db   # MLflow UI at http://localhost:5000 (Ctrl+C to stop)
 uv run python -c "import duckdb; print(duckdb.connect('data/warehouse.duckdb', read_only=True).sql('select * from fct_lap limit 5'))"   # look at a gold table
@@ -310,9 +310,9 @@ cd web; npm install             # Phase 8: install the website's tools (once)
 npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
 npm test                        # website tests (Vitest)
 npm run build                   # production build into web/dist/
-npm run deploy                  # Phase 9: build + upload to Cloudflare Pages (first time opens a Cloudflare login)
-cd ..; uv run hammer sync --dry-run   # Phase 9: list lake files R2 does not have yet (needs R2 values in .env)
-uv run hammer sync              # upload them
+npm run deploy                  # Phase 9: build + upload to Cloudflare (first time: `npx wrangler login`)
+cd ..; uv run hammer sync --dry-run   # Phase 9: show the target dataset and lake size (needs HF_TOKEN in .env)
+uv run hammer sync              # upload the lake (unchanged files skipped)
 docker compose up --build       # Phase 9: API in Docker at http://127.0.0.1:8000/docs (Docker Desktop must be running)
 uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
 | Add a failure cause | Add a `.when(...)` line in `causes()` in `report.py` (order matters: the first match wins), add a case to `test_causes_first_rule_wins`, run `hammer report --no-ablation` |

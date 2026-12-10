@@ -4,8 +4,10 @@ import { defineConfig } from 'vitest/config' // Vite's config helper, with Vites
 import react from '@vitejs/plugin-react' // Lets Vite understand React's JSX.
 import tailwindcss from '@tailwindcss/vite' // Builds the Tailwind CSS classes we use.
 
+import { cloudflare } from '@cloudflare/vite-plugin' // Builds the site in the shape Cloudflare expects (added for `npm run deploy`).
+
 export default defineConfig({ // The whole configuration.
-  plugins: [react(), tailwindcss()], // Turn both plugins on.
+  plugins: [react(), tailwindcss(), cloudflare()], // Turn all three plugins on.
   server: { // Settings for `npm run dev` only.
     proxy: { // Requests to /api go to the Python API instead.
       '/api': { // Every path starting with /api...

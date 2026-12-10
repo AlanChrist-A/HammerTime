@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# wrangler files (local Cloudflare state and secrets; never commit)
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
