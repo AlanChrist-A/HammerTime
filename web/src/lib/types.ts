@@ -69,6 +69,21 @@ export interface CornerRow { // One row of GET /sessions/{id}/corners: one drive
   laps: number // How many laps the medians use.
 }
 
+export interface LapRow { // One row of GET /sessions/{id}/laps: one driver's lap.
+  driver_number: number // Car number.
+  driver: string // Code.
+  lap_number: number // Lap 1, 2, ...
+  lap_duration: number | null // Lap time in seconds (empty if untimed).
+  s1: number | null // Sector 1 time.
+  s2: number | null // Sector 2 time.
+  s3: number | null // Sector 3 time.
+  compound: string | null // Tyre, e.g. "SOFT".
+  tyre_age_laps: number | null // Laps on this tyre set at this lap.
+  is_pit_out_lap: boolean // Left the pits on this lap.
+  is_pit_in_lap: boolean // Came into the pits on this lap.
+  is_clean: boolean // A normal racing lap (no pit, SC, yellow or glitch).
+}
+
 export interface IdealRow { // One row of GET /sessions/{id}/ideal-lap (Phase 12): one driver's best sectors, clean laps only.
   driver: string // Code.
   best_lap: number // Fastest real clean lap, seconds.

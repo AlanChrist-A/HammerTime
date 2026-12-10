@@ -119,7 +119,7 @@ Each extra ships with its own pipeline step, tests, API endpoint, export, site p
 | 10 ✅ | Driver compare | Two laps aligned by distance; a time-delta line shows where time was won or lost (built 2026-12-10: each driver's fastest clean race lap, page `/#/compare/<key>`) |
 | 11 ✅ | Corner analysis | Detect corners from the speed trace; braking point, min and exit speed; track heatmap (built 2026-12-10: page `/#/corners/<key>`, exit speed = 100 m after the apex) |
 | 12 ✅ | Ideal lap builder | Best mini-sector per driver combined; "time left on the table" (built 2026-12-10: official three sectors, plus a whole-field "dream lap", page `/#/ideal/<key>`) |
-| 13 | Tyre degradation | Fuel-corrected lap time vs tyre age; fitted wear curve per compound |
+| 13 ✅ | Tyre degradation | Fuel-corrected lap time vs tyre age; fitted wear curve per compound (built 2026-12-10: 0.06 s/lap fuel assumption, time vs driver's own median lap, straight-line fit per compound, page `/#/tyres/<key>`) |
 | 14 | Replay leaderboard | Full timing tower: positions, gaps, tyres, pit stops, track status |
 | 15 | Battle detector | Cars within 1 s for several laps; DRS use and overtakes on a timeline |
 | 16 | Weather & track evolution | Track temperature, rain and rubbering-in vs lap time |

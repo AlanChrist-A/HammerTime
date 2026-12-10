@@ -7,6 +7,7 @@ import CoreResult from './pages/CoreResult' // The ML result.
 import Compare from './pages/Compare' // Phase 10: driver compare.
 import Corners from './pages/Corners' // Phase 11: corner analysis.
 import Ideal from './pages/Ideal' // Phase 12: ideal lap builder.
+import Degradation from './pages/Degradation' // Phase 13: tyre degradation.
 
 export default function App() { // The whole site.
   return (
@@ -28,6 +29,7 @@ export default function App() { // The whole site.
           <Route path="/compare/:key" element={<Compare />} />
           <Route path="/corners/:key" element={<Corners />} />
           <Route path="/ideal/:key" element={<Ideal />} />
+          <Route path="/tyres/:key" element={<Degradation />} />
         </Routes>
       </main>
     </HashRouter>

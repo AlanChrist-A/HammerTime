@@ -217,6 +217,15 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Why the ideal lap is faster than the real one:** a driver rarely puts their three best sectors on the same lap (traffic, tyres, a small mistake), so the sum of bests is a "perfect lap" they never drove. **Study order:** `ideal.test.ts` → `ideal.ts` → `ideal_lap()` SQL → `Ideal.tsx`.
 
+**Phase 13: Tyre degradation**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `web/src/lib/degradation.ts` | `degPoints()`: clean laps → fuel-corrected time vs the driver's own median lap; `fitLine()`: least-squares straight line; `degFits()`: one wear line per compound (needs ≥ 10 laps) | types | Degradation page |
+| `web/src/pages/Degradation.tsx` | Scatter chart (tyre age vs seconds off normal pace, dots in tyre colours), wear lines, a driver picker and a table of seconds lost per lap (`/#/tyres/<key>`, "Tyre wear" button on the replay page) | data (`laps` file, already exported), degradation | App |
+
+**Fuel correction:** a car burns about 1.8 kg of fuel a lap and each kg costs about 0.03 s, so it gets ~0.06 s faster every lap on its own. We add that back (`FUEL_S_PER_LAP`), so what is left is mostly the tyres. **Why the driver's own median:** a Red Bull and a Sauber lap at different speeds; comparing each lap with that driver's normal lap puts every car on the same scale. **Honest limits:** 0.06 s is an assumption, the line is straight (real tyres can fall off a "cliff"), and the track getting grippier over a race hides some wear. **Study order:** `degradation.test.ts` → `degradation.ts` → `Degradation.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.
