@@ -97,6 +97,12 @@ def create_app(db_path=None, complete=A.openrouter_complete, sleep=asyncio.sleep
             need_session(c, session_key)
             return Q.weather(c, session_key)
 
+    @app.get("/sessions/{session_key}/anomalies")  # Phase 18: unusual laps.
+    def anomalies(session_key: int):
+        with con() as c:
+            need_session(c, session_key)
+            return Q.anomalies(c, session_key)
+
     @app.get("/sessions/{session_key}/replay-timeline")  # The replay's raw inputs (the exporter saves the same thing).
     def replay_timeline(session_key: int):
         with con() as c:

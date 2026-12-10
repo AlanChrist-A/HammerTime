@@ -171,6 +171,20 @@ def weather(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/weather:
                         from fct_weather where session_key = ? order by minute""", [session_key, session_key])  # Oldest first; t = seconds since the race start, the same clock as the replay timeline (Phase 16).
 
 
+def anomalies(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/anomalies: unusual laps found by an Isolation Forest (Phase 18).
+    from hammer.api.anomaly import flag_laps  # Imported here so the API starts fast; scikit-learn loads only when needed.
+    laps = con.execute("""select l.driver_number, d.name_acronym as driver, l.lap_number, l.lap_duration,
+                                 l.duration_sector_1 as s1, l.duration_sector_2 as s2, l.duration_sector_3 as s3,
+                                 l.i1_speed, l.i2_speed, l.st_speed, l.compound, l.tyre_age_laps, l.under_yellow,
+                                 epoch(l.lap_start) - (select min(epoch(lap_start)) from fct_lap where session_key = ?) as t
+                          from fct_lap l
+                          left join dim_driver d on d.season = l.season and d.driver_number = l.driver_number
+                          where l.session_key = ? and l.lap_number > 1 and not l.is_pit_in_lap and not l.is_pit_out_lap
+                                and not l.under_neutralisation and l.lap_duration is not null
+                          order by l.driver_number, l.lap_number""", [session_key, session_key]).df()  # Racing laps only: no lap 1, pit or SC/VSC laps.
+    return flag_laps(laps)  # The model does the rest.
+
+
 def season_pace(con, season: int) -> list[dict]:  # GET /seasons/{y}/pace: every driver's race pace and finish place, race by race (Phase 17).
     return rows(con, f"""with med as (  -- Each driver's median clean lap in each race.
                             select session_key, round, driver_number, any_value(team_name) as team_name,

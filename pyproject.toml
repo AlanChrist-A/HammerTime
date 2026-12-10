@@ -26,6 +26,7 @@ dependencies = [
     "pandera[polars]>=0.36.0",  # pandera: checks that tables follow rules (ranges, unique keys); guards silver (Phase 4).
     "polars>=2.2.0",  # polars: a faster, lower-memory table library, used for heavy cleaning.
     "psutil>=7.2.2",  # psutil: reads memory use, for the RAM measurements.
+    "scikit-learn>=1.9.1",
     "typer>=0.29.3",  # typer: turns Python functions into `hammer` terminal commands.
     "uvicorn>=0.55.0",  # uvicorn: the web server that runs the FastAPI app (`hammer serve`).
 ]  # Libraries the code needs; `uv add` fills this list for us.

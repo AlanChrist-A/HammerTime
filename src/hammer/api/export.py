@@ -5,7 +5,7 @@ WHY: the public site has no backend (ARCHITECTURE section 2). It reads these fil
 USED BY: `hammer export` (cli.py), tests/test_api.py.
 OUTPUT: web/public/data/
           seasons.json.gz, results_core.json.gz, seasons/{year}/{events,pace}.json.gz,
-          sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline,track}.json.gz
+          sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline,track,fastest-laps,anomalies}.json.gz
 NOT EXPORTED: /compare (any driver pair and lap, too many files) and /ask (needs a live LLM); both stay local only.
 SAFE TO CHANGE: SESSION_FILES (add a new per-session file by adding its query function).
 """
@@ -22,6 +22,7 @@ SESSION_FILES = {  # File name -> the function that makes it. Names match the AP
     "laps": Q.laps, "corners": Q.corners, "ideal-lap": Q.ideal_lap, "tyres": Q.tyres,
     "battles": Q.battles, "weather": Q.weather, "replay-timeline": Q.replay_timeline, "track": Q.track,
     "fastest-laps": Q.fastest_laps,  # Phase 10: every driver's best lap, for the Driver compare page.
+    "anomalies": Q.anomalies,  # Phase 18: unusual laps (Isolation Forest).
 }
 
 

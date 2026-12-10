@@ -152,6 +152,23 @@ def test_season_pace(client, monkeypatch):  # Phase 17: equal 100 s laps = both 
     assert [(p["driver"], p["pace_pct"], p["laps"], p["finish"]) for p in sorted(pace, key=lambda p: p["driver"])] == [("AAA", 0.0, 2, 2), ("BBB", 0.0, 2, 1)]
 
 
+def test_anomaly_finder():  # Phase 18: one lap with a lost sector 2 among 300 normal laps is flagged first, with the right reason.
+    import numpy as np
+    import pandas as pd
+    from hammer.api.anomaly import flag_laps
+    rng = np.random.default_rng(0)  # Fixed random numbers.
+    n = 300  # 3 drivers x 100 laps.
+    laps = pd.DataFrame({"driver_number": np.repeat([1, 2, 3], 100), "driver": np.repeat(["AAA", "BBB", "CCC"], 100),
+                         "lap_number": np.tile(np.arange(2, 102), 3), "s1": 30 + rng.normal(0, 0.1, n), "s2": 40 + rng.normal(0, 0.1, n),
+                         "s3": 30 + rng.normal(0, 0.1, n), "i1_speed": 300 + rng.normal(0, 2, n), "i2_speed": 280 + rng.normal(0, 2, n),
+                         "st_speed": 320 + rng.normal(0, 2, n), "compound": "SOFT", "tyre_age_laps": 5, "t": np.arange(n) * 90.0})
+    laps.loc[150, "s2"] += 4.0  # BBB lap 52: 4 s lost in sector 2.
+    laps["lap_duration"] = laps.s1 + laps.s2 + laps.s3
+    flags = flag_laps(laps, share=0.01)  # Top 1 % = 3 laps.
+    assert len(flags) == 3 and (flags[0]["driver"], flags[0]["lap_number"], flags[0]["reason"]) == ("BBB", 52, "sector 2")
+    assert flags[0]["reason_delta"] > 3.5 and flag_laps(laps.head(50)) == []  # Too few laps -> nothing flagged.
+
+
 def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": exported JSON equals the API output.
     out = tmp_path / "data"
     summary = E.run_export(Q.connect(db), out)

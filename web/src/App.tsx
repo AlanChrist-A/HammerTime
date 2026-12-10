@@ -11,6 +11,7 @@ import Degradation from './pages/Degradation' // Phase 13: tyre degradation.
 import Battles from './pages/Battles' // Phase 15: battle detector.
 import Weather from './pages/Weather' // Phase 16: weather & track evolution.
 import Season from './pages/Season' // Phase 17: season dashboard.
+import Anomalies from './pages/Anomalies' // Phase 18: lap anomaly finder.
 
 export default function App() { // The whole site.
   return (
@@ -38,6 +39,7 @@ export default function App() { // The whole site.
           <Route path="/weather/:key" element={<Weather />} />
           <Route path="/season" element={<Season />} /> {/* Newest season. */}
           <Route path="/season/:year" element={<Season />} />
+          <Route path="/anomalies/:key" element={<Anomalies />} />
         </Routes>
       </main>
     </HashRouter>

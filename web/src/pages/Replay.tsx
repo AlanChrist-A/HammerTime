@@ -1,6 +1,6 @@
 // WHAT: one race replay: track map, timing tower, and play/pause/speed/seek controls.
 import { useEffect, useMemo, useState } from 'react' // State, loading, cached values.
-import { Link, useParams } from 'react-router-dom' // Race key from the URL; link to the compare page.
+import { Link, useParams, useSearchParams } from 'react-router-dom' // Race key and ?t= start time from the URL; links.
 import TrackMap from '../components/TrackMap' // The canvas map.
 import { hasApi, stints as loadStints, timeline, track } from '../lib/data' // Data loaders.
 import { ReplaySource, SPEEDS } from '../lib/replay' // Browser replay.
@@ -34,6 +34,12 @@ export default function Replay() { // The page.
   const { points, real } = useMemo(() => outline(trk), [trk]) // Points to draw; recomputed only when trk changes.
   const p = usePlayer(source, key, mode) // The running replay.
   const f = p.frame // Current frame.
+  const [params] = useSearchParams() // ?t=1234 = open the replay at 1234 s (Phase 18 "Watch" links).
+  const startAt = Number(params.get('t') ?? 0) // 0 = from the start.
+  useEffect(() => { // Once the race is loaded, jump to ?t= (runs after usePlayer has made its clock).
+    if (source && startAt > 0) p.seek(startAt)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jump once per race / link, not on every redraw.
+  }, [source, startAt])
 
   if (error) return <p className="text-hammer">Could not load race {key}: {error}</p> // Load failed.
   if (!source) return <p className="text-zinc-400">Loading race…</p> // Still loading.
@@ -54,6 +60,7 @@ export default function Replay() { // The page.
           <Link to={`/tyres/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Tyre wear</Link> {/* Phase 13. */}
           <Link to={`/battles/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Battles</Link> {/* Phase 15. */}
           <Link to={`/weather/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Weather</Link> {/* Phase 16. */}
+          <Link to={`/anomalies/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Unusual laps</Link> {/* Phase 18. */}
           <span className="ml-auto text-xs text-zinc-500">{real ? 'Car places estimated from lap timing' : 'Schematic oval: run `hammer tracks` for the real circuit'}</span>
         </div>
         <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} />
