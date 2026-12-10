@@ -116,7 +116,7 @@ Each extra ships with its own pipeline step, tests, API endpoint, export, site p
 
 | # | Feature | Key idea |
 |---|---|---|
-| 10 | Driver compare | Two laps aligned by distance; a time-delta line shows where time was won or lost |
+| 10 ✅ | Driver compare | Two laps aligned by distance; a time-delta line shows where time was won or lost (built 2026-12-10: each driver's fastest clean race lap, page `/#/compare/<key>`) |
 | 11 | Corner analysis | Detect corners from the speed trace; braking point, min and exit speed; track heatmap |
 | 12 | Ideal lap builder | Best mini-sector per driver combined; "time left on the table" |
 | 13 | Tyre degradation | Fuel-corrected lap time vs tyre age; fitted wear curve per compound |

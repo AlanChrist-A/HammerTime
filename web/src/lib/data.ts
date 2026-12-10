@@ -2,7 +2,7 @@
 //       otherwise it reads the exported files in /data (the public site always does this).
 // WHY: one function per page need, so pages never care where the data came from.
 
-import type { RaceEvent, Timeline, Track } from './types' // The data shapes.
+import type { BestLap, RaceEvent, Timeline, Track } from './types' // The data shapes.
 
 let apiUp: Promise<boolean> | null = null // Remembers the answer of the first check, so we only ask once.
 
@@ -35,3 +35,4 @@ export const events = (y: number) => load<RaceEvent[]>(`/seasons/${y}/events`, `
 export const timeline = (k: number) => load<Timeline>(`/sessions/${k}/replay-timeline`, `sessions/${k}/replay-timeline`) // Replay input.
 export const track = (k: number) => load<Track>(`/sessions/${k}/track`, `sessions/${k}/track`) // Outline.
 export const coreResult = () => load<Record<string, unknown>>('/results/core', 'results_core') // The Phase 6 report.
+export const fastestLaps = (k: number) => load<BestLap[]>(`/sessions/${k}/fastest-laps`, `sessions/${k}/fastest-laps`) // Phase 10.

@@ -21,6 +21,7 @@ EXPORT_DIR = PROJECT_ROOT / "web" / "public" / "data"  # CHANGE ME: where the we
 SESSION_FILES = {  # File name -> the function that makes it. Names match the API URLs.
     "laps": Q.laps, "corners": Q.corners, "ideal-lap": Q.ideal_lap, "tyres": Q.tyres,
     "battles": Q.battles, "weather": Q.weather, "replay-timeline": Q.replay_timeline, "track": Q.track,
+    "fastest-laps": Q.fastest_laps,  # Phase 10: every driver's best lap, for the Driver compare page.
 }
 
 

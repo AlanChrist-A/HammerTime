@@ -1,6 +1,6 @@
 // WHAT: one race replay: track map, timing tower, and play/pause/speed/seek controls.
 import { useEffect, useMemo, useState } from 'react' // State, loading, cached values.
-import { useParams } from 'react-router-dom' // Reads the race key from the URL.
+import { Link, useParams } from 'react-router-dom' // Race key from the URL; link to the compare page.
 import TrackMap from '../components/TrackMap' // The canvas map.
 import { hasApi, timeline, track } from '../lib/data' // Data loaders.
 import { ReplaySource, SPEEDS } from '../lib/replay' // Browser replay.
@@ -44,6 +44,7 @@ export default function Replay() { // The page.
           <span className="font-mono text-lg">{clockText(f?.t ?? 0)}</span> {/* Race clock. */}
           <span className="text-zinc-400">Lap {leaderLap}</span>
           {f && f.flag !== 'GREEN' && <span className={`rounded px-2 font-bold ${FLAG[f.flag] ?? 'bg-zinc-700'}`}>{f.flag}</span>} {/* Flag. */}
+          <Link to={`/compare/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Compare drivers</Link> {/* Phase 10. */}
           <span className="ml-auto text-xs text-zinc-500">{real ? 'Car places estimated from lap timing' : 'Schematic oval: run `hammer tracks` for the real circuit'}</span>
         </div>
         <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} />

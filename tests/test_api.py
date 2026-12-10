@@ -88,6 +88,8 @@ def test_feature_endpoints(client):  # Each feature endpoint returns sensible nu
     assert len(client.get("/sessions/100/tyres").json()) == 2 and len(client.get("/sessions/100/weather").json()) == 1
     traces = client.get("/sessions/100/compare", params={"d1": "aaa", "d2": "BBB"}).json()["traces"]  # Lower case works too.
     assert [len(t["points"]) for t in traces] == [5, 5] and traces[0]["points"][1]["distance_m"] == 10
+    best = client.get("/sessions/100/fastest-laps").json()  # Phase 10: one best lap per driver, each with its trace.
+    assert [(b["driver"], b["lap_number"], len(b["points"])) for b in best] == [("AAA", 1, 5), ("BBB", 1, 5)]
     assert client.get("/results/core").status_code == 200  # Returns the report (or {} if not built).
 
 

@@ -47,3 +47,12 @@ export interface Track { // GET /sessions/{id}/track (empty object until `hammer
   points?: [number, number][] // Evenly spaced x/y points, 0-1, starting at the finish line.
   corners?: { number: number; progress: number }[] // Numbered corners, as a fraction of the lap.
 }
+
+export interface TracePoint { distance_m: number; speed: number; throttle: number; brake: number } // One point every 10 m.
+
+export interface BestLap { // One entry of GET /sessions/{id}/fastest-laps (Phase 10).
+  driver: string // Code, e.g. "VER".
+  lap_number: number // Which lap was the fastest clean one.
+  lap_time: number // Its official time in seconds.
+  points: TracePoint[] // Speed, throttle and brake every 10 m.
+}

@@ -95,6 +95,23 @@ def compare(con, session_key: int, d1: str, d2: str, lap: int | None = None) -> 
     return out  # Both traces share the same 10 m distance grid, so they line up.
 
 
+def fastest_laps(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/fastest-laps: every driver's best clean lap trace.
+    best = rows(con, """select d.name_acronym as driver, l.lap_number, l.lap_duration as lap_time
+                        from fct_lap l
+                        join dim_driver d on d.season = l.season and d.driver_number = l.driver_number
+                        where l.session_key = ? and l.is_clean
+                        qualify row_number() over (partition by l.driver_number order by l.lap_duration, l.lap_number) = 1
+                        order by l.lap_duration, d.name_acronym""", [session_key])  # One row per driver (shortest clean lap), fastest first.
+    for b in best:  # Add each driver's speed trace (one point every 10 m).
+        b["points"] = rows(con, """select t.distance_m, t.speed, t.throttle, t.brake
+                                   from fct_telemetry_dist t
+                                   join dim_session s on s.session_key = t.session_key
+                                   join dim_driver d on d.season = s.season and d.driver_number = t.driver_number
+                                   where t.session_key = ? and d.name_acronym = ? and t.lap_number = ?
+                                   order by t.distance_m""", [session_key, b["driver"], b["lap_number"]])  # Gear left out to keep files small.
+    return best  # The website picks any two of these and draws the gap between them.
+
+
 def corners(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/corners: each driver's typical corner numbers.
     return rows(con, """select c.driver_number, d.name_acronym as driver, c.corner, any_value(c.corner_distance_m) as corner_distance_m,
                                round(median(c.min_speed_kmh), 1) as min_speed_kmh, median(c.brake_start_m) as brake_start_m,

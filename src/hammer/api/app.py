@@ -56,6 +56,12 @@ def create_app(db_path=None, complete=A.openrouter_complete, sleep=asyncio.sleep
             need_session(c, session_key)
             return Q.compare(c, session_key, d1, d2, lap)
 
+    @app.get("/sessions/{session_key}/fastest-laps")  # Every driver's best clean lap, with its speed trace.
+    def fastest_laps(session_key: int):
+        with con() as c:
+            need_session(c, session_key)
+            return Q.fastest_laps(c, session_key)
+
     @app.get("/sessions/{session_key}/corners")  # Each driver's typical corner speeds and points.
     def corners(session_key: int):
         with con() as c:
