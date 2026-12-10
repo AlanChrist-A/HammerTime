@@ -146,12 +146,19 @@ def test_ask_endpoint(client):  # The fake LLM's SQL runs and is shown.
     assert r["sql"] == "select name_acronym from dim_driver order by 1" and r["rows"] == [{"name_acronym": "AAA"}, {"name_acronym": "BBB"}]
 
 
+def test_season_pace(client, monkeypatch):  # Phase 17: equal 100 s laps = both 0 % off; finish = last known place.
+    monkeypatch.setattr(Q, "MIN_PACE_LAPS", 1)  # The tiny race has only 2 laps per driver.
+    pace = client.get("/seasons/2026/pace").json()
+    assert [(p["driver"], p["pace_pct"], p["laps"], p["finish"]) for p in sorted(pace, key=lambda p: p["driver"])] == [("AAA", 0.0, 2, 2), ("BBB", 0.0, 2, 1)]
+
+
 def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": exported JSON equals the API output.
     out = tmp_path / "data"
     summary = E.run_export(Q.connect(db), out)
-    assert summary["races"] == 1 and summary["files"] == 3 + len(E.SESSION_FILES)
+    assert summary["races"] == 1 and summary["files"] == 4 + len(E.SESSION_FILES)
     assert E.read(out / "seasons.json.gz") == client.get("/seasons").json()
     assert E.read(out / "seasons" / "2026" / "events.json.gz") == client.get("/seasons/2026/events").json()
+    assert E.read(out / "seasons" / "2026" / "pace.json.gz") == client.get("/seasons/2026/pace").json()
     for name in E.SESSION_FILES:  # Every per-session file.
         assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name
 

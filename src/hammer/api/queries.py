@@ -17,6 +17,7 @@ import duckdb  # The database that holds the gold tables.
 
 from hammer.config import LAKE_DIR, RESULTS_DIR, WAREHOUSE_FILE  # Where the Phase 6 report and the gold database live.
 
+MIN_PACE_LAPS = 10  # CHANGE ME: a driver needs at least this many clean laps in a race to get a season-pace value (Phase 17).
 BATTLE_GAP_S = 1.0  # CHANGE ME: two cars count as "in a battle" on a lap when they cross the line less than this many seconds apart.
 
 
@@ -168,6 +169,26 @@ def weather(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/weather:
     return rows(con, """select minute, air_temperature, track_temperature, humidity, pressure, rainfall, wind_speed, wind_direction,
                                round(epoch(minute) - (select min(epoch(lap_start)) from fct_lap where session_key = ?)) as t
                         from fct_weather where session_key = ? order by minute""", [session_key, session_key])  # Oldest first; t = seconds since the race start, the same clock as the replay timeline (Phase 16).
+
+
+def season_pace(con, season: int) -> list[dict]:  # GET /seasons/{y}/pace: every driver's race pace and finish place, race by race (Phase 17).
+    return rows(con, f"""with med as (  -- Each driver's median clean lap in each race.
+                            select session_key, round, driver_number, any_value(team_name) as team_name,
+                                   median(lap_duration) as med, count(*) as laps
+                            from fct_lap where season = ? and session = 'R' and is_clean
+                            group by session_key, round, driver_number having count(*) >= {MIN_PACE_LAPS}),
+                         best as (select session_key, min(med) as best from med group by session_key),  -- The quickest driver's median.
+                         fin as (  -- Each driver's last known place in the race = the finish place.
+                            select session_key, driver_number, arg_max(position, changed_at) as finish
+                            from fct_position group by session_key, driver_number)
+                         select m.round, m.session_key, s.circuit_short_name as circuit, d.name_acronym as driver,
+                                m.team_name as team, d.team_colour as colour, round(100 * (m.med / b.best - 1), 3) as pace_pct,
+                                m.laps, f.finish
+                         from med m join best b using (session_key)
+                         join dim_session s on s.session_key = m.session_key
+                         left join dim_driver d on d.season = ? and d.driver_number = m.driver_number
+                         left join fin f on f.session_key = m.session_key and f.driver_number = m.driver_number
+                         order by m.round, pace_pct""", [season, season])  # pace_pct = % slower than the quickest driver that race (0 = quickest).
 
 
 def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /results/core: the Phase 6 ML result.

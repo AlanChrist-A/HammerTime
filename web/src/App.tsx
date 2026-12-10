@@ -10,6 +10,7 @@ import Ideal from './pages/Ideal' // Phase 12: ideal lap builder.
 import Degradation from './pages/Degradation' // Phase 13: tyre degradation.
 import Battles from './pages/Battles' // Phase 15: battle detector.
 import Weather from './pages/Weather' // Phase 16: weather & track evolution.
+import Season from './pages/Season' // Phase 17: season dashboard.
 
 export default function App() { // The whole site.
   return (
@@ -20,6 +21,7 @@ export default function App() { // The whole site.
         </Link>
         <nav className="ml-auto flex gap-4 text-sm text-zinc-400"> {/* Page links on the right. */}
           <Link to="/" className="hover:text-white">Races</Link>
+          <Link to="/season" className="hover:text-white">Season</Link>
           <Link to="/results" className="hover:text-white">Core result</Link>
         </nav>
       </header>
@@ -34,6 +36,8 @@ export default function App() { // The whole site.
           <Route path="/tyres/:key" element={<Degradation />} />
           <Route path="/battles/:key" element={<Battles />} />
           <Route path="/weather/:key" element={<Weather />} />
+          <Route path="/season" element={<Season />} /> {/* Newest season. */}
+          <Route path="/season/:year" element={<Season />} />
         </Routes>
       </main>
     </HashRouter>

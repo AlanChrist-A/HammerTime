@@ -19,7 +19,10 @@ export default function Home() { // The page.
 
   return (
     <div className="space-y-4"> {/* Vertical gaps between blocks. */}
-      <h1 className="text-2xl font-bold">Race replays</h1>
+      <div className="flex items-center"> {/* Title, plus a link to the chosen season's dashboard. */}
+        <h1 className="text-2xl font-bold">Race replays</h1>
+        {year !== null && <Link to={`/season/${year}`} className="ml-auto text-sm text-zinc-400 hover:text-white">{year} season dashboard →</Link>}
+      </div>
       {error && <p className="text-hammer">Could not load data: {error}. Run `hammer export` or `hammer serve`.</p>}
       <div className="flex flex-wrap gap-2"> {/* Season buttons, wrapping on phones. */}
         {years.map((y) => (

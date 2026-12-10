@@ -5,6 +5,7 @@
 import type { BestLap, CornerRow, IdealRow, LapRow, RaceEvent, StintRow, Timeline, Track } from './types' // The data shapes.
 import type { CloseRow } from './battles' // Phase 15 row shape.
 import type { WeatherRow } from './weather' // Phase 16 row shape.
+import type { PaceRow } from './season' // Phase 17 row shape.
 
 let apiUp: Promise<boolean> | null = null // Remembers the answer of the first check, so we only ask once.
 
@@ -44,3 +45,4 @@ export const laps = (k: number) => load<LapRow[]>(`/sessions/${k}/laps`, `sessio
 export const stints = (k: number) => load<StintRow[]>(`/sessions/${k}/tyres`, `sessions/${k}/tyres`) // Phase 14: tyre stints.
 export const closePairs = (k: number) => load<CloseRow[]>(`/sessions/${k}/battles`, `sessions/${k}/battles`) // Phase 15.
 export const weather = (k: number) => load<WeatherRow[]>(`/sessions/${k}/weather`, `sessions/${k}/weather`) // Phase 16.
+export const seasonPace = (y: number) => load<PaceRow[]>(`/seasons/${y}/pace`, `seasons/${y}/pace`) // Phase 17: season dashboard.

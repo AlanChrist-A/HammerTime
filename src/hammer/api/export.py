@@ -4,7 +4,7 @@ WHY: the public site has no backend (ARCHITECTURE section 2). It reads these fil
      The files come from the SAME functions in queries.py as the API, so they always match (tests/test_api.py checks).
 USED BY: `hammer export` (cli.py), tests/test_api.py.
 OUTPUT: web/public/data/
-          seasons.json.gz, results_core.json.gz, seasons/{year}/events.json.gz,
+          seasons.json.gz, results_core.json.gz, seasons/{year}/{events,pace}.json.gz,
           sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline,track}.json.gz
 NOT EXPORTED: /compare (any driver pair and lap, too many files) and /ask (needs a live LLM); both stay local only.
 SAFE TO CHANGE: SESSION_FILES (add a new per-session file by adding its query function).
@@ -45,6 +45,7 @@ def run_export(con=None, out_dir: Path = EXPORT_DIR, core_path=None) -> dict:  #
     total += write(out_dir / "results_core.json.gz", core); files += 1  # The core ML result.
     for year in seasons:  # One calendar per season.
         total += write(out_dir / "seasons" / str(year) / "events.json.gz", Q.events(con, year)); files += 1
+        total += write(out_dir / "seasons" / str(year) / "pace.json.gz", Q.season_pace(con, year)); files += 1  # Phase 17: season dashboard.
     races = Q.race_sessions(con)  # Race sessions only (locked races were never downloaded).
     for key in races:  # One folder per race.
         for name, fn in SESSION_FILES.items():  # Each file type.

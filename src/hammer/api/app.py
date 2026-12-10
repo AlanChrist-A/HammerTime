@@ -44,6 +44,11 @@ def create_app(db_path=None, complete=A.openrouter_complete, sleep=asyncio.sleep
         with con() as c:
             return Q.events(c, year)
 
+    @app.get("/seasons/{year}/pace")  # Phase 17: race pace and finish place of every driver, race by race.
+    def season_pace(year: int):
+        with con() as c:
+            return Q.season_pace(c, year)
+
     @app.get("/sessions/{session_key}/laps")  # Lap table.
     def laps(session_key: int):
         with con() as c:

@@ -123,7 +123,7 @@ Each extra ships with its own pipeline step, tests, API endpoint, export, site p
 | 14 ✅ | Replay leaderboard | Full timing tower: positions, gaps, tyres, pit stops, track status (built 2026-12-10: gap + interval from lap timing, tyre age and stops from stints, SC/VSC/red strip under the slider) |
 | 15 ✅ | Battle detector | Cars within 1 s for several laps; DRS use and overtakes on a timeline (built 2026-12-10: ≥3 close laps at the line, one-lap break allowed; passes = order swaps at the line minus pit stops; "within DRS range" only, actual DRS use is not in the data; page `/#/battles/<key>`) |
 | 16 ✅ | Weather & track evolution | Track temperature, rain and rubbering-in vs lap time (built 2026-12-10: weather gets a race-clock `t`, matched to each lap; field pace per lap with fuel + tyre wear removed, trend line = track evolution, r vs track temp; page `/#/weather/<key>`) |
-| 17 | Season dashboard | Driver form, team pace trend, 2025 vs 2026 rule-change comparison |
+| 17 ✅ | Season dashboard | Driver form, team pace trend, 2025 vs 2026 rule-change comparison (built 2026-12-11: `season_pace` query + `seasons/{y}/pace` file, pace = % off the quickest driver's median clean lap; team trend chart, driver form table with last-5 change, 2025 vs 2026 team table and field spread; page `/#/season/<year>`) |
 | 18 | Lap anomaly finder | Isolation Forest on lap features; flags "unusual" laps with a jump to the replay |
 | 19 | Pit what-if lite | Monte Carlo on pit-lap timing using measured pit loss and tyre curves; labelled an estimate |
 | 20 | AI race recap | LLM writes from computed facts only; a checker rejects any number not in the facts |
