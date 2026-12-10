@@ -165,8 +165,9 @@ def battles(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/battles:
 
 
 def weather(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/weather: one row per minute.
-    return rows(con, """select minute, air_temperature, track_temperature, humidity, pressure, rainfall, wind_speed, wind_direction
-                        from fct_weather where session_key = ? order by minute""", [session_key])  # Oldest first.
+    return rows(con, """select minute, air_temperature, track_temperature, humidity, pressure, rainfall, wind_speed, wind_direction,
+                               round(epoch(minute) - (select min(epoch(lap_start)) from fct_lap where session_key = ?)) as t
+                        from fct_weather where session_key = ? order by minute""", [session_key, session_key])  # Oldest first; t = seconds since the race start, the same clock as the replay timeline (Phase 16).
 
 
 def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /results/core: the Phase 6 ML result.

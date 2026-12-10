@@ -53,6 +53,7 @@ export default function Replay() { // The page.
           <Link to={`/ideal/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Ideal lap</Link> {/* Phase 12. */}
           <Link to={`/tyres/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Tyre wear</Link> {/* Phase 13. */}
           <Link to={`/battles/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Battles</Link> {/* Phase 15. */}
+          <Link to={`/weather/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Weather</Link> {/* Phase 16. */}
           <span className="ml-auto text-xs text-zinc-500">{real ? 'Car places estimated from lap timing' : 'Schematic oval: run `hammer tracks` for the real circuit'}</span>
         </div>
         <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} />

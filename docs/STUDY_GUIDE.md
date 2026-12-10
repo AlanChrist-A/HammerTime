@@ -244,6 +244,17 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Where the close laps come from:** the backend already exported them (`queries.battles`): on each lap it sorts cars by when they crossed the line, and keeps a car if it crossed less than 1 s after the car ahead. **Why a pair key sorted by number:** "BBB behind AAA" and, after a pass, "AAA behind BBB" are the same battle. **Honest limits:** gaps are measured only at the finish line; "within 1 s" is DRS / overtake-mode *range*, the data does not say whether it was used; a pass is only found inside a battle, and a swap on a pit-stop lap is not counted, so the pass count is a low estimate. **Study order:** `battles.test.ts` → `battles.ts` → `Battles.tsx`.
 
+**Phase 16: Weather & track evolution**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/api/queries.py` (`weather`) | Each weather minute now also has `t` = seconds since the race start (the first lap's start), the same clock as the replay timeline, so a reading can be matched to a lap. Needed one `hammer export` re-run | DuckDB `fct_weather`, `fct_lap` | API, export |
+| `web/src/lib/weather.ts` | `lapMidTimes()`: when the field ran each lap (median car); `weatherAt()`: the nearest weather minute; `lapWeather()`: per lap, track/air temperature, rain, and the field's pace with fuel and tyre wear removed; `correlation()`: Pearson r; `summary()`: headline numbers | degradation (`degPoints`, `degFits`, `fitLine`, `median`) | Weather page |
+| `web/src/lib/degradation.ts` | `DegPoint` now also carries the lap number | — | weather.ts |
+| `web/src/pages/Weather.tsx` | Four headline cards, a temperature chart (track solid orange, air dashed blue, rain laps shaded) and a pace chart with a red trend line. `/#/weather/<key>`, "Weather" button on the replay page | data (`weather`, `replay-timeline`, `laps`), weather | App |
+
+**Track evolution, step by step:** take every clean lap; add back 0.06 s per lap of fuel (Phase 13); compare it with that driver's normal lap; take away the compound's wear rate × tyre age; the median of what is left on each lap is the dot. A straight line through the dots = how much quicker (negative) or slower the track got per lap. **Pearson r:** a number from −1 to +1 saying how closely two things move together (+1 = always rise together, 0 = no link). **Honest limits:** fuel, tyre wear, track rubber and temperature all change slowly over the same race, so they cannot be fully separated; in a race where the track cools as it rubbers in, temperature and pace will look linked even if one does not cause the other (correlation is not cause). Weather is one reading a minute from one station. **Study order:** `weather.test.ts` → `weather.ts` → `Weather.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.

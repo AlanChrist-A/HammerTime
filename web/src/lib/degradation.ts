@@ -7,7 +7,7 @@ export const FUEL_S_PER_LAP = 0.06 // Assumption: ~1.8 kg of fuel burned per lap
 export const MAX_DELTA_S = 3 // Laps more than 3 s off the driver's normal pace are traffic or mistakes: left out.
 export const MIN_LAPS = 10 // A compound needs at least this many laps before we fit a line to it.
 
-export interface DegPoint { driver: string; compound: string; age: number; delta: number } // One lap on the chart.
+export interface DegPoint { driver: string; compound: string; age: number; delta: number; lap: number } // One lap on the chart (lap number used by Phase 16).
 export interface DegFit { // The fitted line of one compound.
   compound: string // e.g. "SOFT".
   laps: number // How many laps it is fitted on.
@@ -28,7 +28,7 @@ export function degPoints(laps: LapRow[]): DegPoint[] { // Clean laps -> chart p
   const typical = new Map<string, number>() // Each driver's normal (median) corrected lap.
   for (const d of new Set(fixed.map((x) => x.l.driver))) typical.set(d, median(fixed.filter((x) => x.l.driver === d).map((x) => x.t)))
   return fixed
-    .map(({ l, t }) => ({ driver: l.driver, compound: l.compound!, age: l.tyre_age_laps!, delta: t - typical.get(l.driver)! })) // Seconds vs own normal pace.
+    .map(({ l, t }) => ({ driver: l.driver, compound: l.compound!, age: l.tyre_age_laps!, delta: t - typical.get(l.driver)!, lap: l.lap_number })) // Seconds vs own normal pace.
     .filter((p) => Math.abs(p.delta) <= MAX_DELTA_S) // Drop traffic and mistakes.
 }
 
