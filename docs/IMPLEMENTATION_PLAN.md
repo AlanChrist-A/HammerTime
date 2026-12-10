@@ -106,7 +106,7 @@
 
 **✅ Done when:** CI is green, `docker compose up` runs the API, the lake is on R2 and Drive, and the public link works.
 
-**Changed on 2026-12-10:** R2 is replaced by Google Drive (R2 needs a card on file): `hammer sync` copies the lake into the Google Drive for desktop folder. CI also builds the Docker image. The site is uploaded with `npm run deploy` (wrangler direct upload, now Cloudflare Workers static assets; live at https://hammer-time.hammer-time-web.workers.dev), because the exported data is git-ignored and Cloudflare cannot build it from GitHub. CI runs `dbt parse` (no data in CI); dbt data tests run in `hammer build`.
+**Changed on 2026-12-10:** R2 is replaced by Google Drive (R2 needs a card on file): `hammer sync` uploads the lake to Google Drive with rclone. CI also builds the Docker image. The site is uploaded with `npm run deploy` (wrangler direct upload, now Cloudflare Workers static assets; live at https://hammer-time.hammer-time-web.workers.dev), because the exported data is git-ignored and Cloudflare cannot build it from GitHub. CI runs `dbt parse` (no data in CI); dbt data tests run in `hammer build`.
 
 ---
 

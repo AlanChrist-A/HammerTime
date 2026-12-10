@@ -152,8 +152,8 @@ def export() -> None:  # No arguments: exports every race session.
 
 
 @app.command()  # The command `hammer sync` (Phase 9).
-def sync(dry_run: bool = typer.Option(False, help="Only list what would be copied.")) -> None:  # --dry-run.
-    """Copy new or changed lake files into your Google Drive folder (Google Drive for desktop uploads them)."""  # Help text.
+def sync(dry_run: bool = typer.Option(False, help="Only list what would be uploaded.")) -> None:  # --dry-run.
+    """Upload new or changed lake files to Google Drive with rclone (never deletes anything in Drive)."""  # Help text.
     from hammer.sync import run_sync  # Imported inside for speed.
 
     typer.echo(json.dumps(run_sync(dry_run=dry_run), indent=2))  # Upload and print the summary.
