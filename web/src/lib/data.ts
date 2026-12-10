@@ -3,6 +3,7 @@
 // WHY: one function per page need, so pages never care where the data came from.
 
 import type { BestLap, CornerRow, IdealRow, LapRow, RaceEvent, StintRow, Timeline, Track } from './types' // The data shapes.
+import type { CloseRow } from './battles' // Phase 15 row shape.
 
 let apiUp: Promise<boolean> | null = null // Remembers the answer of the first check, so we only ask once.
 
@@ -40,3 +41,4 @@ export const corners = (k: number) => load<CornerRow[]>(`/sessions/${k}/corners`
 export const idealLap = (k: number) => load<IdealRow[]>(`/sessions/${k}/ideal-lap`, `sessions/${k}/ideal-lap`) // Phase 12.
 export const laps = (k: number) => load<LapRow[]>(`/sessions/${k}/laps`, `sessions/${k}/laps`) // Phase 13: every lap.
 export const stints = (k: number) => load<StintRow[]>(`/sessions/${k}/tyres`, `sessions/${k}/tyres`) // Phase 14: tyre stints.
+export const closePairs = (k: number) => load<CloseRow[]>(`/sessions/${k}/battles`, `sessions/${k}/battles`) // Phase 15.

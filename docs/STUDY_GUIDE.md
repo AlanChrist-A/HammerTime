@@ -235,6 +235,15 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **How a gap is measured:** if I am at 12.4 laps now, find the moment the car ahead was at 12.4 laps; the time since then is the gap. That is how real timing loops do it, but our "where on the lap" is an estimate from lap timing, so gaps inside a lap are estimates too. **Pit stops** = stint number − 1. **Why a separate file:** the `Car` shape is shared with the Python live replay; adding columns there would mean changing both, so the extra columns are worked out beside it and work in both modes. **Honest limit:** the position order comes from the official position feed, which can lag a few seconds after a pit stop, so a car can briefly sit above one it is behind (its interval then shows +0.0). **Study order:** `tower.test.ts` → `tower.ts` → the tower part of `Replay.tsx`.
 
+**Phase 15: Battle detector**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `web/src/lib/battles.ts` | `groupBattles()`: joins the per-lap "close pair" rows of the same two cars into one battle (at least `MIN_LAPS` = 3 close laps, `MAX_BREAK` = 1 lap allowed in between); `crossingOrder()`: who crossed the line first on each lap; `findPasses()`: laps where the two swapped order, skipping pit-stop laps; `detectBattles()`: all of it, longest first | types | Battles page |
+| `web/src/pages/Battles.tsx` | Timeline (one row per battle, a red bar for how long, a white diamond per pass, hover for details) and a table (laps, close laps, closest gap, passes). `/#/battles/<key>`, "Battles" button on the replay page | data (`battles`, `replay-timeline`, `laps` files, all already exported), battles | App |
+
+**Where the close laps come from:** the backend already exported them (`queries.battles`): on each lap it sorts cars by when they crossed the line, and keeps a car if it crossed less than 1 s after the car ahead. **Why a pair key sorted by number:** "BBB behind AAA" and, after a pass, "AAA behind BBB" are the same battle. **Honest limits:** gaps are measured only at the finish line; "within 1 s" is DRS / overtake-mode *range*, the data does not say whether it was used; a pass is only found inside a battle, and a swap on a pit-stop lap is not counted, so the pass count is a low estimate. **Study order:** `battles.test.ts` → `battles.ts` → `Battles.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.

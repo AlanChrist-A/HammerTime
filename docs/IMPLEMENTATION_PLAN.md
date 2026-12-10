@@ -121,7 +121,7 @@ Each extra ships with its own pipeline step, tests, API endpoint, export, site p
 | 12 ✅ | Ideal lap builder | Best mini-sector per driver combined; "time left on the table" (built 2026-12-10: official three sectors, plus a whole-field "dream lap", page `/#/ideal/<key>`) |
 | 13 ✅ | Tyre degradation | Fuel-corrected lap time vs tyre age; fitted wear curve per compound (built 2026-12-10: 0.06 s/lap fuel assumption, time vs driver's own median lap, straight-line fit per compound, page `/#/tyres/<key>`) |
 | 14 ✅ | Replay leaderboard | Full timing tower: positions, gaps, tyres, pit stops, track status (built 2026-12-10: gap + interval from lap timing, tyre age and stops from stints, SC/VSC/red strip under the slider) |
-| 15 | Battle detector | Cars within 1 s for several laps; DRS use and overtakes on a timeline |
+| 15 ✅ | Battle detector | Cars within 1 s for several laps; DRS use and overtakes on a timeline (built 2026-12-10: ≥3 close laps at the line, one-lap break allowed; passes = order swaps at the line minus pit stops; "within DRS range" only, actual DRS use is not in the data; page `/#/battles/<key>`) |
 | 16 | Weather & track evolution | Track temperature, rain and rubbering-in vs lap time |
 | 17 | Season dashboard | Driver form, team pace trend, 2025 vs 2026 rule-change comparison |
 | 18 | Lap anomaly finder | Isolation Forest on lap features; flags "unusual" laps with a jump to the replay |

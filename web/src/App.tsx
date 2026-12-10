@@ -8,6 +8,7 @@ import Compare from './pages/Compare' // Phase 10: driver compare.
 import Corners from './pages/Corners' // Phase 11: corner analysis.
 import Ideal from './pages/Ideal' // Phase 12: ideal lap builder.
 import Degradation from './pages/Degradation' // Phase 13: tyre degradation.
+import Battles from './pages/Battles' // Phase 15: battle detector.
 
 export default function App() { // The whole site.
   return (
@@ -30,6 +31,7 @@ export default function App() { // The whole site.
           <Route path="/corners/:key" element={<Corners />} />
           <Route path="/ideal/:key" element={<Ideal />} />
           <Route path="/tyres/:key" element={<Degradation />} />
+          <Route path="/battles/:key" element={<Battles />} />
         </Routes>
       </main>
     </HashRouter>
