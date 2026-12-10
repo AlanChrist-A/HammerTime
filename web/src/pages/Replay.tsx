@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useState } from 'react' // State, loading, cached values.
 import { Link, useParams } from 'react-router-dom' // Race key from the URL; link to the compare page.
 import TrackMap from '../components/TrackMap' // The canvas map.
-import { hasApi, timeline, track } from '../lib/data' // Data loaders.
+import { hasApi, stints as loadStints, timeline, track } from '../lib/data' // Data loaders.
 import { ReplaySource, SPEEDS } from '../lib/replay' // Browser replay.
+import { towerRows } from '../lib/tower' // Phase 14: gaps, tyre age, pit stops.
 import { outline } from '../lib/track' // Outline or oval.
 import { usePlayer, type Mode } from '../lib/usePlayer' // The player hook.
-import type { Track } from '../lib/types' // Data shape.
+import type { StintRow, Track } from '../lib/types' // Data shapes.
 
 const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-400', HARD: 'bg-zinc-100', INTERMEDIATE: 'bg-green-500', WET: 'bg-blue-500' } // Tyre dot colours.
 const FLAG: Record<string, string> = { SC: 'bg-yellow-400 text-black', VSC: 'bg-yellow-300 text-black', RED: 'bg-red-600' } // Flag banner colours.
@@ -21,8 +22,10 @@ export default function Replay() { // The page.
   const [mode, setMode] = useState<Mode>('browser') // Which replay mode.
   const [pick, setPick] = useState<string>() // Driver tapped in the tower, drawn bigger.
   const [error, setError] = useState('') // Load error.
+  const [stintRows, setStintRows] = useState<StintRow[]>([]) // Tyre stints, for tyre age and pit stops.
 
   useEffect(() => { // Load everything for this race.
+    loadStints(key).then(setStintRows).catch(() => setStintRows([])) // Optional: the tower just leaves those columns empty.
     timeline(key).then((tl) => setSource(new ReplaySource(tl))).catch((e) => setError(String(e))) // Replay data.
     track(key).then(setTrk).catch(() => setTrk(null)) // Outline (optional: falls back to an oval).
     hasApi().then(setLive) // Offer live mode only if the API runs.
@@ -37,8 +40,9 @@ export default function Replay() { // The page.
   if (!source.duration) return <p className="text-zinc-400">No timed laps for this race.</p> // Empty race.
 
   const leaderLap = f?.cars.find((c) => c.status === 'running')?.lap ?? 0 // Lap of the leader, for the header.
+  const extra = f ? towerRows(source, stintRows, f.cars, f.t) : [] // Gap, interval, tyre age, stops; same order as f.cars.
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_280px]"> {/* Phones: stacked. Large screens: map left, tower right. */}
+    <div className="grid gap-4 lg:grid-cols-[1fr_380px]"> {/* Phones: stacked. Large screens: map left, tower right. */}
       <section className="space-y-3 rounded-xl bg-pit p-3"> {/* Map panel. */}
         <div className="flex flex-wrap items-center gap-2 text-sm"> {/* Status line. */}
           <span className="font-mono text-lg">{clockText(f?.t ?? 0)}</span> {/* Race clock. */}
@@ -66,8 +70,19 @@ export default function Replay() { // The page.
         </div>
         <input type="range" min={0} max={p.duration} step={1} value={f?.t ?? 0} // Time slider.
           onChange={(e) => p.seek(Number(e.target.value))} className="w-full accent-hammer" aria-label="Race time" />
+        <div className="relative h-1.5 rounded bg-zinc-800" title="Track status over the race"> {/* Phase 14: flag strip under the slider. */}
+          {source.status.map((s, i) => ( // One coloured block per SC / VSC / red period, placed by time.
+            <div key={i} className={`absolute h-full rounded ${FLAG[s.status]?.split(' ')[0] ?? 'bg-zinc-600'}`} title={s.status}
+              style={{ left: `${(s.t_start / p.duration) * 100}%`, width: `${Math.max(0.3, (((s.t_end ?? p.duration) - s.t_start) / p.duration) * 100)}%` }} />
+          ))}
+        </div>
       </section>
       <section className="rounded-xl bg-pit p-2"> {/* Timing tower. */}
+        <div className="flex gap-2 px-2 pb-1 text-xs text-zinc-500"> {/* Column titles. */}
+          <span className="w-5 text-right">P</span><span className="ml-3">Driver</span>
+          <span className="ml-auto w-14 text-right">Gap</span><span className="w-12 text-right">Int</span>
+          <span className="w-8 text-right">Lap</span><span className="w-12 text-right">Tyre</span><span className="w-6 text-right">Pit</span>
+        </div>
         <ol className="space-y-0.5 text-sm">
           {f?.cars.map((c, i) => (
             <li key={c.number} onClick={() => setPick(pick === c.driver ? undefined : c.driver)} // Tap to highlight.
@@ -75,8 +90,14 @@ export default function Replay() { // The page.
               <span className="w-5 text-right font-mono text-zinc-400">{c.position ?? i + 1}</span> {/* Position. */}
               <span className="h-4 w-1 rounded" style={{ background: source.colours.get(c.driver) ?? '#a1a1aa' }} /> {/* Team stripe. */}
               <span className="font-semibold">{c.driver}</span>
-              <span className="ml-auto text-xs text-zinc-400">L{c.lap}</span> {/* Lap. */}
-              <span className={`h-3 w-3 rounded-full ${TYRE[c.tyre ?? ''] ?? 'bg-zinc-600'}`} title={c.tyre ?? 'unknown'} /> {/* Tyre. */}
+              <span className="ml-auto w-14 text-right font-mono text-xs">{extra[i]?.gap}</span> {/* Gap to leader. */}
+              <span className="w-12 text-right font-mono text-xs text-zinc-400">{extra[i]?.interval}</span> {/* To the car ahead. */}
+              <span className="w-8 text-right text-xs text-zinc-400">L{c.lap}</span> {/* Lap. */}
+              <span className="flex w-12 items-center justify-end gap-1 text-xs text-zinc-400"> {/* Tyre and its age in laps. */}
+                {extra[i]?.tyreAge ?? ''}
+                <span className={`h-3 w-3 rounded-full ${TYRE[c.tyre ?? ''] ?? 'bg-zinc-600'}`} title={c.tyre ?? 'unknown'} />
+              </span>
+              <span className="w-6 text-right text-xs text-zinc-400">{extra[i]?.stops ?? ''}</span> {/* Pit stops so far. */}
             </li>
           ))}
         </ol>

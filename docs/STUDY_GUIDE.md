@@ -226,6 +226,15 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Fuel correction:** a car burns about 1.8 kg of fuel a lap and each kg costs about 0.03 s, so it gets ~0.06 s faster every lap on its own. We add that back (`FUEL_S_PER_LAP`), so what is left is mostly the tyres. **Why the driver's own median:** a Red Bull and a Sauber lap at different speeds; comparing each lap with that driver's normal lap puts every car on the same scale. **Honest limits:** 0.06 s is an assumption, the line is straight (real tyres can fall off a "cliff"), and the track getting grippier over a race hides some wear. **Study order:** `degradation.test.ts` → `degradation.ts` → `Degradation.tsx`.
 
+**Phase 14: Replay leaderboard (full timing tower)**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `web/src/lib/tower.ts` | `distance()`: laps covered (lap − 1 + progress); `gapText()`: how long ago the car ahead was at this car's spot, or "+1 L" if lapped; `stintAt()`: the tyre stint holding a lap; `towerRows()`: gap, interval, tyre age and pit stops for every car | replay (lap lookups), types | Replay page |
+| `web/src/pages/Replay.tsx` | Tower now has Gap (to leader), Int (to the car ahead), Lap, Tyre (colour + age in laps), Pit (stops so far); a coloured strip under the slider marks SC / VSC / red-flag periods | data (`tyres` file, already exported), tower | App |
+
+**How a gap is measured:** if I am at 12.4 laps now, find the moment the car ahead was at 12.4 laps; the time since then is the gap. That is how real timing loops do it, but our "where on the lap" is an estimate from lap timing, so gaps inside a lap are estimates too. **Pit stops** = stint number − 1. **Why a separate file:** the `Car` shape is shared with the Python live replay; adding columns there would mean changing both, so the extra columns are worked out beside it and work in both modes. **Honest limit:** the position order comes from the official position feed, which can lag a few seconds after a pit stop, so a car can briefly sit above one it is behind (its interval then shows +0.0). **Study order:** `tower.test.ts` → `tower.ts` → the tower part of `Replay.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.

@@ -69,6 +69,17 @@ export interface CornerRow { // One row of GET /sessions/{id}/corners: one drive
   laps: number // How many laps the medians use.
 }
 
+export interface StintRow { // One row of GET /sessions/{id}/tyres: one tyre stint of one car (Phase 14 uses it).
+  driver_number: number // Car number.
+  driver: string // Code.
+  stint_number: number // 1 = first set; stint 2 means one pit stop so far.
+  compound: string | null // Tyre.
+  lap_start: number // First lap on this set.
+  lap_end: number | null // Last lap on this set.
+  stint_laps: number | null // How many laps it lasted.
+  tyre_age_at_start: number // Laps already on the set when the stint began (used tyres > 0).
+}
+
 export interface LapRow { // One row of GET /sessions/{id}/laps: one driver's lap.
   driver_number: number // Car number.
   driver: string // Code.

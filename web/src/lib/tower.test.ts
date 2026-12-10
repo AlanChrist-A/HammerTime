@@ -1,0 +1,47 @@
+// WHAT: tests for tower.ts (gaps, tyre age and pit stops in the timing tower).
+import { describe, expect, it } from 'vitest' // Test tools.
+import { ReplaySource } from './replay' // Lap lookups.
+import { stintAt, towerRows } from './tower' // What we test.
+import type { StintRow, Timeline } from './types' // Data shapes.
+
+const lap = (d: number, n: number, len: number) => ({ // One lap; car d starts each lap later by its slower pace.
+  driver_number: d, driver: ['', 'AAA', 'BBB', 'CCC'][d], lap_number: n, compound: 'SOFT', team_colour: 'ffffff',
+  t_start: (n - 1) * len, t_end: n * len,
+})
+const tl: Timeline = { // AAA laps in 100 s, BBB in 102 s, CCC in 200 s (very slow, gets lapped).
+  session_key: 1,
+  laps: [1, 2, 3].flatMap((d) => [1, 2, 3].map((n) => lap(d, n, [0, 100, 102, 200][d]))),
+  positions: [1, 2, 3].map((d) => ({ driver_number: d, t: 0, position: d })),
+  status: [],
+}
+const stints: StintRow[] = [ // AAA pits after lap 1 onto used tyres.
+  { driver_number: 1, driver: 'AAA', stint_number: 1, compound: 'SOFT', lap_start: 1, lap_end: 1, stint_laps: 1, tyre_age_at_start: 0 },
+  { driver_number: 1, driver: 'AAA', stint_number: 2, compound: 'HARD', lap_start: 2, lap_end: 3, stint_laps: 2, tyre_age_at_start: 3 },
+]
+
+describe('towerRows', () => {
+  const src = new ReplaySource(tl)
+  const rows = (t: number) => towerRows(src, stints, src.frame(t).cars, t)
+  it('gives the leader no gap and the next car its time behind', () => {
+    const r = rows(250) // AAA is halfway round lap 3.
+    expect(r[0].gap).toBe('Leader')
+    expect(r[1].gap).toBe('+4.9') // BBB has done 2 + 46/102 = 2.451 laps; AAA was there at 245.1 s.
+    expect(r[1].interval).toBe('+4.9') // The car ahead of BBB is the leader, so interval = gap.
+  })
+  it('shows lapped cars in laps', () => {
+    expect(rows(250)[2].gap).toBe('+1 L') // CCC has done 1.25 laps, AAA 2.5.
+  })
+  it('counts pit stops and tyre age from the stints', () => {
+    const r = rows(250)
+    expect(r[0].stops).toBe(1) // AAA is on its second stint.
+    expect(r[0].tyreAge).toBe(4) // 3 laps old at the start of lap 2, now on lap 3.
+    expect(r[1].stops).toBeNull() // No stint data for BBB.
+  })
+})
+
+describe('stintAt', () => {
+  it('finds the stint that holds the lap', () => {
+    expect(stintAt(stints, 1, 1)?.compound).toBe('SOFT')
+    expect(stintAt(stints, 1, 3)?.compound).toBe('HARD')
+  })
+})
