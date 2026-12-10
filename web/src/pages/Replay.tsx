@@ -46,6 +46,7 @@ export default function Replay() { // The page.
           {f && f.flag !== 'GREEN' && <span className={`rounded px-2 font-bold ${FLAG[f.flag] ?? 'bg-zinc-700'}`}>{f.flag}</span>} {/* Flag. */}
           <Link to={`/compare/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Compare drivers</Link> {/* Phase 10. */}
           <Link to={`/corners/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Corners</Link> {/* Phase 11. */}
+          <Link to={`/ideal/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Ideal lap</Link> {/* Phase 12. */}
           <span className="ml-auto text-xs text-zinc-500">{real ? 'Car places estimated from lap timing' : 'Schematic oval: run `hammer tracks` for the real circuit'}</span>
         </div>
         <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} />

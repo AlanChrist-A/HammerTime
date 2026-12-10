@@ -68,3 +68,13 @@ export interface CornerRow { // One row of GET /sessions/{id}/corners: one drive
   track_length_m: number | null // Lap length, to place the corner on the map (Phase 11).
   laps: number // How many laps the medians use.
 }
+
+export interface IdealRow { // One row of GET /sessions/{id}/ideal-lap (Phase 12): one driver's best sectors, clean laps only.
+  driver: string // Code.
+  best_lap: number // Fastest real clean lap, seconds.
+  best_s1: number | null // Best sector 1 time on any clean lap (empty if timing missed it).
+  best_s2: number | null // Best sector 2.
+  best_s3: number | null // Best sector 3.
+  ideal_lap: number | null // best_s1 + best_s2 + best_s3: the lap they could have done.
+  time_lost: number | null // best_lap - ideal_lap: "time left on the table".
+}

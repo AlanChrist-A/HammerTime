@@ -207,6 +207,16 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Where corners come from:** Phase 4 (`clean/rules.py` → `find_corners`) finds them as the slowest points of the field's typical lap, so they are numbered in track order, not by official turn numbers. **Study order:** `corners.test.ts` → `corners.ts` → `corners()` SQL → `Corners.tsx`.
 
+**Phase 12: Ideal lap builder**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `api/queries.py` → `ideal_lap()` (already there since Phase 7) | Per driver, clean laps only: best S1, best S2, best S3 (SQL `min`), their sum = **ideal lap**, and real best lap − ideal = **time left on the table** | fct_lap | API `/sessions/{id}/ideal-lap`, export |
+| `web/src/lib/ideal.ts` | `dreamLap()`: the best time **anyone** set in each sector, added up; `ranked()`: drivers by ideal lap; `lapTime()`: 92.456 → "1:32.456" | types | Ideal page |
+| `web/src/pages/Ideal.tsx` | Dream-lap box, table of sectors (purple = fastest of anyone, like F1 TV) and red bars for time left (`/#/ideal/<key>`, button on the replay page) | data, ideal | App |
+
+**Why the ideal lap is faster than the real one:** a driver rarely puts their three best sectors on the same lap (traffic, tyres, a small mistake), so the sum of bests is a "perfect lap" they never drove. **Study order:** `ideal.test.ts` → `ideal.ts` → `ideal_lap()` SQL → `Ideal.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.
