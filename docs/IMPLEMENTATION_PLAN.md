@@ -125,7 +125,7 @@ Each extra ships with its own pipeline step, tests, API endpoint, export, site p
 | 16 ✅ | Weather & track evolution | Track temperature, rain and rubbering-in vs lap time (built 2026-12-10: weather gets a race-clock `t`, matched to each lap; field pace per lap with fuel + tyre wear removed, trend line = track evolution, r vs track temp; page `/#/weather/<key>`) |
 | 17 ✅ | Season dashboard | Driver form, team pace trend, 2025 vs 2026 rule-change comparison (built 2026-12-11: `season_pace` query + `seasons/{y}/pace` file, pace = % off the quickest driver's median clean lap; team trend chart, driver form table with last-5 change, 2025 vs 2026 team table and field spread; page `/#/season/<year>`) |
 | 18 ✅ | Lap anomaly finder | Isolation Forest on lap features; flags "unusual" laps with a jump to the replay (built 2026-12-11: `anomaly.py` + `anomalies` file per race; 7 features as driver-relative deltas, top 2 % flagged with main reason; page `/#/anomalies/<key>`; replay accepts `?t=`; scikit-learn added) |
-| 19 | Pit what-if lite | Monte Carlo on pit-lap timing using measured pit loss and tyre curves; labelled an estimate |
+| 19 ✅ | Pit what-if lite | Monte Carlo on pit-lap timing using measured pit loss and tyre curves; labelled an estimate (built 2026-12-11: in the browser from the exported laps + stints, no new export; 400 bootstrap re-fits of the Phase 13 wear lines; median + 10–90 % band per candidate lap; stop cost measured and shown, cancels when a stop only moves; page `/#/pit/<key>`) |
 | 20 | AI race recap | LLM writes from computed facts only; a checker rejects any number not in the facts |
 | 21 | Ask the data | Text → SQL on read-only DuckDB, gold tables only, row limit, SQL shown; runs locally |
 

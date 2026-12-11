@@ -61,6 +61,7 @@ export default function Replay() { // The page.
           <Link to={`/battles/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Battles</Link> {/* Phase 15. */}
           <Link to={`/weather/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Weather</Link> {/* Phase 16. */}
           <Link to={`/anomalies/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Unusual laps</Link> {/* Phase 18. */}
+          <Link to={`/pit/${key}`} className="rounded bg-zinc-800 px-2 hover:bg-zinc-700">Pit what-if</Link> {/* Phase 19. */}
           <span className="ml-auto text-xs text-zinc-500">{real ? 'Car places estimated from lap timing' : 'Schematic oval: run `hammer tracks` for the real circuit'}</span>
         </div>
         <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} />

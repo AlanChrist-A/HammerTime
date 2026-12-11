@@ -12,6 +12,7 @@ import Battles from './pages/Battles' // Phase 15: battle detector.
 import Weather from './pages/Weather' // Phase 16: weather & track evolution.
 import Season from './pages/Season' // Phase 17: season dashboard.
 import Anomalies from './pages/Anomalies' // Phase 18: lap anomaly finder.
+import PitWhatIf from './pages/PitWhatIf' // Phase 19: pit what-if.
 
 export default function App() { // The whole site.
   return (
@@ -40,6 +41,7 @@ export default function App() { // The whole site.
           <Route path="/season" element={<Season />} /> {/* Newest season. */}
           <Route path="/season/:year" element={<Season />} />
           <Route path="/anomalies/:key" element={<Anomalies />} />
+          <Route path="/pit/:key" element={<PitWhatIf />} />
         </Routes>
       </main>
     </HashRouter>
