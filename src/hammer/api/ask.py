@@ -2,8 +2,8 @@
 WHAT: "Ask the data". A question in plain English goes to an LLM (local Ollama, or OpenRouter), the LLM writes one SQL query,
       a guard checks that the query is safe, and DuckDB runs it on the gold tables with a row limit.
 WHY: lets you explore the data without writing SQL. It runs locally only: with your OpenRouter key if set, otherwise local Ollama.
-SAFETY: (1) the database connection is read-only, (2) only ONE SELECT on gold tables is allowed, (3) a row limit is
-        forced, and (4) the SQL is always returned so you can see what ran (ARCHITECTURE section 10).
+SAFETY: (1) the database connection is read-only and locked (no file or network access), (2) only ONE SELECT on gold
+        tables is allowed, (3) a row limit is forced, and (4) the SQL is always returned so you can see what ran.
 USED BY: api/app.py (POST /ask), tests/test_api.py.
 SETUP: nothing if Ollama runs with OLLAMA_MODEL pulled; or put OPENROUTER_API_KEY=... and OPENROUTER_MODEL=... in .env.
 SAFE TO CHANGE: MAX_ROWS, BLOCKED_WORDS. Never remove a guard check.
@@ -23,7 +23,8 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"  # OpenRouter's
 GOLD_TABLES = {"dim_event", "dim_session", "dim_driver", "fct_lap", "fct_lap_style", "fct_position", "fct_stint",  # The only
                "fct_track_status", "fct_corner", "fct_weather", "fct_telemetry_dist"}  # tables /ask may read.
 BLOCKED_WORDS = ("attach", "copy", "pragma", "install", "load", "create", "insert", "update", "delete", "drop", "alter",  # Anything that
-                 "export", "import", "call", "set", "read_csv", "read_parquet", "read_json", "glob", "read_text", "read_blob")  # changes or reads files.
+                 "export", "import", "call", "set", "glob", "query", "query_table")  # changes data, or hides SQL in a string.
+FILE_READ = re.compile(r"\b(read_\w+|\w+_scan|sniff_csv|parquet_\w+)\s*\(")  # read_csv_auto(, parquet_scan(...: file readers.
 
 
 class UnsafeSQL(ValueError):  # Raised when the guard rejects a query; the API turns it into a 400 error.
@@ -112,6 +113,8 @@ def guard(sql: str) -> str:  # Checks the SQL is one safe SELECT on gold tables;
     for word in BLOCKED_WORDS:  # Words that could change data or read files.
         if re.search(rf"\b{word}\b", lowered):  # As a whole word only, so "settled" does not match "set".
             raise UnsafeSQL(f"'{word}' is not allowed")
+    if FILE_READ.search(lowered):  # Any file-reading function (lock() below also blocks them: a second wall).
+        raise UnsafeSQL("reading files is not allowed")
     try:  # Ask DuckDB which tables the query reads.
         tables = {t.split(".")[-1].lower() for t in duckdb.get_table_names(sql)}  # e.g. {"fct_lap", "dim_driver"}.
     except duckdb.Error as e:  # Not valid SQL at all.
@@ -123,9 +126,15 @@ def guard(sql: str) -> str:  # Checks the SQL is one safe SELECT on gold tables;
     return f"select * from ({sql}) as q limit {MAX_ROWS}"  # Wrap it so the row limit always applies.
 
 
+def lock(con) -> None:  # Turns off every file and network access on this connection, for good.
+    con.execute("set enable_external_access = false")  # read_csv(...) and the like now fail, whatever the SQL says.
+    con.execute("set lock_configuration = true")  # The SQL cannot switch it back on.
+
+
 def ask(con, question: str, complete=default_complete) -> dict:  # The whole flow; `complete` can be swapped for a fake in tests.
     from hammer.api.queries import rows  # The shared row reader (imported here to keep the import order simple).
 
+    lock(con)  # First: this connection can never read files, even if the guard missed something.
     prompt = make_prompt(question, schema_text(con))  # The instructions.
     for _ in range(TRIES):  # A small model often gets a column name wrong; one retry with the error usually fixes it.
         sql = extract_sql(complete(prompt))  # Question -> LLM -> SQL.

@@ -27,6 +27,7 @@ uv run hammer compare 2024 Monza
 
 - [Architecture and system design](docs/ARCHITECTURE.md)
 - [Implementation plan (Phases 0-23)](docs/IMPLEMENTATION_PLAN.md)
+- [Code map: every file, in the order the data flows](docs/CODE_MAP.md)
 - [Study guide: how to read, review and change this code](docs/STUDY_GUIDE.md)
 - [Build rules](docs/BUILD_RULES.md)
 - [Decision records](docs/adr/)

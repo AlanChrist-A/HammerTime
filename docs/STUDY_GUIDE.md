@@ -328,6 +328,16 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Honest limits:** CI has no F1 data (git-ignored), so it checks dbt SQL compiles (`dbt parse`) while dbt's data tests run in `hammer build` on your laptop. The site is uploaded from your laptop (`npm run deploy`), not built by Cloudflare from GitHub, because the exported race data is not in git. R2 was dropped (it needs a card on file); the lake copy goes to Google Drive instead, with rclone. The Google Drive backup is postponed. On the public site the live (WebSocket) mode is off; it works only with `npm run dev` + `hammer serve`.
 
+### Audit and redesign (shared pieces, security, look)
+
+- **`web/src/lib/useData.ts`**: one hook every page uses to load its data. `useData(() => loadLaps(key), [key])` gives back `{ data, error }`. It ignores a reply that arrives after you have already moved to another race, so a slow old answer never overwrites the new one.
+- **`web/src/components/ui.tsx`**: the shared page parts. `Page` (heading, controls, "← Replay" link), `Panel` (bordered box), `Stat` (headline number), `Note` (footnote), `Status` (one "Loading…" or error line). A new page is mostly these parts plus its chart.
+- **`web/src/index.css`**: the whole look. 60% black, 30% greys and white, 10% Hammer red; the Archivo font; the `btn`, `display` and `label` classes. Rules are in [`DESIGN.md`](../DESIGN.md).
+- **`web/public/_headers`**: security headers for the public site (content security policy, no framing, no sniffing).
+- **`src/hammer/api/ask.py`**: the AI's SQL now runs on a connection that cannot read files or change settings (`lock`), and file-reading functions are blocked by name too.
+- **`src/hammer/api/app.py`**: only answers requests addressed to `localhost` (stops "DNS rebinding", where a web page tricks your browser into calling your local API). The ten per-race routes are made in one loop.
+- **[`docs/CODE_MAP.md`](CODE_MAP.md)**: every file, grouped in the order the data flows, each linked.
+
 ### How they connect
 
 ```

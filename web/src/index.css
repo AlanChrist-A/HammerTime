@@ -1,12 +1,40 @@
-/* WHAT: the site's only CSS file. Tailwind makes the utility classes; @theme sets our broadcast colours. */
+/* WHAT: the site's only CSS file. Tailwind makes the utility classes; @theme sets our colours and font.
+   COLOUR RULE (60-30-10): 60% pitch black ground, 30% white and neutral greys (text, lines, the track),
+   10% Hammer red for actions and highlights only. Team and tyre colours are data, not decoration. */
+@import "@fontsource-variable/archivo/wdth.css"; /* Archivo, self-hosted (no Google request), with its width axis. */
 @import "tailwindcss"; /* Loads Tailwind. */
 
-@theme { /* Our own colour names, usable as classes like bg-pit or text-hammer. */
-  --color-hammer: #e10600; /* F1-style red, for highlights. */
-  --color-pit: #15151e; /* Dark panel background. */
-  --font-sans: "Inter", system-ui, sans-serif; /* Clean broadcast-style font, with a safe fallback. */
+@theme { /* Our own names, usable as classes like bg-pit or text-hammer. */
+  --color-hammer: #e10600; /* The 10%: F1-style red. */
+  --color-pit: #0b0b0b; /* Panels: a step above black, no blue tint. */
+  --color-line: #1c1c1c; /* Hairlines between rows and around panels. */
+  --font-sans: "Archivo Variable", system-ui, sans-serif; /* One family for everything; width changes do the rest. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* Strong ease-out for presses and reveals. */
 }
 
 body { /* The page itself. */
-  @apply bg-zinc-950 text-zinc-100 antialiased; /* Near-black background, light text, smooth letters. */
+  @apply bg-black text-neutral-100 antialiased; /* Pitch black ground, white text, smooth letters. */
+  font-variant-numeric: tabular-nums; /* Every digit the same width, so times and gaps line up in columns. */
 }
+
+.display { font-stretch: 112%; font-weight: 800; letter-spacing: -0.02em; } /* Wide, heavy headings: the motorsport voice. */
+.label { @apply text-xs uppercase text-neutral-500; letter-spacing: 0.08em; } /* Small column and field names. */
+
+/* Buttons and chips: one shape everywhere. Press = shrink a little (feels physical). */
+.btn { @apply inline-flex items-center gap-1 rounded-md border border-line bg-pit px-3 py-1 text-sm text-neutral-300;
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms var(--ease-out); }
+.btn:hover { @apply bg-neutral-900 text-white; }
+.btn:active { transform: scale(0.97); }
+.btn-on { @apply border-white bg-white text-black; } /* The chosen option. */
+.btn-on:hover { @apply bg-white text-black; }
+.btn-red { @apply border-hammer bg-hammer font-semibold text-white; } /* The one main action. */
+.btn-red:hover { @apply bg-hammer text-white; }
+
+/* The browser's own parts, themed so nothing shows its default blue. */
+::selection { background: var(--color-hammer); color: #fff; } /* Selected text. */
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } /* Keyboard focus ring. */
+html { color-scheme: dark; scrollbar-color: #2a2a2a #000; } /* Dark scrollbars and form controls. */
+input, select, textarea { caret-color: var(--color-hammer); } /* Red text cursor. */
+a { text-underline-offset: 3px; } /* Underlines sit clear of the letters. */
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } } /* Respect "reduce motion". */

@@ -22,45 +22,45 @@ export default function Ask() { // The page.
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Ask the data</h1>
+      <h1 className="display text-3xl">Ask the data</h1>
       {api === false && ( // The public site: explain how to run it locally.
-        <section className="rounded-xl bg-pit p-4 text-sm text-zinc-300">
+        <section className="rounded-xl bg-pit p-4 text-sm text-neutral-300">
           This page runs only on your own computer, because it needs the database and an AI model. Clone the repo, then run
-          <code className="mx-1 rounded bg-zinc-800 px-1">uv run hammer serve</code> and
-          <code className="mx-1 rounded bg-zinc-800 px-1">npm run dev</code> (in <code>web/</code>) with Ollama running.
+          <code className="mx-1 rounded bg-neutral-800 px-1">uv run hammer serve</code> and
+          <code className="mx-1 rounded bg-neutral-800 px-1">npm run dev</code> (in <code>web/</code>) with Ollama running.
         </section>
       )}
       {api && (
         <>
           <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex gap-2"> {/* Question box. */}
-            <input value={question} onChange={(e) => setQuestion(e.target.value)} className="flex-1 rounded bg-zinc-800 px-3 py-2" />
-            <button disabled={busy || !question.trim()} className="rounded bg-hammer px-4 font-semibold disabled:opacity-50">
+            <input value={question} onChange={(e) => setQuestion(e.target.value)} className="flex-1 rounded-md border border-line bg-pit px-3 py-2 focus:border-neutral-500 focus:outline-none" aria-label="Your question" />
+            <button disabled={busy || !question.trim()} className="btn btn-red px-4 disabled:opacity-50">
               {busy ? 'Thinking…' : 'Ask'}
             </button>
           </form>
           <div className="flex flex-wrap gap-2 text-xs"> {/* Example questions. */}
-            {EXAMPLES.map((q) => <button key={q} onClick={() => setQuestion(q)} className="rounded bg-zinc-800 px-2 py-1 hover:bg-zinc-700">{q}</button>)}
+            {EXAMPLES.map((q) => <button key={q} onClick={() => setQuestion(q)} className="btn">{q}</button>)}
           </div>
         </>
       )}
       {error && <p className="text-sm text-hammer">{error}</p>}
       {result && (
         <>
-          <pre className="overflow-x-auto rounded-xl bg-pit p-3 text-xs text-amber-200">{result.sql}</pre> {/* Always show the SQL. */}
-          <section className="overflow-x-auto rounded-xl bg-pit p-3">
+          <pre className="overflow-x-auto rounded-xl border border-line bg-pit p-4 font-mono text-xs text-neutral-300">{result.sql}</pre> {/* Always show the SQL. */}
+          <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-zinc-400"><tr>{cols.map((c) => <th key={c} className="pr-4">{c}</th>)}</tr></thead>
+              <thead className="text-xs text-neutral-400"><tr>{cols.map((c) => <th key={c} className="pr-4">{c}</th>)}</tr></thead>
               <tbody className="font-mono">
                 {result.rows.map((r, i) => (
-                  <tr key={i} className="border-t border-zinc-800">{cols.map((c) => <td key={c} className="pr-4">{String(r[c] ?? '')}</td>)}</tr>
+                  <tr key={i} className="border-t border-line">{cols.map((c) => <td key={c} className="pr-4">{String(r[c] ?? '')}</td>)}</tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-zinc-500">{result.rows.length} rows (at most 500).</p>
+            <p className="mt-2 text-xs text-neutral-500">{result.rows.length} rows (at most 500).</p>
           </section>
         </>
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-neutral-500">
         Safety: the database is opened read-only; only one SELECT on the gold tables is allowed; words that change data or read
         files are blocked; a 500-row limit is always added; the SQL is always shown. If the SQL fails, the model sees the error and
         tries once more. Limits: the default model is a small 2B one that runs on a laptop; it handles one- or two-table

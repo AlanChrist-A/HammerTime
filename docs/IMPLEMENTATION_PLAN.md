@@ -133,6 +133,13 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 
 ---
 
+## Audit and redesign (after Phase 21)
+
+- Security: SQL from the AI runs on a locked connection (no file reads, settings frozen); local API accepts only `localhost` hosts; question length capped; CSP and other headers on the public site.
+- Less code: one `useData` hook and shared `ui.tsx` parts replace each page's own loading and header code; the API's per-race routes are made in one loop.
+- Look: pitch-black, white track with cars as dots, Hammer red as the only accent (60-30-10), Archivo font. See `DESIGN.md`.
+- Navigation: `docs/CODE_MAP.md` links every file in data-flow order.
+
 ## Phase 22: Short AWS run
 **Terms:** **S3** (AWS file storage), **Athena** (runs SQL on files in S3 and charges per data scanned), **Terraform** (describes cloud resources in code so they can be created and destroyed).
 

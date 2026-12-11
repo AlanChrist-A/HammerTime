@@ -34,27 +34,31 @@ export default function TrackMap({ points, frame, colours, highlight }: Props) {
     const X = (x: number) => pad + (x - Math.min(...xs)) * scale // Map x -> canvas x.
     const Y = (y: number) => h - pad - (y - Math.min(...ys)) * scale // Map y -> canvas y (canvas y grows downwards).
 
-    ctx.lineWidth = 10 // Thick track.
+    const path = () => { // Traces the outline once (used twice below).
+      ctx.beginPath()
+      points.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))) // Join every point.
+      ctx.closePath() // Back to the start.
+    }
     ctx.lineJoin = 'round' // Smooth corners.
-    ctx.strokeStyle = '#3f3f46' // Grey tarmac.
-    ctx.beginPath() // Start the outline.
-    points.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))) // Join every point.
-    ctx.closePath() // Back to the start.
-    ctx.stroke() // Draw it.
+    path(); ctx.lineWidth = 9; ctx.strokeStyle = '#161616'; ctx.stroke() // Soft dark verge under the track.
+    path(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#f5f5f5'; ctx.stroke() // The track: a thin white line on black.
     const [sx, sy] = points[0] // The finish line.
-    ctx.fillStyle = '#fafafa' // White.
-    ctx.fillRect(X(sx) - 2, Y(sy) - 8, 4, 16) // A small bar across the track.
+    ctx.fillStyle = '#e10600' // Hammer red: the one accent on the map.
+    ctx.fillRect(X(sx) - 1.5, Y(sy) - 9, 3, 18) // A small bar across the track.
 
+    ctx.font = '600 11px "Archivo Variable", system-ui' // Label font, same as the site.
     for (const car of [...(frame?.cars ?? [])].reverse()) { // Draw the leader last, so it sits on top.
       const [x, y] = pointAt(points, car.progress) // Where this car is (estimated).
-      ctx.globalAlpha = car.status === 'stopped' ? 0.3 : 1 // Faded once finished or retired.
-      ctx.fillStyle = colours.get(car.driver) ?? '#a1a1aa' // Team colour, or grey.
-      ctx.beginPath() // One dot.
-      ctx.arc(X(x), Y(y), car.driver === highlight ? 9 : 6, 0, 2 * Math.PI) // Bigger if highlighted.
-      ctx.fill() // Paint it.
-      ctx.fillStyle = '#fafafa' // White label.
-      ctx.font = '600 10px Inter, system-ui' // Small bold text.
-      ctx.fillText(car.driver, X(x) + 8, Y(y) - 8) // The code next to the dot.
+      const big = car.driver === highlight // The car picked in the tower.
+      ctx.globalAlpha = car.status === 'stopped' ? 0.25 : 1 // Faded once finished or retired.
+      ctx.beginPath() // One dot...
+      ctx.arc(X(x), Y(y), big ? 8 : 5.5, 0, 2 * Math.PI)
+      ctx.fillStyle = colours.get(car.driver) ?? '#a3a3a3' // ...in the team colour...
+      ctx.fill()
+      ctx.lineWidth = big ? 2.5 : 2; ctx.strokeStyle = big ? '#ffffff' : '#000000' // ...with a black ring so it stands out
+      ctx.stroke() // from the white track (white ring = picked).
+      ctx.fillStyle = big ? '#ffffff' : '#a3a3a3' // Grey code; white for the picked car.
+      ctx.fillText(car.driver, X(x) + 9, Y(y) - 7) // The driver code next to the dot.
     }
     ctx.globalAlpha = 1 // Reset for next time.
   }, [points, frame, colours, highlight, width])

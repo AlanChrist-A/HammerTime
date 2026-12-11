@@ -1,6 +1,6 @@
-// WHAT: the site frame: top bar and the three pages. HashRouter puts the page in the URL after "#", e.g. /#/replay/9590,
+// WHAT: the site frame: top bar and every page. HashRouter puts the page in the URL after "#", e.g. /#/replay/9590,
 //       so the static host needs no special settings.
-import { HashRouter, Link, Route, Routes } from 'react-router-dom' // Page switching.
+import { HashRouter, Link, NavLink, Route, Routes } from 'react-router-dom' // Page switching; NavLink knows if it is active.
 import Home from './pages/Home' // Season and race list.
 import Replay from './pages/Replay' // One race replay.
 import CoreResult from './pages/CoreResult' // The ML result.
@@ -16,21 +16,27 @@ import PitWhatIf from './pages/PitWhatIf' // Phase 19: pit what-if.
 import Recap from './pages/Recap' // Phase 20: AI race recap.
 import Ask from './pages/Ask' // Phase 21: ask the data.
 
+const NAV = [['/', 'Races'], ['/season', 'Season'], ['/results', 'Core result'], ['/ask', 'Ask']] // Top bar links.
+
 export default function App() { // The whole site.
   return (
     <HashRouter>
-      <header className="sticky top-0 z-10 flex items-center gap-4 border-b border-zinc-800 bg-pit/95 px-4 py-3 backdrop-blur"> {/* Top bar. */}
-        <Link to="/" className="font-black tracking-tight"> {/* Logo, links home. */}
-          <span className="text-hammer">HAMMER</span> TIME {/* Red + white wordmark. */}
-        </Link>
-        <nav className="ml-auto flex gap-4 text-sm text-zinc-400"> {/* Page links on the right. */}
-          <Link to="/" className="hover:text-white">Races</Link>
-          <Link to="/season" className="hover:text-white">Season</Link>
-          <Link to="/ask" className="hover:text-white">Ask</Link>
-          <Link to="/results" className="hover:text-white">Core result</Link>
-        </nav>
+      <header className="sticky top-0 z-10 border-b border-line bg-black/90 backdrop-blur"> {/* Top bar; blur keeps text readable. */}
+        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+          <Link to="/" className="display shrink-0 whitespace-nowrap text-lg"> {/* Wordmark, links home; never wraps. */}
+            <span className="text-hammer">HAMMER</span> TIME
+          </Link>
+          <nav className="ml-auto flex gap-3 text-sm sm:gap-5"> {/* Page links; the active one is white with a red underline. */}
+            {NAV.map(([to, name]) => (
+              <NavLink key={to} to={to} end={to === '/'}
+                className={({ isActive }) => `py-1 ${isActive ? 'border-b-2 border-hammer text-white' : 'text-neutral-400 hover:text-white'}`}>
+                {name}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
       </header>
-      <main className="mx-auto max-w-6xl p-4"> {/* Page area, centred, at most ~1150 px wide. */}
+      <main className="mx-auto max-w-6xl px-4 py-6"> {/* Page area, centred, at most ~1150 px wide. */}
         <Routes> {/* Which page for which URL. */}
           <Route path="/" element={<Home />} />
           <Route path="/replay/:key" element={<Replay />} />
@@ -41,8 +47,7 @@ export default function App() { // The whole site.
           <Route path="/tyres/:key" element={<Degradation />} />
           <Route path="/battles/:key" element={<Battles />} />
           <Route path="/weather/:key" element={<Weather />} />
-          <Route path="/season" element={<Season />} /> {/* Newest season. */}
-          <Route path="/season/:year" element={<Season />} />
+          <Route path="/season/:year?" element={<Season />} /> {/* No year = newest season. */}
           <Route path="/anomalies/:key" element={<Anomalies />} />
           <Route path="/pit/:key" element={<PitWhatIf />} />
           <Route path="/recap/:key" element={<Recap />} />

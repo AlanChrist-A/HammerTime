@@ -1,0 +1,9 @@
+# WHAT: security headers Cloudflare adds to every page of the public site (read by Workers static assets).
+# CSP: only our own scripts, styles, fonts and data load; inline style="" attributes are allowed because React's
+# charts set colours and positions that way. No framing (stops click-jacking), no referrer leaks, no sniffing.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

@@ -211,3 +211,15 @@ def test_ask_retries_broken_sql(db):  # Phase 21: SQL that fails is sent back to
     assert r["sql"] == "select name_acronym from dim_driver order by 1" and len(r["rows"]) == 2
     with pytest.raises(A.UnsafeSQL, match="last SQL"):  # Always broken: a clear error with the SQL.
         A.ask(Q.connect(db), "x", complete=lambda p: "select nope from dim_driver")
+
+
+def test_ask_cannot_read_files(db, client):  # Security: file-reading SQL is stopped twice, by the guard and by the lock.
+    for sql in ("select * from dim_driver, read_csv_auto('pyproject.toml')", "select * from dim_driver, parquet_scan('x')",
+                "select * from dim_driver where 1 in (select * from query('select 1'))"):
+        with pytest.raises(A.UnsafeSQL):  # The guard says no.
+            A.guard(sql)
+    con = Q.connect(db)  # A fresh connection...
+    A.lock(con)  # ...locked like /ask locks it.
+    with pytest.raises(duckdb.Error):  # Even SQL that skips the guard cannot read a file.
+        con.execute("select * from read_csv_auto('pyproject.toml')")
+    assert client.get("/health", headers={"host": "evil.example"}).status_code == 400  # Unknown host name: refused.
