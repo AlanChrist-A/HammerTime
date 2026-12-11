@@ -1,11 +1,11 @@
 """
-WHAT: "Ask the data". A question in plain English goes to an LLM (through OpenRouter), the LLM writes one SQL query,
+WHAT: "Ask the data". A question in plain English goes to an LLM (local Ollama, or OpenRouter), the LLM writes one SQL query,
       a guard checks that the query is safe, and DuckDB runs it on the gold tables with a row limit.
-WHY: lets you explore the data without writing SQL. It runs locally only, with your own OpenRouter key.
+WHY: lets you explore the data without writing SQL. It runs locally only: with your OpenRouter key if set, otherwise local Ollama.
 SAFETY: (1) the database connection is read-only, (2) only ONE SELECT on gold tables is allowed, (3) a row limit is
         forced, and (4) the SQL is always returned so you can see what ran (ARCHITECTURE section 10).
 USED BY: api/app.py (POST /ask), tests/test_api.py.
-SETUP: put OPENROUTER_API_KEY=... and OPENROUTER_MODEL=... in the .env file at the repo root (see .env.example).
+SETUP: nothing if Ollama runs with OLLAMA_MODEL pulled; or put OPENROUTER_API_KEY=... and OPENROUTER_MODEL=... in .env.
 SAFE TO CHANGE: MAX_ROWS, BLOCKED_WORDS. Never remove a guard check.
 """
 
@@ -18,6 +18,7 @@ import httpx  # Sends the question to OpenRouter.
 from hammer.config import PROJECT_ROOT  # The .env file sits at the repo root.
 
 MAX_ROWS = 500  # CHANGE ME: the most rows /ask ever returns.
+TRIES = 2  # CHANGE ME: how many SQL drafts the LLM gets (the second one sees the first one's error).
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"  # OpenRouter's chat endpoint (OpenAI-style).
 GOLD_TABLES = {"dim_event", "dim_session", "dim_driver", "fct_lap", "fct_lap_style", "fct_position", "fct_stint",  # The only
                "fct_track_status", "fct_corner", "fct_weather", "fct_telemetry_dist"}  # tables /ask may read.
@@ -51,6 +52,22 @@ def openrouter_complete(prompt: str) -> str:  # The LLM adapter: prompt text in,
     return r.json()["choices"][0]["message"]["content"]  # The answer text.
 
 
+OLLAMA_URL = "http://localhost:11434/api/generate"  # Ollama's local endpoint (Phases 20-21).
+OLLAMA_MODEL = "qwen3.5:2b-q4_K_M"  # CHANGE ME (or set OLLAMA_MODEL in .env): a small model that runs on a laptop.
+
+
+def ollama_complete(prompt: str) -> str:  # The free local LLM adapter: nothing leaves your computer, no key needed.
+    model = env("OLLAMA_MODEL") or OLLAMA_MODEL  # Your chosen model, or the default.
+    r = httpx.post(OLLAMA_URL, timeout=300, json={"model": model, "prompt": prompt, "stream": False,  # One reply, not a stream.
+                                                  "think": False, "options": {"temperature": 0}})  # No thinking text; 0 = least random.
+    r.raise_for_status()  # Stop on an HTTP error (Ollama not running, model not pulled).
+    return r.json()["response"]  # The answer text.
+
+
+def default_complete(prompt: str) -> str:  # OpenRouter if you set a key, otherwise local Ollama.
+    return openrouter_complete(prompt) if env("OPENROUTER_API_KEY") else ollama_complete(prompt)
+
+
 def schema_text(con) -> str:  # Describes the gold tables for the LLM, one line per table.
     lines = []  # Collected lines.
     for t in sorted(GOLD_TABLES):  # Alphabetical, so the prompt is stable.
@@ -63,6 +80,20 @@ def make_prompt(question: str, schema: str) -> str:  # The instructions sent to 
     return ("You write one DuckDB SQL SELECT query that answers the question. Use only these tables:\n"
             f"{schema}\n"
             "Driver codes like VER are in dim_driver.name_acronym; join on season and driver_number.\n"
+            "Races are rows of dim_session with session = 'R'; join other tables on session_key. Race names are in\n"
+            "dim_event.meeting_name (join dim_session on meeting_key). Lap times are in seconds.\n"
+            "A driver's finishing place is arg_max(position, changed_at) in fct_position.\n"
+            "Always prefix every column with its table alias (e.g. s.season). Do not use DISTINCT ON.\n"
+            "Example: Who won each 2025 race?\n"
+            "SELECT e.round, e.meeting_name, d.name_acronym FROM dim_session s JOIN dim_event e ON e.meeting_key = s.meeting_key\n"
+            "JOIN fct_position p ON p.session_key = s.session_key JOIN dim_driver d ON d.season = s.season AND d.driver_number = p.driver_number\n"
+            "WHERE s.season = 2025 AND s.session = 'R' GROUP BY e.round, e.meeting_name, d.name_acronym\n"
+            "HAVING arg_max(p.position, p.changed_at) = 1 ORDER BY e.round\n"
+            "Example: Fastest clean lap per driver at Monza 2025\n"
+            "SELECT d.name_acronym, min(l.lap_duration) AS best FROM fct_lap l JOIN dim_session s ON s.session_key = l.session_key\n"
+            "JOIN dim_driver d ON d.season = l.season AND d.driver_number = l.driver_number\n"
+            "WHERE s.season = 2025 AND s.session = 'R' AND s.circuit_short_name = 'Monza' AND l.is_clean\n"
+            "GROUP BY d.name_acronym ORDER BY best\n"
             "Reply with the SQL only, no explanation.\n"
             f"Question: {question}")  # The question goes last.
 
@@ -92,9 +123,16 @@ def guard(sql: str) -> str:  # Checks the SQL is one safe SELECT on gold tables;
     return f"select * from ({sql}) as q limit {MAX_ROWS}"  # Wrap it so the row limit always applies.
 
 
-def ask(con, question: str, complete=openrouter_complete) -> dict:  # The whole flow; `complete` can be swapped for a fake in tests.
+def ask(con, question: str, complete=default_complete) -> dict:  # The whole flow; `complete` can be swapped for a fake in tests.
     from hammer.api.queries import rows  # The shared row reader (imported here to keep the import order simple).
 
-    sql = extract_sql(complete(make_prompt(question, schema_text(con))))  # Question -> LLM -> SQL.
-    safe = guard(sql)  # Reject anything unsafe before it runs.
-    return {"question": question, "sql": sql, "rows": rows(con, safe)}  # Always show the SQL alongside the answer.
+    prompt = make_prompt(question, schema_text(con))  # The instructions.
+    for _ in range(TRIES):  # A small model often gets a column name wrong; one retry with the error usually fixes it.
+        sql = extract_sql(complete(prompt))  # Question -> LLM -> SQL.
+        try:
+            safe = guard(sql)  # Reject anything unsafe before it runs.
+            return {"question": question, "sql": sql, "rows": rows(con, safe)}  # Always show the SQL alongside the answer.
+        except (UnsafeSQL, duckdb.Error) as e:  # Unsafe, or safe but broken (e.g. a column that does not exist).
+            error = str(e)  # The reason.
+            prompt += f"\nYour SQL:\n{sql}\nfailed with: {error}\nWrite a corrected query."  # Feedback for the retry.
+    raise UnsafeSQL(f"{error} | last SQL: {sql}")  # Every try failed: show the reason and the SQL.

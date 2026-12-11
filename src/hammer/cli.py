@@ -151,6 +151,22 @@ def export() -> None:  # No arguments: exports every race session.
     typer.echo(json.dumps(run_export(), indent=2))  # Write the files and print the summary.
 
 
+@app.command()  # The command `hammer recaps` (Phase 20).
+def recaps(force: bool = typer.Option(False, help="Write every recap again, not only missing ones.")) -> None:  # --force.
+    """Write an AI race recap for every race with local Ollama; every number is checked against the race facts."""
+    from hammer.api import queries as Q, recap as R  # Imported inside for speed.
+    from hammer.api.export import EXPORT_DIR, write  # Same folder and file format as `hammer export`.
+
+    con = Q.connect()  # The gold database.
+    for key in Q.race_sessions(con):  # Each race.
+        path = EXPORT_DIR / "sessions" / str(key) / "recap.json.gz"  # Its recap file.
+        if path.exists() and not force:  # Already written: skip (an LLM call takes ~20 s).
+            continue
+        r = R.write_recap(con, key)  # Facts -> LLM -> number check.
+        write(path, r)  # Save for the website.
+        typer.echo(f"{key}: {r['source']} after {r['tries']} tries")  # Progress.
+
+
 @app.command()  # The command `hammer sync` (Phase 9).
 def sync(dry_run: bool = typer.Option(False, help="Only list what would be uploaded.")) -> None:  # --dry-run.
     """Upload new or changed lake files to Google Drive with rclone (never deletes anything in Drive)."""  # Help text.

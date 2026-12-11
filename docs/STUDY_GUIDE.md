@@ -157,7 +157,7 @@ Every code line has a comment saying what it does. Use them like a textbook.
 |---|---|---|---|
 | `src/hammer/api/queries.py` | Every data read (seasons, events, laps, compare, corners, ideal lap, tyres, battles, weather, core result, replay timeline). Returns plain lists/dicts | DuckDB gold tables (read-only) | app, export, replay |
 | `src/hammer/api/replay.py` | `FileReplaySource` builds a frame (every car's lap, lap fraction 0-1, position, tyre, flag) at any time t; `ReplayClock` = play, pause, speed (1/2/4/8/16x), seek. Car places are **estimated from lap timing** (no x/y data) | queries.replay_timeline | app |
-| `src/hammer/api/ask.py` | "Ask the data": question → OpenRouter LLM → SQL → **guard** (one SELECT, gold tables only, no file/write words, forced 500-row limit) → rows | OpenRouter (your key in `.env`), DuckDB | app |
+| `src/hammer/api/ask.py` | "Ask the data": question → LLM (OpenRouter, or local Ollama since Phase 21) → SQL → **guard** (one SELECT, gold tables only, no file/write words, forced 500-row limit) → rows | OpenRouter (your key in `.env`), DuckDB | app |
 | `src/hammer/api/app.py` | The FastAPI app: 12 REST endpoints + the replay WebSocket (4 frames per real second) | queries, replay, ask | `hammer serve`, tests |
 | `src/hammer/api/export.py` | Writes gzip JSON per race to `web/public/data/` using the SAME query functions as the API | queries | `hammer export` |
 | `tests/test_api.py` | Tiny made-up database: every endpoint, the clock, an 8x WebSocket replay, the SQL guard, and export == API | all api files | pytest |
@@ -286,6 +286,26 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **How it works, simply:** each tyre gets slower as it ages, by its wear line from the Tyre wear page (Phase 13). Move a stop from lap 24 to lap 17 and the first set is younger at the end and the second set older; adding up every lap's wear gives the change in race time. Only the two tyre sets next to the stop change, so only those are added up. **Monte Carlo (bootstrap):** the wear lines are only estimates, so we re-draw the race's clean laps at random 400 times (same count, with repeats allowed), re-fit the lines each time and redo the sum. The middle line is the median run; the band holds the middle 80 % of runs; "% of runs faster" says how sure the result is. The random numbers are seeded, so the page always shows the same result. **Why in the browser:** the laps and tyre stints are already exported for every race, so no new Python or export was needed. **Honest limits:** an estimate, not what would have happened. The stop itself costs the same in both plans, so it cancels (the measured stop cost is shown so you can judge an extra stop). Left out: traffic, safety cars, undercut and track position, tyre warm-up. In a wet race a switch between rain and dry tyres follows the weather, which the model does not know. The wear lines are straight lines fitted on all drivers, not this one car. **Study order:** `pitwhatif.test.ts` → `pitwhatif.ts` (`raceCost`, then `whatIf`) → `PitWhatIf.tsx`.
 
+**Phase 20: AI race recap**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/api/recap.py` | `race_facts()` computes a race's facts with SQL (podium with grid places, biggest climb, fastest lap, pit stops, safety cars, weather) as short sentences. `write_recap()` asks the LLM for a 4-6 sentence recap from those facts only; `bad_numbers()` lists every number in the draft (digits, plus words like "three" or "tenth") that is not in the facts. A failing draft is sent back with its bad numbers, up to `TRIES` = 3; if all fail, the facts themselves are published | ask.py (`ollama_complete`), queries | cli (`hammer recaps`), app |
+| `src/hammer/cli.py` (`recaps`) | `hammer recaps` writes `sessions/{key}/recap.json.gz` for every race that has none yet (`--force` = all again). About 20 s per race | recap, export | you |
+| `src/hammer/api/app.py` | `GET /sessions/{id}/recap` reads that file (an LLM is too slow to run on every page view) | export | website |
+| `web/src/lib/recap.ts`, `web/src/pages/Recap.tsx` | The recap with every number highlighted, a badge saying whether an AI draft passed or the facts were used, and the facts list beside it. `/#/recap/<key>`, "Race recap" button on the replay page | data (`recap`) | App |
+
+**Why this design:** LLMs write good sentences but invent numbers. So the numbers come only from our SQL, and a plain program (not another LLM) checks every number the model wrote. **Why Ollama:** a free model that runs on the laptop (`qwen3.5:2b`), no key, nothing leaves the computer; the recaps are written once and shipped as files, so the public site needs no AI at all. **Honest limits:** the checker only asks "is this number somewhere in the facts?"; a real number used for the wrong thing ("1 pit stop in total" when 1 was the winner's count) or a wrong claim with no number ("led from the start") can slip through. That is why the page shows the facts next to the recap. **Study order:** `test_race_recap` in `tests/test_api.py` → `recap.py` (`bad_numbers`, then `write_recap`) → `Recap.tsx`.
+
+**Phase 21: Ask the data**
+
+| File | What it does | Uses | Used by |
+|---|---|---|---|
+| `src/hammer/api/ask.py` | Now picks the LLM by itself (`default_complete`): OpenRouter if `OPENROUTER_API_KEY` is set, otherwise local Ollama. The prompt has join hints and two worked examples (small models copy examples well). If the SQL is unsafe or fails in DuckDB, the error goes back to the model for one more try (`TRIES` = 2); if that fails too, the API answers 400 with the reason and the SQL | Ollama or OpenRouter, DuckDB | app |
+| `web/src/lib/ask.ts`, `web/src/pages/Ask.tsx` | A question box with example questions; shows the SQL, then the rows. `/#/ask`, "Ask" in the top bar. On the public site it explains how to run it locally | `POST /api/ask` | App |
+
+**Honest limits:** works only on your computer (`hammer serve` + `npm run dev` + Ollama). The default 2B model gets simple questions right but often writes SQL that runs yet answers a different question (wrong join or filter), so the SQL is always shown; set `OLLAMA_MODEL` in `.env` to a bigger model, or an OpenRouter key, for better SQL. The guard (read-only database, one SELECT, gold tables only, 500-row limit) is what keeps it safe, not the model. **Study order:** `test_ask_retries_broken_sql` → `ask.py` (`ask`, then `guard`) → `Ask.tsx`.
+
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 
 **Honest limits:** car places on the map are estimates from lap timing (a car is drawn at "x% of its lap"), not real GPS. Until `hammer tracks` has run, the map is a schematic oval and says so.
@@ -354,6 +374,7 @@ uv run hammer report --no-ablation   # re-write the report from saved prediction
 uv run hammer locked-test       # Phase 6 FINAL, ONCE: only after 2026-12-06 (Abu Dhabi). Refuses if a race has not run or if already opened
 uv run hammer serve             # Phase 7: local API at http://127.0.0.1:8000/docs (Ctrl+C to stop)
 uv run hammer export            # Phase 7: gzip JSON for every race into web/public/data/
+uv run hammer recaps            # Phase 20: AI race recap per race with local Ollama (~20 s each; skips ones already written)
 uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
 cd web; npm install             # Phase 8: install the website's tools (once)
 npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
@@ -405,7 +426,8 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Add a dbt test | Add it under the table in `dbt/models/gold/schema.yml`; `severity: warn` reports without failing |
 | Add a model feature | Add the column in `features.py` (as of the start of lap N!), add its name to `BASE_FEATURES` or `STYLE_FEATURES`, add a proof column to `check_no_future` if it uses a new time, run `uv run pytest tests/test_features.py`. Write it in question.md "Changes" first |
 | Try other LightGBM settings | **Don't** after Phase 5: the settings are frozen. Before tuning: edit `GRID` in `walk_forward.py` and run `hammer train --retune` |
-| Look at the runs | `uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
+| Look at the runs | `uv run hammer recaps            # Phase 20: AI race recap per race with local Ollama (~20 s each; skips ones already written)
+uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
 cd web; npm install             # Phase 8: install the website's tools (once)
 npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
 npm test                        # website tests (Vitest)

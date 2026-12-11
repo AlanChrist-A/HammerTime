@@ -13,6 +13,8 @@ import Weather from './pages/Weather' // Phase 16: weather & track evolution.
 import Season from './pages/Season' // Phase 17: season dashboard.
 import Anomalies from './pages/Anomalies' // Phase 18: lap anomaly finder.
 import PitWhatIf from './pages/PitWhatIf' // Phase 19: pit what-if.
+import Recap from './pages/Recap' // Phase 20: AI race recap.
+import Ask from './pages/Ask' // Phase 21: ask the data.
 
 export default function App() { // The whole site.
   return (
@@ -24,6 +26,7 @@ export default function App() { // The whole site.
         <nav className="ml-auto flex gap-4 text-sm text-zinc-400"> {/* Page links on the right. */}
           <Link to="/" className="hover:text-white">Races</Link>
           <Link to="/season" className="hover:text-white">Season</Link>
+          <Link to="/ask" className="hover:text-white">Ask</Link>
           <Link to="/results" className="hover:text-white">Core result</Link>
         </nav>
       </header>
@@ -42,6 +45,8 @@ export default function App() { // The whole site.
           <Route path="/season/:year" element={<Season />} />
           <Route path="/anomalies/:key" element={<Anomalies />} />
           <Route path="/pit/:key" element={<PitWhatIf />} />
+          <Route path="/recap/:key" element={<Recap />} />
+          <Route path="/ask" element={<Ask />} />
         </Routes>
       </main>
     </HashRouter>

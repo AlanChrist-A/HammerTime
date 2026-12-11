@@ -19,7 +19,7 @@ from hammer.api.replay import TICK_SECONDS, FileReplaySource, ReplayClock  # The
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}  # Who may call /ask ("testclient" = the test runner).
 
 
-def create_app(db_path=None, complete=A.openrouter_complete, sleep=asyncio.sleep) -> FastAPI:  # Builds the app.
+def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -> FastAPI:  # Builds the app.
     """db_path, complete and sleep can be swapped in tests (a small test database, a fake LLM, an instant sleep)."""
     app = FastAPI(title="Hammer Time API", description="Read-only F1 data from the gold tables.")  # The app object.
 
@@ -118,6 +118,15 @@ def create_app(db_path=None, complete=A.openrouter_complete, sleep=asyncio.sleep
     @app.get("/results/core")  # The Phase 6 ML result.
     def core():
         return Q.core_result()
+
+    @app.get("/sessions/{session_key}/recap")  # Phase 20: the AI race recap written by `hammer recaps`.
+    def recap(session_key: int):
+        from hammer.api.export import EXPORT_DIR, read  # The recap is made ahead of time (an LLM is slow), so read the file.
+
+        path = EXPORT_DIR / "sessions" / str(session_key) / "recap.json.gz"  # Where `hammer recaps` saved it.
+        if not path.exists():  # Not written yet.
+            raise HTTPException(404, "no recap yet: run `hammer recaps`")
+        return read(path)
 
     class AskBody(BaseModel):  # The /ask request body: {"question": "..."}.
         question: str  # The question in plain English.

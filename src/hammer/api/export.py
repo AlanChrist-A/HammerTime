@@ -7,6 +7,7 @@ OUTPUT: web/public/data/
           seasons.json.gz, results_core.json.gz, seasons/{year}/{events,pace}.json.gz,
           sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline,track,fastest-laps,anomalies}.json.gz
 NOT EXPORTED: /compare (any driver pair and lap, too many files) and /ask (needs a live LLM); both stay local only.
+             recap.json.gz is written by `hammer recaps` (Phase 20, slow LLM calls) into the same folders, not by this file.
 SAFE TO CHANGE: SESSION_FILES (add a new per-session file by adding its query function).
 """
 

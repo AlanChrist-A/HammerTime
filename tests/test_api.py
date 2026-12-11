@@ -188,3 +188,26 @@ def test_track_outline():  # A square "circuit" becomes evenly spaced points in 
     assert out["points"][0] == [0.0, 0.0] and max(max(p) for p in out["points"]) == 1.0  # Starts at the line, fits 0-1.
     assert [c["progress"] for c in out["corners"]] == [0.25, 0.5]  # A quarter and half way round.
     assert TR.build_outline(x, y, rotation=90, corners=[])["aspect"] == 1.0  # Rotating a square keeps it square.
+
+
+def test_race_recap(db):  # Phase 20: a draft with a made-up number is rejected; the facts are the fallback.
+    from hammer.api import recap as R  # Code under test.
+
+    assert R.bad_numbers("Won by 3.0 s after three stops on lap 12", ["lap 12, gap 3"]) == []  # "3.0", "three" = 3.
+    assert R.bad_numbers("finished tenth", ["P1"]) == ["10.0"]  # Ordinal words are checked too.
+    con = Q.connect(db)  # The tiny race.
+    facts = R.race_facts(con, 100)  # Its facts.
+    assert any(f.startswith("Finished P1 (winner)") for f in facts)  # The winner is named.
+    drafts = iter(["They won by 99 laps.", "A clean race."])  # First draft invents 99, second is fine.
+    r = R.write_recap(con, 100, complete=lambda p: next(drafts))
+    assert (r["source"], r["tries"], r["text"]) == ("llm", 2, "A clean race.")  # Second draft accepted.
+    r = R.write_recap(con, 100, complete=lambda p: "It took 999 laps.", tries=2)  # Always wrong.
+    assert r["source"] == "facts" and r["text"] == " ".join(facts)  # Falls back to the facts alone.
+
+
+def test_ask_retries_broken_sql(db):  # Phase 21: SQL that fails is sent back to the LLM once with the error.
+    drafts = iter(["select nope from dim_driver", "select name_acronym from dim_driver order by 1"])  # Bad column, then good.
+    r = A.ask(Q.connect(db), "Which drivers?", complete=lambda p: next(drafts))
+    assert r["sql"] == "select name_acronym from dim_driver order by 1" and len(r["rows"]) == 2
+    with pytest.raises(A.UnsafeSQL, match="last SQL"):  # Always broken: a clear error with the SQL.
+        A.ask(Q.connect(db), "x", complete=lambda p: "select nope from dim_driver")
