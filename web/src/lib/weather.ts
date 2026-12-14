@@ -33,26 +33,26 @@ export function lapMidTimes(laps: TimelineLap[]): Map<number, number> { // Lap n
 export function weatherAt(rows: WeatherRow[], t: number): WeatherRow | null { // The reading closest in time to t.
   let best: WeatherRow | null = null // Closest so far.
   for (const r of rows) if (r.t != null && (!best || Math.abs(r.t - t) < Math.abs(best.t! - t))) best = r // Keep the nearest.
-  return best
+  return best // The nearest minute.
 }
 
 export function lapWeather(weather: WeatherRow[], timeline: TimelineLap[], laps: LapRow[]): LapWeather[] { // Everything per lap.
   const points = degPoints(laps) // Clean laps, fuel-corrected, vs each driver's normal pace.
   const wear = new Map(degFits(points).map((f) => [f.compound, f.slope])) // Seconds lost per lap of tyre age, per compound.
   const paceByLap = new Map<number, number[]>() // Lap -> each car's time with tyre wear taken out too.
-  for (const p of points) paceByLap.set(p.lap, [...(paceByLap.get(p.lap) ?? []), p.delta - (wear.get(p.compound) ?? 0) * p.age])
+  for (const p of points) paceByLap.set(p.lap, [...(paceByLap.get(p.lap) ?? []), p.delta - (wear.get(p.compound) ?? 0) * p.age]) // Each lap's pace numbers, with tyre wear taken out.
   return [...lapMidTimes(timeline)].sort((a, b) => a[0] - b[0]).map(([lap, t]) => { // Every lap in order.
     const w = weatherAt(weather, t) // Weather then.
     const ps = paceByLap.get(lap) ?? [] // Clean laps on this lap.
-    return { lap, track: w?.track_temperature ?? null, air: w?.air_temperature ?? null, rain: !!w?.rainfall,
-             pace: ps.length >= MIN_CARS ? median(ps) : null }
+    return { lap, track: w?.track_temperature ?? null, air: w?.air_temperature ?? null, rain: !!w?.rainfall, // One row per lap: temperatures, rain...
+             pace: ps.length >= MIN_CARS ? median(ps) : null } // ...and the middle pace (only with enough cars).
   })
 }
 
 export function correlation(xs: number[], ys: number[]): number { // Pearson r: +1 = rise together, -1 = opposite, 0 = no link.
   const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n // Averages.
   let sxy = 0, sxx = 0, syy = 0 // Sums for the formula.
-  for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2 }
+  for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2 } // Add up the spreads.
   return sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0 // No spread in one of them: no link can be measured.
 }
 
@@ -62,6 +62,6 @@ export function summary(rows: LapWeather[]) { // Headline numbers for the page.
   const warm = paced.filter((r) => r.track != null) // Laps with both pace and track temperature.
   const r = warm.length >= 3 ? correlation(warm.map((x) => x.track!), warm.map((x) => x.pace!)) : null // Temp vs pace link.
   const temps = rows.map((x) => x.track).filter((x): x is number => x != null) // All track temperatures.
-  return { evoPerLap: evo, tempPaceR: r, rainLaps: rows.filter((x) => x.rain).length,
-           trackMin: temps.length ? Math.min(...temps) : null, trackMax: temps.length ? Math.max(...temps) : null }
+  return { evoPerLap: evo, tempPaceR: r, rainLaps: rows.filter((x) => x.rain).length, // Track gain per lap, temperature link, rain laps...
+           trackMin: temps.length ? Math.min(...temps) : null, trackMax: temps.length ? Math.max(...temps) : null } // ...and the track temperature range.
 }

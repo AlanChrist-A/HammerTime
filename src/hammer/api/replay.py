@@ -86,12 +86,12 @@ class ReplayClock:  # A stopwatch for race time. It never sleeps itself, so test
     def command(self, msg: dict) -> None:  # Applies one control message from the browser.
         cmd = msg.get("cmd")  # e.g. {"cmd": "speed", "value": 8}.
         if cmd == "play":  # Start.
-            self.play()
+            self.play()  # "play" command.
         elif cmd == "pause":  # Stop.
-            self.pause()
+            self.pause()  # "pause" command.
         elif cmd == "speed":  # Change speed.
-            self.set_speed(int(msg["value"]))
+            self.set_speed(int(msg["value"]))  # "speed" command, e.g. 8 for 8x.
         elif cmd == "seek":  # Jump.
-            self.seek(float(msg["t"]))
+            self.seek(float(msg["t"]))  # "seek" command: jump to this second.
         else:  # Anything else is a mistake by the sender.
             raise ValueError(f"unknown command {cmd!r}")  # The WebSocket sends this back as an error message.

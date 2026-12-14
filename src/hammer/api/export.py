@@ -20,8 +20,8 @@ from hammer.config import PROJECT_ROOT  # The repo root.
 
 EXPORT_DIR = PROJECT_ROOT / "web" / "public" / "data"  # CHANGE ME: where the website expects its data files.
 SESSION_FILES = {  # File name -> the function that makes it. Names match the API URLs.
-    "laps": Q.laps, "corners": Q.corners, "ideal-lap": Q.ideal_lap, "tyres": Q.tyres,
-    "battles": Q.battles, "weather": Q.weather, "replay-timeline": Q.replay_timeline, "track": Q.track,
+    "laps": Q.laps, "corners": Q.corners, "ideal-lap": Q.ideal_lap, "tyres": Q.tyres,  # Per-race files: laps, corners, ideal lap, tyres.
+    "battles": Q.battles, "weather": Q.weather, "replay-timeline": Q.replay_timeline, "track": Q.track,  # More per-race files: battles, weather, replay, track.
     "fastest-laps": Q.fastest_laps,  # Phase 10: every driver's best lap, for the Driver compare page.
     "anomalies": Q.anomalies,  # Phase 18: unusual laps (Isolation Forest).
 }
@@ -46,10 +46,10 @@ def run_export(con=None, out_dir: Path = EXPORT_DIR, core_path=None) -> dict:  #
     core = Q.core_result(core_path) if core_path else Q.core_result()  # The Phase 6 report.
     total += write(out_dir / "results_core.json.gz", core); files += 1  # The core ML result.
     for year in seasons:  # One calendar per season.
-        total += write(out_dir / "seasons" / str(year) / "events.json.gz", Q.events(con, year)); files += 1
+        total += write(out_dir / "seasons" / str(year) / "events.json.gz", Q.events(con, year)); files += 1  # Write this season's race list; count bytes and files.
         total += write(out_dir / "seasons" / str(year) / "pace.json.gz", Q.season_pace(con, year)); files += 1  # Phase 17: season dashboard.
     races = Q.race_sessions(con)  # Race sessions only (locked races were never downloaded).
     for key in races:  # One folder per race.
         for name, fn in SESSION_FILES.items():  # Each file type.
-            total += write(out_dir / "sessions" / str(key) / f"{name}.json.gz", fn(con, key)); files += 1
+            total += write(out_dir / "sessions" / str(key) / f"{name}.json.gz", fn(con, key)); files += 1  # Write one race file; count bytes and files.
     return {"races": len(races), "files": files, "megabytes": round(total / 1e6, 1), "out_dir": str(out_dir)}  # Summary.

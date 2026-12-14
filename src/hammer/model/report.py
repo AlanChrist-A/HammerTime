@@ -65,7 +65,7 @@ def mae_ci(pred: pl.DataFrame, m: str, n: int = W.N_BOOT) -> dict:  # MAE of one
 
 
 def rain_near(rows: pl.DataFrame) -> pl.Series:  # True if it rained within 5 minutes of the lap start (report only; not a model feature).
-    with duckdb.connect(str(WAREHOUSE_FILE), read_only=True) as db:  # Gold.
+    with duckdb.connect(str(WAREHOUSE_FILE)) as db:  # Gold, normal mode (see features.py: dbt may hold a connection in this program). Only reads.
         db.execute("set TimeZone = 'UTC'")  # UTC times.
         wet = db.sql("select session_key, minute from fct_weather where rainfall > 0").pl()  # Minutes with rain.
     wet = wet.with_columns(pl.col("minute").cast(pl.Datetime("us", "UTC")))  # Same time form as the features.
@@ -107,10 +107,10 @@ def summarise(j: pl.DataFrame) -> dict:  # Every number in the report.
                 .with_columns((pl.col("rows") / j.height).alias("share_rows"), (pl.col("err") / total).alias("share_error")).sort("err", descending=True))  # Shares.
     top_cut = j["err_M1"].quantile(0.99)  # The error of the worst 1 % of laps.
     worst = (j.sort("err_M1", descending=True).head(TOP_N)  # The worst laps.
-             .select("season", "round", "circuit", "session", "driver_number", "lap_number", "compound", "tyre_age_laps", "laps_since_last_clean",
-                     "gap_ahead_s", "target", "pred_M0", "pred_M1", "err_M1", "cause"))
+             .select("season", "round", "circuit", "session", "driver_number", "lap_number", "compound", "tyre_age_laps", "laps_since_last_clean",  # The columns shown for the worst laps...
+                     "gap_ahead_s", "target", "pred_M0", "pred_M1", "err_M1", "cause"))  # ...continued.
     normal = j.filter(pl.col("target").abs() <= BIG_JUMP_S)  # Without big jumps, to see the "normal racing" picture.
-    return {
+    return {  # Every number the report needs.
         "rows": j.height, "weekends": j["meeting_key"].n_unique(),  # Size.
         "mae": {m: mae_ci(j, m) for m in NAMES},  # Error with a range, per model.
         "gain_all": W.bootstrap_gain(j), "gain_2025_2026": W.bootstrap_gain(j.filter(pl.col("season") >= 2025)),  # Headline gains.
@@ -145,26 +145,27 @@ def charts(s: dict) -> None:  # Three PNG charts in docs/results/phase6/.
         ax.axvline(0, color="black", lw=0.8); ax.set_yticks(y, [k for k, _ in items]); ax.set_xlabel(xlabel); ax.set_title(title)  # Zero line and labels.
         fig.tight_layout(); fig.savefig(PHASE6_DIR / file, dpi=120); plt.close(fig)  # Save.
 
+    # Every split: by season and compound, plus the ones below.
     splits = [(f"season {d['season']}", d) for d in s["by_season"]] + [(f"{d['compound']}", d) for d in s["by_compound"]] + \
              [(f"session {d['session']}", d) for d in s["by_session"]]  # Every slice with a range.
     ci_chart(splits, "Style gain MAE(M0) - MAE(M1), 95 % range", "milliseconds (positive = style helped)", "gain_by_split.png")  # Chart 2.
     abl = sorted(s["ablation"].items(), key=lambda kv: kv[1]["gain"])  # Ablation, smallest first.
     ci_chart([(k.replace("M1_no_", "without "), d) for k, d in abl], "Ablation: error added when a style group is removed",  # Chart 3.
-             "milliseconds (positive = the group helped)", "ablation.png")
+             "milliseconds (positive = the group helped)", "ablation.png")  # Chart axis title and file name.
 
 
 def locked_section() -> list[str]:  # The locked-test part of the report.
     if not LOCKED_FILE.exists():  # Not opened yet.
         return ["## Locked test (2026 rounds 18-23)", "",
-                "**Not opened yet.** Round 23 (Abu Dhabi) is on 2026-12-06. After it has run and OpenF1 has its data, "
-                "`uv run hammer locked-test` opens all 6 locked weekends once, with the frozen M0 and M1 trained on everything before round 18.", ""]
+                "**Not opened yet.** Round 23 (Abu Dhabi) is on 2026-12-06. After it has run and OpenF1 has its data, "  # Text shown before the locked test...
+                "`uv run hammer locked-test` opens all 6 locked weekends once, with the frozen M0 and M1 trained on everything before round 18.", ""]  # ...continued.
     r = json.loads(LOCKED_FILE.read_text(encoding="utf-8"))  # The one-time result.
     g = r["gain"]  # Short name.
     lines = ["## Locked test (2026 rounds 18-23), opened once on " + r["opened_on"], "",
-             f"{r['rows']:,} predictions on {g['weekends']} weekends. Frozen settings, trained on everything before round 18.", "",
+             f"{r['rows']:,} predictions on {g['weekends']} weekends. Frozen settings, trained on everything before round 18.", "",  # Size of the locked test.
              "| Model | MAE (s) |", "|---|---|"] + [f"| {NAMES[m]} | {v:.4f} |" for m, v in r["mae"].items()]
-    lines += ["", f"**Style gain:** {g['gain']:+.4f} s (95 % range {g['low']:+.4f} to {g['high']:+.4f}). "
-              f"**Meets the success rule:** {'yes' if g['gain'] > 0 and g['low'] > 0 else 'no'}.", ""]
+    lines += ["", f"**Style gain:** {g['gain']:+.4f} s (95 % range {g['low']:+.4f} to {g['high']:+.4f}). "  # The headline gain with its range...
+              f"**Meets the success rule:** {'yes' if g['gain'] > 0 and g['low'] > 0 else 'no'}.", ""]  # ...and whether it passes the success rule.
     return lines  # Markdown lines.
 
 
@@ -177,51 +178,51 @@ def write_report(s: dict) -> None:  # docs/results/core_result.md + phase6/repor
     abl = sorted(s["ablation"].items(), key=lambda kv: kv[1]["gain"], reverse=True)  # Most helpful group first.
     helped = [k.replace("M1_no_", "") for k, d in abl if d["low"] > 0]  # Groups whose removal clearly hurt.
     L = ["# Core result: Driver DNA", "",
-         "The question, target, models and success rule were locked before modelling: [question.md](question.md). "
-         "Raw numbers: [phase6/report.json](phase6/report.json). Built by `uv run hammer report`.", "",
+         "The question, target, models and success rule were locked before modelling: [question.md](question.md). "  # Where the question and raw numbers are.
+         "Raw numbers: [phase6/report.json](phase6/report.json). Built by `uv run hammer report`.", "",  # ...continued.
          "## Answer in one paragraph", "",
-         f"Across {s['weekends']} unseen race weekends (2024 round 1 to 2026 round 17, {s['rows']:,} predictions), LightGBM beats the simple baselines "
-         f"(MAE {s['mae']['M0']['mae']:.3f} s for M0 against {s['mae']['B0']['mae']:.3f} s for 'no change'). Adding the driving-style features changes the error by "
-         f"**{ms(ga)}** per lap over all weekends, which {'meets' if ok(ga) else 'does not meet'} the success rule, and by **{ms(g25)}** on 2025-2026, "
-         f"the weekends never used to choose settings, which {'meets' if ok(g25) else 'does not meet'} it. "
-         "Either way the effect is a few thousandths of a second, far smaller than the typical miss of about half a second.", ""]
-    L += locked_section()
+         f"Across {s['weekends']} unseen race weekends (2024 round 1 to 2026 round 17, {s['rows']:,} predictions), LightGBM beats the simple baselines "  # Summary sentence 1: size and baselines...
+         f"(MAE {s['mae']['M0']['mae']:.3f} s for M0 against {s['mae']['B0']['mae']:.3f} s for 'no change'). Adding the driving-style features changes the error by "  # ...the numbers...
+         f"**{ms(ga)}** per lap over all weekends, which {'meets' if ok(ga) else 'does not meet'} the success rule, and by **{ms(g25)}** on 2025-2026, "  # ...the style gain over all weekends...
+         f"the weekends never used to choose settings, which {'meets' if ok(g25) else 'does not meet'} it. "  # ...and on the never-tuned weekends.
+         "Either way the effect is a few thousandths of a second, far smaller than the typical miss of about half a second.", ""]  # What the size means.
+    L += locked_section()  # The locked test section.
     L += ["## Error per model (95 % range, whole weekends resampled 2,000 times)", "", "| Model | MAE (s) | 95 % range |", "|---|---|---|"]
-    L += [f"| {NAMES[m]} | {d['mae']:.4f} | {d['low']:.4f} to {d['high']:.4f} |" for m, d in s["mae"].items()]
-    L += ["", "![MAE by season](phase6/mae_by_season.png)", "",
+    L += [f"| {NAMES[m]} | {d['mae']:.4f} | {d['low']:.4f} to {d['high']:.4f} |" for m, d in s["mae"].items()]  # One table row per model.
+    L += ["", "![MAE by season](phase6/mae_by_season.png)", "",  # The season chart.
           "## Where the style features help (gain = MAE(M0) - MAE(M1))", "",
           "![Gain by split](phase6/gain_by_split.png)", "", "| Slice | Rows | Gain, 95 % range | Above 0? |", "|---|---|---|---|"]
     for key, col in (("by_season", "season"), ("by_compound", "compound"), ("by_session", "session")):  # Each split.
-        L += [f"| {col} {d[col]} | {d['rows']:,} | {ms(d)} | {'yes' if d['low'] > 0 else 'no'} |" for d in s[key]]
-    L += [f"| without big jumps (abs change <= {BIG_JUMP_S:.0f} s) | {s['rows_without_big_jumps']:,} | {ms(s['gain_without_big_jumps'])} | "
-          f"{'yes' if s['gain_without_big_jumps']['low'] > 0 else 'no'} |"]
-    L += ["", "**By track** (1-3 weekends each, so no range; treat as a hint only). Most helped: " +
-          ", ".join(f"{d['circuit']} {d['gain'] * 1000:+.1f} ms" for d in s["by_circuit"][::-1][:5]) + ". Most hurt: " +
-          ", ".join(f"{d['circuit']} {d['gain'] * 1000:+.1f} ms" for d in s["by_circuit"][:5]) + ".", ""]
+        L += [f"| {col} {d[col]} | {d['rows']:,} | {ms(d)} | {'yes' if d['low'] > 0 else 'no'} |" for d in s[key]]  # One table row per group (season or tyre).
+    L += [f"| without big jumps (abs change <= {BIG_JUMP_S:.0f} s) | {s['rows_without_big_jumps']:,} | {ms(s['gain_without_big_jumps'])} | "  # Row: laps without big jumps...
+          f"{'yes' if s['gain_without_big_jumps']['low'] > 0 else 'no'} |"]  # ...continued.
+    L += ["", "**By track** (1-3 weekends each, so no range; treat as a hint only). Most helped: " +  # By track: the 5 most helped...
+          ", ".join(f"{d['circuit']} {d['gain'] * 1000:+.1f} ms" for d in s["by_circuit"][::-1][:5]) + ". Most hurt: " +  # ...listed here...
+          ", ".join(f"{d['circuit']} {d['gain'] * 1000:+.1f} ms" for d in s["by_circuit"][:5]) + ".", ""]  # ...and the 5 most hurt.
     L += ["## Ablation: remove one style group at a time", "",
-          "Each row is M1 retrained walk-forward without that group (same frozen settings). Positive = M1 is better with the group, so it helped.", "",
+          "Each row is M1 retrained walk-forward without that group (same frozen settings). Positive = M1 is better with the group, so it helped.", "",  # What the ablation table means.
           "![Ablation](phase6/ablation.png)", "", "| Removed | MAE (s) | Error added, 95 % range |", "|---|---|---|"]
-    L += [f"| {k.replace('M1_no_', '')} | {d['mae']:.4f} | {ms(d)} |" for k, d in abl]
-    L += ["", f"Groups that clearly helped (range above 0): {', '.join(helped) if helped else 'none'}.", "",
+    L += [f"| {k.replace('M1_no_', '')} | {d['mae']:.4f} | {ms(d)} |" for k, d in abl]  # One row per group removed.
+    L += ["", f"Groups that clearly helped (range above 0): {', '.join(helped) if helped else 'none'}.", "",  # Groups that clearly helped.
           "## Where the model fails", "",
-          f"The worst 1 % of laps cause {s['top1pct_share_error']:.0%} of all M1 error. Each lap is given the first cause that matches "
-          "(rain within 5 min, a change over 5 s, non-clean laps in between, under 1 s behind a car, otherwise normal):", "",
+          f"The worst 1 % of laps cause {s['top1pct_share_error']:.0%} of all M1 error. Each lap is given the first cause that matches "  # How much the worst 1 % of laps matter...
+          "(rain within 5 min, a change over 5 s, non-clean laps in between, under 1 s behind a car, otherwise normal):", "",  # ...and the cause rules, in order.
           "| Cause | Share of laps | Share of error | MAE M0 | MAE M1 |", "|---|---|---|---|---|"]
-    L += [f"| {c['cause']} | {c['share_rows']:.1%} | {c['share_error']:.1%} | {c['mae_M0']:.3f} | {c['mae_M1']:.3f} |" for c in s["causes"]]
-    L += ["", f"**The {TOP_N} worst-predicted laps (M1):**", "",
+    L += [f"| {c['cause']} | {c['share_rows']:.1%} | {c['share_error']:.1%} | {c['mae_M0']:.3f} | {c['mae_M1']:.3f} |" for c in s["causes"]]  # One row per cause.
+    L += ["", f"**The {TOP_N} worst-predicted laps (M1):**", "",  # The worst laps table.
           "| Race | Session | Car | Lap | Tyre (age) | Actual change | M1 predicted | Miss | Likely cause |", "|---|---|---|---|---|---|---|---|---|"]
-    L += [f"| {w['season']} R{w['round']} {w['circuit']} | {w['session']} | {w['driver_number']} | {w['lap_number']} | {w['compound']} ({w['tyre_age_laps']}) | "
-          f"{w['target']:+.2f} s | {w['pred_M1']:+.2f} s | {w['err_M1']:.2f} s | {w['cause']} |" for w in s["worst"]]
+    L += [f"| {w['season']} R{w['round']} {w['circuit']} | {w['session']} | {w['driver_number']} | {w['lap_number']} | {w['compound']} ({w['tyre_age_laps']}) | "  # One row per worst lap...
+          f"{w['target']:+.2f} s | {w['pred_M1']:+.2f} s | {w['err_M1']:.2f} s | {w['cause']} |" for w in s["worst"]]  # ...continued.
     L += ["", "## How we know", "",
-          "- **Walk-forward:** every prediction comes from a model trained only on weekends that started earlier (tested in `tests/test_walk_forward.py`).",
-          "- **No future data in features:** a test changes everything after a cut-off and checks that earlier rows do not change (`tests/test_features.py`).",
-          "- **Fair comparison:** M0 and M1 use the same frozen settings, laps and seeds; settings were tuned on M0 and on 2024 only.",
-          "- **Ranges:** whole race weekends are resampled 2,000 times, so one odd race cannot decide the result.",
-          "- **Locked test:** 6 weekends were set aside on 2026-11-29 and are opened once.", "",
+          "- **Walk-forward:** every prediction comes from a model trained only on weekends that started earlier (tested in `tests/test_walk_forward.py`).",  # How we know: walk-forward.
+          "- **No future data in features:** a test changes everything after a cut-off and checks that earlier rows do not change (`tests/test_features.py`).",  # How we know: no future data.
+          "- **Fair comparison:** M0 and M1 use the same frozen settings, laps and seeds; settings were tuned on M0 and on 2024 only.",  # How we know: fair comparison.
+          "- **Ranges:** whole race weekends are resampled 2,000 times, so one odd race cannot decide the result.",  # How we know: confidence ranges.
+          "- **Locked test:** 6 weekends were set aside on 2026-11-29 and are opened once.", "",  # How we know: the locked test.
           "## What this does not show", "",
-          "See [question.md section 9](question.md): no causes, no claims about driver quality, only Race + Sprint in 2023-2026, "
-          "and only what 4 Hz throttle, on/off brake and speed can show.", "",
-          f"Code `{s['code']}`, data `{s['data']}`."]
+          "See [question.md section 9](question.md): no causes, no claims about driver quality, only Race + Sprint in 2023-2026, "  # Limits of the result...
+          "and only what 4 Hz throttle, on/off brake and speed can show.", "",  # ...continued.
+          f"Code `{s['code']}`, data `{s['data']}`."]  # Code and data versions, so the report can be reproduced.
     CORE_FILE.write_text("\n".join(L) + "\n", encoding="utf-8")  # Save.
 
 

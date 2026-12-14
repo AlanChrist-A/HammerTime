@@ -14,7 +14,7 @@ export function elapsed(points: TracePoint[]): Map<number, number> { // distance
     }
     out.set(p.distance_m, t) // Save the time at this distance.
   })
-  return out
+  return out // The gap at every point.
 }
 
 export function timeDelta(a: TracePoint[], b: TracePoint[]): { distance_m: number; delta: number }[] { // B minus A along the lap.

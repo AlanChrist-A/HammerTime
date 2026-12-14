@@ -1,7 +1,34 @@
 # Hammer Time: Study Guide
 
 **What this is:** your map of the codebase. It explains how to study it, what every file does, how the files connect, how to review code and how to change things.
-**Updated:** every phase. Last update: Phase 6 (2026-12-03).
+**Updated:** every phase. Last update: locked test + weekly update (2026-12-14).
+
+---
+
+## 0. First-time setup (on a new computer)
+
+You need four free tools. Install each once, then open a **new** terminal so it can find them.
+
+| Tool | What it is | Install (PowerShell) |
+|---|---|---|
+| Git | Downloads the code and tracks changes | `winget install Git.Git` |
+| uv | Installs Python and the Python libraries | `winget install astral-sh.uv` |
+| Node.js 22 | Runs the website tools | `winget install OpenJS.NodeJS.LTS` |
+| Ollama (optional) | Runs the small AI model for recaps and Ask | `winget install Ollama.Ollama`, then `ollama pull qwen3.5:2b-q4_K_M` |
+
+```powershell
+git clone https://github.com/AlanChrist-A/HammerTime   # download the code
+cd HammerTime
+copy .env.example .env          # your private settings file (never committed); every value is optional
+uv sync                         # install Python and every library (first time: a few minutes)
+uv run pytest                   # all Python tests should pass
+uv run hammer ingest 2025 1     # download one race weekend (try the whole pipeline on a small piece first)
+uv run hammer build             # clean it and build the gold tables
+uv run hammer export            # write the website's data files
+cd web; npm install; npm run dev   # open http://localhost:5173 in your browser
+```
+
+The data is not in Git (it is large). `hammer ingest <season>` downloads a whole season; `uv run hammer update` downloads everything new.
 
 ---
 
@@ -436,21 +463,56 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Add a dbt test | Add it under the table in `dbt/models/gold/schema.yml`; `severity: warn` reports without failing |
 | Add a model feature | Add the column in `features.py` (as of the start of lap N!), add its name to `BASE_FEATURES` or `STYLE_FEATURES`, add a proof column to `check_no_future` if it uses a new time, run `uv run pytest tests/test_features.py`. Write it in question.md "Changes" first |
 | Try other LightGBM settings | **Don't** after Phase 5: the settings are frozen. Before tuning: edit `GRID` in `walk_forward.py` and run `hammer train --retune` |
-| Look at the runs | `uv run hammer recaps            # Phase 20: AI race recap per race with local Ollama (~20 s each; skips ones already written)
-uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
-cd web; npm install             # Phase 8: install the website's tools (once)
-npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
-npm test                        # website tests (Vitest)
-npm run build                   # production build into web/dist/
-npm run deploy                  # Phase 9: build + upload to Cloudflare (first time: `npx wrangler login`)
-rclone config                   # Phase 9, once: n (new) -> name gdrive -> storage drive -> Enter for defaults -> sign in with Google in the browser
-cd ..; uv run hammer sync --dry-run   # list lake files not yet in Google Drive
-uv run hammer sync              # upload them to My Drive/hammer-time-lake
-docker compose up --build       # Phase 9: API in Docker at http://127.0.0.1:8000/docs (Docker Desktop must be running)
-uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
+| Look at the runs | `uv run mlflow ui --backend-store-uri sqlite:///data/mlflow.db`, open the experiment `driver-dna-walk-forward`, tick runs and press Compare |
 | Add a failure cause | Add a `.when(...)` line in `causes()` in `report.py` (order matters: the first match wins), add a case to `test_causes_first_rule_wins`, run `hammer report --no-ablation` |
 | Re-run the locked test | **You can't, on purpose.** It is a one-time test. If it crashed before scoring (e.g. OpenF1 had no data yet), it saved nothing and can be run again |
 | Add a library | `uv add <name>`, then add a comment in `pyproject.toml` saying what it is for |
 | Undo my experiments | `git checkout -- <file>` (one file) or `git stash` (all changes, saved for later) |
 
 **Never:** edit `config/locked_races.toml` or `uv.lock` by hand, or remove the rate-limit wait in `openf1.py`, or ingest the locked rounds before Phase 6 (`include_locked=True` is for Phase 6 only), or edit `config/lgbm_params.json` by hand.
+
+---
+
+## 6. How to debug (find and fix a problem)
+
+1. **Read the whole error message, bottom line first.** Python prints a "traceback": the last line says what went wrong, the lines above say where (file and line number), newest call at the bottom. The website prints errors in the browser console: press F12, open **Console**.
+2. **Make it happen again with the smallest input.** One race (`hammer ingest 2025 1`), one page, one test. A problem you can repeat is half solved.
+3. **Find the test that covers it.** Run just that file: `uv run pytest tests/test_api.py -q` or `npx vitest run src/lib/battles.test.ts` (inside `web/`). Add `-x` to stop at the first failure.
+4. **Look at the data at each step.** Data flows bronze -> silver -> gold -> API/export -> website. Check where it first looks wrong:
+   - bronze/silver: `uv run python -c "import polars as pl; print(pl.read_parquet('data/lake/silver/laps/**/*.parquet').head())"`
+   - gold: the `duckdb` one-liner in section 3.
+   - API: run `uv run hammer serve` and open http://127.0.0.1:8000/docs, then press **Try it out** on any endpoint.
+   - website: F12 -> **Network** shows every data file the page loaded and its status (404 = the file was never exported).
+5. **Print or pause.** Python: add `print(x)` or `breakpoint()` (stops there; type a variable name to see it, `c` to continue). Website: add `console.log(x)` or `debugger` (stops in the browser's F12 tools).
+6. **Write a test for the bug, then fix it.** The test fails first and passes after the fix, so the bug cannot come back unnoticed.
+7. **Undo freely.** `git diff` shows what you changed; `git checkout -- <file>` puts a file back.
+
+**Common problems:**
+
+| You see | Why | Fix |
+|---|---|---|
+| `429 Too Many Requests` | OpenF1's rate limit | Wait a minute; `openf1.py` already waits between calls, never remove that |
+| The website says "Could not load …" | The data files are missing | Run `uv run hammer export`, then reload |
+| `IO Error: Could not set lock on file "warehouse.duckdb"` | Another program has the database open (a running `hammer serve`, Dagster or a long job) | Stop it (Ctrl+C), then try again |
+| Ask or recaps fail with a connection error | Ollama is not running | Start the Ollama app, or `ollama serve` |
+| `npm run deploy` asks you to log in | Cloudflare login expired | `npx wrangler login` (in `web/`) |
+| A test fails after you changed a rule | The test describes the old rule | Decide which is right; change the code or the test, never both blindly |
+
+---
+
+## 7. Adding new races (the weekly update)
+
+`uv run hammer update` does the whole chain: it downloads any finished sessions of this season and last season that are not on disk yet, rebuilds the gold tables, exports the website files, writes AI recaps (skipped if Ollama is off), uploads the site to Cloudflare and backs the lake up to Google Drive (skipped if rclone is not set up). With nothing new it stops at once. A new season is picked up by itself, because `SEASONS` in `config.py` runs up to the current year.
+
+**It runs by itself** every Monday at 09:00 through Windows Task Scheduler (task name `HammerTime weekly update`), which runs [`scripts/weekly_update.ps1`](../scripts/weekly_update.ps1). Each run writes a log to `data/logs/update-<date>.log`. Your PC must be on and you must be logged in; if it was off, the task runs at the next chance.
+
+```powershell
+uv run hammer update               # run it now
+uv run hammer update --no-deploy   # update the data but do not upload the site
+Get-ScheduledTask -TaskName "HammerTime weekly update"          # check the task exists
+Start-ScheduledTask -TaskName "HammerTime weekly update"        # run the task now
+Unregister-ScheduledTask -TaskName "HammerTime weekly update" -Confirm:$false   # remove it
+```
+
+**What it does not do:** it does not retrain the model or change the core result. Those are frozen after the locked test, so that the published score stays honest.
+

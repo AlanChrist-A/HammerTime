@@ -21,14 +21,14 @@ body { /* The page itself. */
 .label { @apply text-xs uppercase text-neutral-500; letter-spacing: 0.08em; } /* Small column and field names. */
 
 /* Buttons and chips: one shape everywhere. Press = shrink a little (feels physical). */
-.btn { @apply inline-flex items-center gap-1 rounded-md border border-line bg-pit px-3 py-1 text-sm text-neutral-300;
+.btn { @apply inline-flex items-center gap-1 rounded-md border border-line bg-pit px-3 py-1 text-sm text-neutral-300; /* Normal button: hairline border, dark panel. */
   transition: background-color 150ms ease, color 150ms ease, transform 120ms var(--ease-out); }
-.btn:hover { @apply bg-neutral-900 text-white; }
-.btn:active { transform: scale(0.97); }
+.btn:hover { @apply bg-neutral-900 text-white; } /* Hover: lighter. */
+.btn:active { transform: scale(0.97); } /* Pressed: shrinks a little. */
 .btn-on { @apply border-white bg-white text-black; } /* The chosen option. */
-.btn-on:hover { @apply bg-white text-black; }
+.btn-on:hover { @apply bg-white text-black; } /* Chosen button stays white on hover. */
 .btn-red { @apply border-hammer bg-hammer font-semibold text-white; } /* The one main action. */
-.btn-red:hover { @apply bg-hammer text-white; }
+.btn-red:hover { @apply bg-hammer text-white; } /* Red button stays red on hover. */
 
 /* The browser's own parts, themed so nothing shows its default blue. */
 ::selection { background: var(--color-hammer); color: #fff; } /* Selected text. */

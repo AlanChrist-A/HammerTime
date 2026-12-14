@@ -11,7 +11,7 @@ const W = 720, ROW = 18, PAD = 44 // Chart width, height of one driver row, room
 export default function Anomalies() { // The page.
   const key = Number(useParams().key) // Race session key from /anomalies/:key.
   const { data: rows, error } = useData(() => loadAnomalies(key), [key]) // Flagged laps, most unusual first.
-  if (!rows) return <Status error={error} what="unusual laps" />
+  if (!rows) return <Status error={error} what="unusual laps" /> // Not loaded yet: show loading or the error.
 
   const drivers = [...new Set(rows.map((r) => r.driver))].sort() // One chart row per flagged driver, A to Z.
   const maxLap = Math.max(10, ...rows.map((r) => r.lap_number)) // x-axis end.
@@ -21,21 +21,21 @@ export default function Anomalies() { // The page.
   const sMin = Math.min(...rows.map((r) => r.score)), sMax = Math.max(...rows.map((r) => r.score)) // Score range.
   const heat = (s: number) => (sMax > sMin ? (s - sMin) / (sMax - sMin) : 1) // 0 = least of the flagged, 1 = most unusual.
 
-  return (
-    <Page title="Unusual laps" back={key} tools={<><span className="text-neutral-400">{rows.length} flagged</span></>}>
-      {!rows.length && <p className="text-neutral-400">Too few racing laps in this race for the model to learn what normal looks like.</p>}
-      {rows.length > 0 && (
-        <section className="rounded-xl border border-line bg-pit p-4">
-          <div className="mb-1 text-xs text-neutral-400">Each dot is a flagged lap; bigger and redder = more unusual. Click a dot to watch it.</div>
+  return ( // The page:
+    <Page title="Unusual laps" back={key} tools={<><span className="text-neutral-400">{rows.length} flagged</span></>}>{/* Frame with the count of flagged laps. */}
+      {!rows.length && <p className="text-neutral-400">Too few racing laps in this race for the model to learn what normal looks like.</p>}{/* Nothing flagged. */}
+      {rows.length > 0 && ( // Some flagged: the chart.
+        <section className="rounded-xl border border-line bg-pit p-4">{/* The chart box. */}
+          <div className="mb-1 text-xs text-neutral-400">Each dot is a flagged lap; bigger and redder = more unusual. Click a dot to watch it.</div>{/* How to read it. */}
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Dot chart. */}
-            {drivers.map((d) => (
-              <g key={d}>
+            {drivers.map((d) => ( // One row per driver.
+              <g key={d}>{/* The driver's row. */}
                 <line x1={PAD} x2={W - 10} y1={y(d)} y2={y(d)} stroke="#27272a" /> {/* Faint row line. */}
                 <text x={PAD - 6} y={y(d) + 4} fill="#a3a3a3" fontSize="11" textAnchor="end">{d}</text>
               </g>
             ))}
             {rows.map((r) => ( // One dot per flagged lap, linked to the replay.
-              <Link key={`${r.driver}-${r.lap_number}`} to={replayLink(key, r)}>
+              <Link key={`${r.driver}-${r.lap_number}`} to={replayLink(key, r)}>{/* Each dot links to the replay. */}
                 <circle cx={x(r.lap_number)} cy={y(r.driver)} r={3 + 4 * heat(r.score)} fill="#e10600" opacity={0.35 + 0.65 * heat(r.score)}>
                   <title>{`${r.driver} lap ${r.lap_number}: ${reasonText(r)}`}</title> {/* Hover text. */}
                 </circle>
@@ -47,33 +47,33 @@ export default function Anomalies() { // The page.
           </svg>
         </section>
       )}
-      {rows.length > 0 && (
-        <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-neutral-400">
+      {rows.length > 0 && ( // The table of flagged laps.
+        <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">{/* Scrolls sideways on a phone. */}
+          <table className="w-full text-sm">{/* The table. */}
+            <thead className="text-left text-xs text-neutral-400">{/* Column titles. */}
               <tr><th>#</th><th>Driver</th><th className="text-right">Lap</th><th className="text-right">Lap time</th>
-                <th className="text-right">vs normal</th><th className="pl-4">Main reason</th><th className="pl-4">Tyre</th><th className="text-right">Score</th><th /></tr>
+                <th className="text-right">vs normal</th><th className="pl-4">Main reason</th><th className="pl-4">Tyre</th><th className="text-right">Score</th><th /></tr>{/* More column titles. */}
             </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={`${r.driver}-${r.lap_number}`} className="border-t border-line">
-                  <td className="text-neutral-500">{i + 1}</td>
-                  <td className="font-semibold">{r.driver}</td>
-                  <td className="text-right">{r.lap_number}</td>
-                  <td className="text-right">{r.lap_time?.toFixed(3) ?? '—'}</td>
-                  <td className={`text-right ${r.lap_delta > 0 ? 'text-hammer' : 'text-green-400'}`}>
-                    {r.lap_delta > 0 ? '+' : ''}{r.lap_delta.toFixed(2)} s</td>
-                  <td className="pl-4">{reasonText(r)}{r.yellow && <span className="ml-2 rounded bg-yellow-400 px-1 text-xs text-black">yellow</span>}</td>
-                  <td className="pl-4 text-neutral-400">{r.compound ?? '—'}{r.tyre_age != null ? ` · ${r.tyre_age} laps` : ''}</td>
-                  <td className="text-right">{r.score.toFixed(2)}</td>
-                  <td className="text-right"><Link to={replayLink(key, r)} className="btn">Watch</Link></td>
+            <tbody>{/* The rows. */}
+              {rows.map((r, i) => ( // One row per flagged lap.
+                <tr key={`${r.driver}-${r.lap_number}`} className="border-t border-line">{/* The row. */}
+                  <td className="text-neutral-500">{i + 1}</td>{/* Rank. */}
+                  <td className="font-semibold">{r.driver}</td>{/* Driver. */}
+                  <td className="text-right">{r.lap_number}</td>{/* Lap number. */}
+                  <td className="text-right">{r.lap_time?.toFixed(3) ?? '—'}</td>{/* Lap time. */}
+                  <td className={`text-right ${r.lap_delta > 0 ? 'text-hammer' : 'text-green-400'}`}>{/* vs normal: red if slower, green if faster. */}
+                    {r.lap_delta > 0 ? '+' : ''}{r.lap_delta.toFixed(2)} s</td>{/* e.g. +4.43 s. */}
+                  <td className="pl-4">{reasonText(r)}{r.yellow && <span className="ml-2 rounded bg-yellow-400 px-1 text-xs text-black">yellow</span>}</td>{/* The main reason, and a yellow-flag tag. */}
+                  <td className="pl-4 text-neutral-400">{r.compound ?? '—'}{r.tyre_age != null ? ` · ${r.tyre_age} laps` : ''}</td>{/* Tyre and its age. */}
+                  <td className="text-right">{r.score.toFixed(2)}</td>{/* How unusual. */}
+                  <td className="text-right"><Link to={replayLink(key, r)} className="btn">Watch</Link></td>{/* Jump to this lap in the replay. */}
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
       )}
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-neutral-500">{/* How it works: */}
         How it works: an Isolation Forest (a machine-learning model that finds odd ones out by how few random splits it takes to
         separate a point from the rest) looks at every racing lap: the lap time, the three sector times and the three speed traps,
         each compared with the same driver's median, so a slow car is not "unusual" just for being slow. The 2 % of laps that are

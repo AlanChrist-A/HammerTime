@@ -3,7 +3,7 @@
 //      arrives after the page moved on to another race (otherwise the old race could flash in).
 import { useEffect, useState } from 'react' // React's state and side-effect hooks.
 
-export function useData<T>(load: () => Promise<T>, deps: unknown[]): { data: T | null; error: string } {
+export function useData<T>(load: () => Promise<T>, deps: unknown[]): { data: T | null; error: string } { // The hook: give it a loader and what it depends on.
   const [state, setState] = useState<{ data: T | null; error: string }>({ data: null, error: '' }) // Nothing yet.
   useEffect(() => { // Runs when deps change (e.g. a new race key).
     let current = true // Becomes false when deps change again or the page closes.
@@ -12,6 +12,6 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[]): { data: T |
       .catch((e) => current && setState({ data: null, error: String(e) })) // Same for errors.
     return () => { current = false } // Cancel: ignore whatever arrives later.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists what the load depends on.
-  }, deps)
-  return state
+  }, deps) // Run again when the race (or other input) changes.
+  return state // The data, or the error.
 }

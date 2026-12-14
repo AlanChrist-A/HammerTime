@@ -22,7 +22,7 @@ export const LEAD_IN = 5 // CHANGE ME: start the replay this many seconds before
 export function reasonText(r: AnomalyRow): string { // "sector 2 +4.43 s" / "top-speed trap −19 km/h".
   const sign = r.reason_delta > 0 ? '+' : r.reason_delta < 0 ? '−' : '' // Real minus sign for display.
   const digits = r.reason_unit === 's' ? 2 : 0 // Seconds to 0.01; speeds to whole km/h.
-  return `${r.reason} ${sign}${Math.abs(r.reason_delta).toFixed(digits)} ${r.reason_unit}`
+  return `${r.reason} ${sign}${Math.abs(r.reason_delta).toFixed(digits)} ${r.reason_unit}` // e.g. "sector 2 +4.43 s".
 }
 
 export function replayLink(key: number, r: AnomalyRow): string { // Link that opens the replay just before this lap.

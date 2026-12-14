@@ -4,6 +4,7 @@ WHY: if a path or setting lives in one file, changing it here changes it everywh
 USED BY: sources/openf1.py, locked.py, ingest/bronze.py, clean/*.py, build.py, explore/*.py and cli.py.
 SAFE TO CHANGE: the values marked CHANGE ME. Do not rename the constants without updating every file that imports them.
 """
+from datetime import date  # Today's date, to know the current season.
 
 from pathlib import Path  # Path is Python's tool for building file paths that work on Windows and Linux.
 
@@ -20,7 +21,7 @@ SILVER_DIR = LAKE_DIR / "silver"  # Silver = cleaned, typed tables, telemetry al
 WAREHOUSE_FILE = DATA_DIR / "warehouse.duckdb"  # Gold tables, built by dbt into this DuckDB database file (Phase 4).
 DBT_DIR = PROJECT_ROOT / "dbt"  # The dbt project: SQL files that build the gold tables from silver.
 
-SEASONS = range(2023, 2027)  # CHANGE ME: seasons we use, 2023 to 2026. OpenF1 has no data before 2023. range() stops before 2027.
+SEASONS = range(2023, date.today().year + 1)  # Seasons we use: 2023 (OpenF1 starts there) up to this year, so a new year is picked up by itself. range() stops before the end number.
 SESSION_TYPES = ("R", "Q", "S")  # CHANGE ME: R = Race, Q = Qualifying, S = Sprint. Practice is left out to save space.
 LOCKED_SEASON = 2026  # The season whose last races are locked for the final test.
 LOCKED_COUNT = 6  # CHANGE ME: how many final races are locked. More = a stronger final test, less training data.

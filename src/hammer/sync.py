@@ -27,9 +27,9 @@ def rclone_command(src, target: str, dry_run: bool) -> list[str]:  # The exact r
 
 def run_sync(dry_run: bool = False) -> dict:  # The whole `hammer sync`.
     if not shutil.which("rclone"):  # rclone missing: stop with a clear message.
-        raise SystemExit("rclone not found. Install it: winget install Rclone.Rclone (then open a new terminal)")
+        raise SystemExit("rclone not found. Install it: winget install Rclone.Rclone (then open a new terminal)")  # rclone is not installed.
     target = os.environ.get("HAMMER_DRIVE_TARGET", f"{REMOTE}:{FOLDER}")  # e.g. gdrive:hammer-time-lake
     result = subprocess.run(rclone_command(LAKE_DIR, target, dry_run))  # Run it; its progress prints straight to the terminal.
     if result.returncode != 0:  # rclone failed (no remote, no internet, ...).
-        raise SystemExit(f"rclone failed (code {result.returncode}). Is the '{REMOTE}' remote set up? Run: rclone config")
+        raise SystemExit(f"rclone failed (code {result.returncode}). Is the '{REMOTE}' remote set up? Run: rclone config")  # rclone ran but failed.
     return {"target": target, "dry_run": dry_run, "ok": True}  # The summary.

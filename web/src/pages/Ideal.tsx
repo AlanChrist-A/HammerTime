@@ -14,51 +14,51 @@ export default function Ideal() { // The page.
   const rows = useMemo(() => data ?? [], [data]) // Empty while loading.
   const list = useMemo(() => ranked(rows), [rows]) // Fastest ideal first.
   const dream = useMemo(() => dreamLap(rows), [rows]) // Whole-field best sectors.
-  if (!rows.length) return <Status error={error} what="ideal laps" />
+  if (!rows.length) return <Status error={error} what="ideal laps" /> // Not loaded yet: show loading or the error.
 
   const realBest = Math.min(...rows.map((r) => r.best_lap)) // Fastest real lap of the race.
   const maxLost = Math.max(0.001, ...list.map((r) => r.time_lost ?? 0)) // Longest bar = full width.
 
-  return (
-    <Page title="Ideal lap builder" back={key}>
+  return ( // The page:
+    <Page title="Ideal lap builder" back={key}>{/* Frame. */}
       {dream && ( // The dream lap box.
-        <section className="rounded-xl border border-line bg-pit p-4 text-sm">
-          <p>
-            <span className="text-neutral-400">Dream lap (best sector from anyone): </span>
-            <span className="text-lg font-bold text-hammer">{lapTime(dream.total)}</span>
-            <span className="text-neutral-400"> = </span>
-            {dream.sectors.map((x, i) => (
-              <span key={i}>{i ? ' + ' : ''}S{i + 1} {x.time.toFixed(3)} ({x.driver})</span>
+        <section className="rounded-xl border border-line bg-pit p-4 text-sm">{/* Dream lap box. */}
+          <p>{/* One line: */}
+            <span className="text-neutral-400">Dream lap (best sector from anyone): </span>{/* its name, */}
+            <span className="text-lg font-bold text-hammer">{lapTime(dream.total)}</span>{/* the time in red, */}
+            <span className="text-neutral-400"> = </span>{/* equals... */}
+            {dream.sectors.map((x, i) => ( // ...each sector:
+              <span key={i}>{i ? ' + ' : ''}S{i + 1} {x.time.toFixed(3)} ({x.driver})</span> // S1 time (who) + ...
             ))}
           </p>
-          <p className="text-neutral-400">Fastest real lap: {lapTime(realBest)}, so the dream lap is {(realBest - dream.total).toFixed(3)} s quicker.</p>
+          <p className="text-neutral-400">Fastest real lap: {lapTime(realBest)}, so the dream lap is {(realBest - dream.total).toFixed(3)} s quicker.</p>{/* How far it is from the fastest real lap. */}
         </section>
       )}
-      <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">
-        <table className="w-full text-right text-sm">
-          <thead className="text-xs text-neutral-400">
-            <tr><th className="text-left">Driver</th><th>S1</th><th>S2</th><th>S3</th><th>Ideal lap</th><th>Real best</th><th className="w-1/4 text-left pl-4">Left on the table</th></tr>
+      <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">{/* Table box. */}
+        <table className="w-full text-right text-sm">{/* The table. */}
+          <thead className="text-xs text-neutral-400">{/* Column titles. */}
+            <tr><th className="text-left">Driver</th><th>S1</th><th>S2</th><th>S3</th><th>Ideal lap</th><th>Real best</th><th className="w-1/4 text-left pl-4">Left on the table</th></tr>{/* The titles. */}
           </thead>
-          <tbody >
-            {list.map((r) => (
-              <tr key={r.driver} className="border-t border-line">
-                <td className="py-1 text-left font-sans">{r.driver}</td>
+          <tbody >{/* The rows. */}
+            {list.map((r) => ( // One row per driver.
+              <tr key={r.driver} className="border-t border-line">{/* The row. */}
+                <td className="py-1 text-left font-sans">{r.driver}</td>{/* Driver. */}
                 {SECTORS.map((s, i) => ( // Red = fastest of anyone in that sector.
-                  <td key={s} className={dream && r[s] === dream.sectors[i].time ? 'font-bold text-hammer' : ''}>{r[s]?.toFixed(3) ?? '—'}</td>
+                  <td key={s} className={dream && r[s] === dream.sectors[i].time ? 'font-bold text-hammer' : ''}>{r[s]?.toFixed(3) ?? '—'}</td> // Sector time; red if it is the best of all.
                 ))}
-                <td className="font-bold">{lapTime(r.ideal_lap!)}</td>
-                <td className="text-neutral-400">{lapTime(r.best_lap)}</td>
+                <td className="font-bold">{lapTime(r.ideal_lap!)}</td>{/* Ideal lap. */}
+                <td className="text-neutral-400">{lapTime(r.best_lap)}</td>{/* Real best lap. */}
                 <td className="pl-4 text-left"> {/* Bar + number. */}
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 rounded bg-hammer" style={{ width: `${((r.time_lost ?? 0) / maxLost) * 70}%` }} />
-                    <span>{(r.time_lost ?? 0).toFixed(3)} s</span>
+                  <div className="flex items-center gap-2">{/* Bar and number: */}
+                    <div className="h-2 rounded bg-hammer" style={{ width: `${((r.time_lost ?? 0) / maxLost) * 70}%` }} />{/* bar as wide as the time lost, */}
+                    <span>{(r.time_lost ?? 0).toFixed(3)} s</span>{/* and the seconds. */}
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-neutral-500">Clean laps only. Ideal lap = the driver's own best S1 + best S2 + best S3, which may come from different laps. Red = fastest of anyone in that sector. Sectors are the official three timing sectors.</p>
+        <p className="mt-2 text-xs text-neutral-500">Clean laps only. Ideal lap = the driver's own best S1 + best S2 + best S3, which may come from different laps. Red = fastest of anyone in that sector. Sectors are the official three timing sectors.</p>{/* How it is worked out. */}
       </section>
     </Page>
   )

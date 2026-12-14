@@ -28,12 +28,12 @@ FILE_READ = re.compile(r"\b(read_\w+|\w+_scan|sniff_csv|parquet_\w+)\s*\(")  # r
 
 
 class UnsafeSQL(ValueError):  # Raised when the guard rejects a query; the API turns it into a 400 error.
-    pass
+    pass  # No extra code: the class name is the message.
 
 
 def env(name: str) -> str | None:  # Reads a setting from the environment, or from the .env file if not set there.
     if os.environ.get(name):  # Already set in the terminal.
-        return os.environ[name]
+        return os.environ[name]  # Use the value from the environment.
     path = PROJECT_ROOT / ".env"  # The git-ignored secrets file.
     if path.exists():  # Only if you created it.
         for line in path.read_text(encoding="utf-8").splitlines():  # One KEY=value per line.
@@ -66,7 +66,7 @@ def ollama_complete(prompt: str) -> str:  # The free local LLM adapter: nothing 
 
 
 def default_complete(prompt: str) -> str:  # OpenRouter if you set a key, otherwise local Ollama.
-    return openrouter_complete(prompt) if env("OPENROUTER_API_KEY") else ollama_complete(prompt)
+    return openrouter_complete(prompt) if env("OPENROUTER_API_KEY") else ollama_complete(prompt)  # A key is set: use OpenRouter; otherwise Ollama.
 
 
 def schema_text(con) -> str:  # Describes the gold tables for the LLM, one line per table.
@@ -78,24 +78,24 @@ def schema_text(con) -> str:  # Describes the gold tables for the LLM, one line 
 
 
 def make_prompt(question: str, schema: str) -> str:  # The instructions sent to the LLM.
-    return ("You write one DuckDB SQL SELECT query that answers the question. Use only these tables:\n"
-            f"{schema}\n"
-            "Driver codes like VER are in dim_driver.name_acronym; join on season and driver_number.\n"
-            "Races are rows of dim_session with session = 'R'; join other tables on session_key. Race names are in\n"
-            "dim_event.meeting_name (join dim_session on meeting_key). Lap times are in seconds.\n"
-            "A driver's finishing place is arg_max(position, changed_at) in fct_position.\n"
-            "Always prefix every column with its table alias (e.g. s.season). Do not use DISTINCT ON.\n"
-            "Example: Who won each 2025 race?\n"
-            "SELECT e.round, e.meeting_name, d.name_acronym FROM dim_session s JOIN dim_event e ON e.meeting_key = s.meeting_key\n"
-            "JOIN fct_position p ON p.session_key = s.session_key JOIN dim_driver d ON d.season = s.season AND d.driver_number = p.driver_number\n"
-            "WHERE s.season = 2025 AND s.session = 'R' GROUP BY e.round, e.meeting_name, d.name_acronym\n"
-            "HAVING arg_max(p.position, p.changed_at) = 1 ORDER BY e.round\n"
-            "Example: Fastest clean lap per driver at Monza 2025\n"
-            "SELECT d.name_acronym, min(l.lap_duration) AS best FROM fct_lap l JOIN dim_session s ON s.session_key = l.session_key\n"
-            "JOIN dim_driver d ON d.season = l.season AND d.driver_number = l.driver_number\n"
-            "WHERE s.season = 2025 AND s.session = 'R' AND s.circuit_short_name = 'Monza' AND l.is_clean\n"
-            "GROUP BY d.name_acronym ORDER BY best\n"
-            "Reply with the SQL only, no explanation.\n"
+    return ("You write one DuckDB SQL SELECT query that answers the question. Use only these tables:\n"  # The prompt starts with the job.
+            f"{schema}\n"  # The allowed tables and their columns.
+            "Driver codes like VER are in dim_driver.name_acronym; join on season and driver_number.\n"  # Hint: how to find drivers.
+            "Races are rows of dim_session with session = 'R'; join other tables on session_key. Race names are in\n"  # Hint: how to find races.
+            "dim_event.meeting_name (join dim_session on meeting_key). Lap times are in seconds.\n"  # Hint: race names and units.
+            "A driver's finishing place is arg_max(position, changed_at) in fct_position.\n"  # Hint: how to find who finished where.
+            "Always prefix every column with its table alias (e.g. s.season). Do not use DISTINCT ON.\n"  # Rules that avoid common SQL mistakes.
+            "Example: Who won each 2025 race?\n"  # Worked example 1: the question...
+            "SELECT e.round, e.meeting_name, d.name_acronym FROM dim_session s JOIN dim_event e ON e.meeting_key = s.meeting_key\n"  # ...and its SQL, line 1...
+            "JOIN fct_position p ON p.session_key = s.session_key JOIN dim_driver d ON d.season = s.season AND d.driver_number = p.driver_number\n"  # ...line 2...
+            "WHERE s.season = 2025 AND s.session = 'R' GROUP BY e.round, e.meeting_name, d.name_acronym\n"  # ...line 3...
+            "HAVING arg_max(p.position, p.changed_at) = 1 ORDER BY e.round\n"  # ...line 4.
+            "Example: Fastest clean lap per driver at Monza 2025\n"  # Worked example 2: the question...
+            "SELECT d.name_acronym, min(l.lap_duration) AS best FROM fct_lap l JOIN dim_session s ON s.session_key = l.session_key\n"  # ...and its SQL, line 1...
+            "JOIN dim_driver d ON d.season = l.season AND d.driver_number = l.driver_number\n"  # ...line 2...
+            "WHERE s.season = 2025 AND s.session = 'R' AND s.circuit_short_name = 'Monza' AND l.is_clean\n"  # ...line 3...
+            "GROUP BY d.name_acronym ORDER BY best\n"  # ...line 4.
+            "Reply with the SQL only, no explanation.\n"  # Ask for SQL only, so it is easy to cut out.
             f"Question: {question}")  # The question goes last.
 
 
@@ -107,22 +107,22 @@ def extract_sql(text: str) -> str:  # Pulls the SQL out of the LLM's reply (it m
 def guard(sql: str) -> str:  # Checks the SQL is one safe SELECT on gold tables; returns it with a forced row limit.
     lowered = sql.lower()  # Case-insensitive checks.
     if ";" in sql:  # Two statements, e.g. "select 1; drop table x".
-        raise UnsafeSQL("only one statement is allowed")
+        raise UnsafeSQL("only one statement is allowed")  # Two statements could hide a harmful one.
     if not re.match(r"\s*(select|with)\b", lowered):  # Must start with SELECT or WITH.
-        raise UnsafeSQL("only SELECT queries are allowed")
+        raise UnsafeSQL("only SELECT queries are allowed")  # Only reading is allowed.
     for word in BLOCKED_WORDS:  # Words that could change data or read files.
         if re.search(rf"\b{word}\b", lowered):  # As a whole word only, so "settled" does not match "set".
-            raise UnsafeSQL(f"'{word}' is not allowed")
+            raise UnsafeSQL(f"'{word}' is not allowed")  # A blocked word, such as DROP or COPY.
     if FILE_READ.search(lowered):  # Any file-reading function (lock() below also blocks them: a second wall).
-        raise UnsafeSQL("reading files is not allowed")
+        raise UnsafeSQL("reading files is not allowed")  # read_csv(), parquet_scan() and friends.
     try:  # Ask DuckDB which tables the query reads.
         tables = {t.split(".")[-1].lower() for t in duckdb.get_table_names(sql)}  # e.g. {"fct_lap", "dim_driver"}.
     except duckdb.Error as e:  # Not valid SQL at all.
-        raise UnsafeSQL(f"cannot parse SQL: {e}") from e
+        raise UnsafeSQL(f"cannot parse SQL: {e}") from e  # Not valid SQL.
     if not tables:  # A query that reads no table at all.
-        raise UnsafeSQL("the query must read a gold table")
+        raise UnsafeSQL("the query must read a gold table")  # It must read at least one gold table.
     if not tables <= GOLD_TABLES:  # Any table outside the allowed list.
-        raise UnsafeSQL(f"tables not allowed: {sorted(tables - GOLD_TABLES)}")
+        raise UnsafeSQL(f"tables not allowed: {sorted(tables - GOLD_TABLES)}")  # Any other table is refused.
     return f"select * from ({sql}) as q limit {MAX_ROWS}"  # Wrap it so the row limit always applies.
 
 
@@ -138,7 +138,7 @@ def ask(con, question: str, complete=default_complete) -> dict:  # The whole flo
     prompt = make_prompt(question, schema_text(con))  # The instructions.
     for _ in range(TRIES):  # A small model often gets a column name wrong; one retry with the error usually fixes it.
         sql = extract_sql(complete(prompt))  # Question -> LLM -> SQL.
-        try:
+        try:  # Run the SQL; on an error, retry below.
             safe = guard(sql)  # Reject anything unsafe before it runs.
             return {"question": question, "sql": sql, "rows": rows(con, safe)}  # Always show the SQL alongside the answer.
         except (UnsafeSQL, duckdb.Error) as e:  # Unsafe, or safe but broken (e.g. a column that does not exist).

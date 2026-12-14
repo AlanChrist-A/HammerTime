@@ -1,5 +1,5 @@
 -- WHAT: one row per session x minute, averaged from the weather readings in that minute.
-select
+select  -- Pick the columns below.
     session_key,  -- which session
     date_trunc('minute', "date") as minute,  -- the minute (seconds cut off)
     avg(air_temperature) as air_temperature,  -- degrees C

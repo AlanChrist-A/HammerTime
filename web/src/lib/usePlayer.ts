@@ -45,7 +45,7 @@ export function usePlayer(source: ReplaySource | null, sessionKey: number, mode:
     setPlaying(false) // The server starts paused.
     return () => sock.close() // Clean-up: hang up.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- speed is applied by setSpeed below, not by restarting.
-  }, [source, sessionKey, mode])
+  }, [source, sessionKey, mode]) // Restart when the race or the mode changes.
 
   const send = (msg: object) => ws.current?.send(JSON.stringify(msg)) // Live mode: send one command.
   return { // What the page uses.

@@ -85,7 +85,7 @@ def walk(df: pl.DataFrame, test_weeks: pl.DataFrame, models: list[str], params: 
             if m == "B0":  # B0: no change.
                 preds[m] = np.zeros(test.height)  # Always 0 seconds.
             elif m == "B1":  # B1: tyre-wear average.
-                preds[m] = b1_predict(train, test)
+                preds[m] = b1_predict(train, test)  # B1 baseline prediction.
             else:  # M0, M1 or an extra model.
                 preds[m] = fit_predict(train, test, sets[m], params, vocab)  # Same settings for all; only the feature list differs.
         out.append(test.select("season", "round", "meeting_key", "session", "session_key", "driver_number", "lap_number", "compound", "target")  # Keys + truth...
@@ -166,7 +166,7 @@ def write_summary(s: dict) -> None:  # Saves the summary as JSON and Markdown.
     (PHASE5_DIR / "walk_forward.json").write_text(json.dumps(s, indent=2), encoding="utf-8")  # Raw numbers.
     verdict = lambda g: "yes" if g["gain"] > 0 and g["low"] > 0 else "no"  # question.md section 7: gain > 0 AND the whole range above 0.
     lines = ["# Phase 5 walk-forward results", "",  # Title.
-             "Written by `uv run hammer train`. Raw numbers: [walk_forward.json](walk_forward.json). Settings: [lgbm_params.json](../../../config/lgbm_params.json).", "",
+             "Written by `uv run hammer train`. Raw numbers: [walk_forward.json](walk_forward.json). Settings: [lgbm_params.json](../../../config/lgbm_params.json).", "",  # Where the numbers and settings are.
              f"**Test rows:** {s['rows']:,} predictions on {s['weekends']} race weekends (2024 round 1 to 2026 round 17). "  # Size.
              f"Code `{s['code']}`, data `{s['data']}`.", "",  # Versions.
              "## Error (MAE, seconds, lower is better)", "", "| Model | All | " + " | ".join(s["mae_by_season"]) + " |",  # Table header.
@@ -174,7 +174,7 @@ def write_summary(s: dict) -> None:  # Saves the summary as JSON and Markdown.
     names = {"B0": "B0 no change", "B1": "B1 tyre average", "M0": "M0 LightGBM base", "M1": "M1 LightGBM base + style"}  # Row labels.
     lines += [f"| {names[m]} | {v:.4f} | " + " | ".join(f"{d[m]:.4f}" for d in s["mae_by_season"].values()) + " |" for m, v in s["mae"].items()]  # One row per model.
     lines += ["", "## Gain of the style features: MAE(M0) - MAE(M1)", "",  # Headline.
-              "Positive = the style features helped. The range is a 95 % bootstrap by race weekend (2,000 resamples).", "",
+              "Positive = the style features helped. The range is a 95 % bootstrap by race weekend (2,000 resamples).", "",  # What "positive" means.
               "| Test weekends | Gain (s) | 95 % range | Meets question.md success rule? |", "|---|---|---|---|"]
     for label, key in (("2024-2026 (all)", "gain_all"), ("2025-2026 (never used for tuning)", "gain_2025_2026")):  # Two rows.
         g = s[key]  # Short name.

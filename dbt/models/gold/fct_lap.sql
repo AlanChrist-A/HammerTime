@@ -20,7 +20,7 @@ flags as (  -- for each lap: did it overlap a neutralisation or a yellow?
      and st.period_start < l.lap_end and st.period_end > l.lap_start  -- ...that overlaps the lap (starts before it ends, ends after it starts)
     group by all  -- one row per lap
 )
-select
+select  -- Pick the columns below.
     l.session_key, l.season, l.round, l.session,  -- which session
     l.driver_number, l.lap_number,  -- which car and lap (with session_key: the key of this table)
     d.team_name,  -- team in this session

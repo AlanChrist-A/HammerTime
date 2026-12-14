@@ -9,22 +9,22 @@ import { splitNumbers } from '../lib/recap' // Shape and number splitter.
 export default function Recap() { // The page.
   const key = Number(useParams().key) // Race session key from /recap/:key.
   const { data, error } = useData(() => loadRecap(key), [key]) // The recap file.
-  if (!data) return <Status error={error && 'none written yet (run `hammer recaps`)'} what="recap" />
+  if (!data) return <Status error={error && 'none written yet (run `hammer recaps`)'} what="recap" /> // Not loaded yet: show loading or "none yet".
 
-  return (
+  return ( // The page:
     <Page title="Race recap" back={key} tools={<><span className="label"> {/* Who wrote it. */}
-          {data.source === 'llm' ? `written by a local AI model · passed the number check (draft ${data.tries})` : 'facts only · every AI draft failed the number check'}
-        </span></>}>
+          {data.source === 'llm' ? `written by a local AI model · passed the number check (draft ${data.tries})` : 'facts only · every AI draft failed the number check'}{/* Who wrote it. */}
+        </span></>}>{/* End of the frame's controls. */}
       <section className="max-w-[70ch] text-xl leading-relaxed text-neutral-200"> {/* The recap, numbers highlighted. */}
-        {splitNumbers(data.text).map((p, i) => (p.num ? <span key={i} className="font-semibold text-white underline decoration-hammer decoration-2">{p.text}</span> : p.text))}
+        {splitNumbers(data.text).map((p, i) => (p.num ? <span key={i} className="font-semibold text-white underline decoration-hammer decoration-2">{p.text}</span> : p.text))}{/* Numbers underlined in red. */}
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">
-        <h2 className="mb-2 text-sm font-semibold text-neutral-300">Facts the AI was given (computed from the data)</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-400">
-          {data.facts.map((f, i) => <li key={i}>{f}</li>)}
+      <section className="rounded-xl border border-line bg-pit p-4">{/* Facts box. */}
+        <h2 className="mb-2 text-sm font-semibold text-neutral-300">Facts the AI was given (computed from the data)</h2>{/* Its title. */}
+        <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-400">{/* The list. */}
+          {data.facts.map((f, i) => <li key={i}>{f}</li>)}{/* One item per fact. */}
         </ul>
       </section>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-neutral-500">{/* How it works, and its limits: */}
         How it works: SQL computes the facts; a small AI model running on our own laptop (Ollama) turns them into sentences;
         a checker then rejects any draft holding a number (in digits or words up to "twenty") that is not in the facts, and
         asks again, up to 3 times. If every draft fails, the facts are shown instead. Limits: the checker only asks "is this

@@ -1,6 +1,6 @@
 # Hammer Time: Implementation Plan
 
-**Status:** locked 2026-11-29. Nothing has been built yet.
+**Status:** locked 2026-11-29. Core Phases 0-9 done (locked test opened 2026-12-14); extras 10-21 done.
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file gets simple comments on nearly every line.
 **Order [Decided]:** core first, then the extras one per phase, then AWS, then demo. You can stop after any phase and still have a finished project.
 **Pace:** you manage the timeline. Each phase ends with a "✅ Done when" check.
@@ -78,7 +78,7 @@
 
 **As built (2026-12-03):** decided by question cards: pairs inside one tyre stint, fingerprint from all earlier races, a 12-setting grid tuned on 2024 with M0, MLflow in `data/mlflow.db`. `hammer features` + `hammer train`. Result: [walk_forward.md](results/phase5/walk_forward.md).
 
-## Phase 6: Evaluation report + locked test
+## Phase 6: Evaluation report + locked test ✅ (2026-12-14: locked test opened once; style gain +0.0001 s, 95 % range -0.0017 to +0.0024, does not meet the success rule)
 **Tasks:** report error with confidence intervals, failure cases and the ablation (with vs without the key feature). Then **open the locked 6 races once** and record the final score.
 
 **✅ Done when:** `docs/results/core_result.md` shows what worked, what failed, how we know and the locked-test score.
@@ -139,6 +139,12 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - Less code: one `useData` hook and shared `ui.tsx` parts replace each page's own loading and header code; the API's per-race routes are made in one loop.
 - Look: pitch-black, white track with cars as dots, Hammer red as the only accent (60-30-10), Archivo font. See `DESIGN.md`.
 - Navigation: `docs/CODE_MAP.md` links every file in data-flow order.
+
+## Weekly update (after the core)
+- `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (if Ollama runs), deploys the site and backs up the lake. Does nothing when nothing is new.
+- `SEASONS` in `config.py` now runs up to the current year, so 2027 is picked up without a code change.
+- Windows Task Scheduler runs `scripts/weekly_update.ps1` every Monday 09:00 (task "HammerTime weekly update"); logs in `data/logs/`.
+- The model is not retrained by the update: the core result stays frozen after the locked test.
 
 ## Phase 22: Short AWS run
 **Terms:** **S3** (AWS file storage), **Athena** (runs SQL on files in S3 and charges per data scanned), **Terraform** (describes cloud resources in code so they can be created and destroyed).

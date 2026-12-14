@@ -1,5 +1,5 @@
 -- WHAT: one row per yellow, double yellow, safety car (SC), virtual safety car (VSC) or red-flag period.
-select
+select  -- Pick the columns below.
     i.session_key,  -- which session
     t.status,  -- YELLOW, DOUBLE YELLOW, SC, VSC or RED
     t.sector,  -- marshal sector for yellows (not the 3 timing sectors); empty for SC, VSC and red

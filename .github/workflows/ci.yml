@@ -1,41 +1,41 @@
 # WHAT: GitHub Actions runs these checks on every push and pull request. A green tick on GitHub = all passed.
 # JOBS: python (pytest incl. Pandera checks, plus dbt parse), web (Vitest + type check + build), docker (builds the API image).
 # NOTE: CI has no F1 data (it is git-ignored), so dbt's data tests run locally in `hammer build`; CI checks the SQL compiles.
-name: CI
+name: CI  # The name shown on GitHub.
 
-on:
-  push:
+on:  # When CI runs:
+  push:  # on a push...
     branches: [main]  # Every push to main.
   pull_request:  # Every pull request.
 
-jobs:
-  python:
+jobs:  # The three jobs below run side by side.
+  python:  # Job 1: Python tests.
     runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
-    steps:
+    steps:  # Its steps, in order:
       - uses: actions/checkout@v4  # Download our code.
       - uses: astral-sh/setup-uv@v6  # Install uv.
       - run: uv sync --frozen  # Install the exact versions in uv.lock (Python 3.12 comes with it).
       - run: uv run pytest -q  # All Python tests, including the Pandera rule tests.
       - run: uv run dbt parse --project-dir dbt --profiles-dir dbt  # Checks every dbt model and test definition compiles.
 
-  web:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
+  web:  # Job 2: the website.
+    runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
+    defaults:  # Settings for every step below:
+      run:  # for each command...
         working-directory: web  # Every command below runs inside web/.
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
+    steps:  # Its steps, in order:
+      - uses: actions/checkout@v4  # Download our code.
+      - uses: actions/setup-node@v4  # Install Node.js.
+        with:  # Its settings:
           node-version: 22  # The Node.js version.
           cache: npm  # Reuse downloaded packages between runs.
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: web/package-lock.json  # The file that decides when the cache is stale.
       - run: npm ci  # Install the exact versions in package-lock.json.
       - run: npm test  # Vitest.
       - run: npm run build  # Type check (tsc) and build the site.
 
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+  docker:  # Job 3: the Docker image.
+    runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
+    steps:  # Its steps, in order:
+      - uses: actions/checkout@v4  # Download our code.
       - run: docker build -t hammer-api .  # Proves the Dockerfile still builds.

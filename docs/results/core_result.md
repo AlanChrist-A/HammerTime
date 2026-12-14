@@ -6,9 +6,18 @@ The question, target, models and success rule were locked before modelling: [que
 
 Across 65 unseen race weekends (2024 round 1 to 2026 round 17, 58,494 predictions), LightGBM beats the simple baselines (MAE 0.568 s for M0 against 0.608 s for 'no change'). Adding the driving-style features changes the error by **+1.1 ms (-1.6 to +3.7)** per lap over all weekends, which does not meet the success rule, and by **+2.3 ms (+0.6 to +3.9)** on 2025-2026, the weekends never used to choose settings, which meets it. Either way the effect is a few thousandths of a second, far smaller than the typical miss of about half a second.
 
-## Locked test (2026 rounds 18-23)
+## Locked test (2026 rounds 18-23), opened once on 2026-12-14
 
-**Not opened yet.** Round 23 (Abu Dhabi) is on 2026-12-06. After it has run and OpenF1 has its data, `uv run hammer locked-test` opens all 6 locked weekends once, with the frozen M0 and M1 trained on everything before round 18.
+4,313 predictions on 6 weekends. Frozen settings, trained on everything before round 18.
+
+| Model | MAE (s) |
+|---|---|
+| B0 no change | 0.4721 |
+| B1 tyre average | 0.5997 |
+| M0 base | 0.4335 |
+| M1 base + style | 0.4334 |
+
+**Style gain:** +0.0001 s (95 % range -0.0017 to +0.0024). **Meets the success rule:** no.
 
 ## Error per model (95 % range, whole weekends resampled 2,000 times)
 
@@ -109,4 +118,4 @@ The worst 1 % of laps cause 34% of all M1 error. Each lap is given the first cau
 
 See [question.md section 9](question.md): no causes, no claims about driver quality, only Race + Sprint in 2023-2026, and only what 4 Hz throttle, on/off brake and speed can show.
 
-Code `7c19373+changes`, data `323b06666ac4`.
+Code `136131f+changes`, data `323b06666ac4`.

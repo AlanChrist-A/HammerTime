@@ -14,7 +14,7 @@ export function dreamLap(rows: IdealRow[]): Dream | null { // Whole-field ideal 
     const timed = rows.filter((r) => r[s] != null) // ...drivers with a time there...
     if (!timed.length) return null // ...none: no dream lap.
     const top = timed.reduce((a, b) => (b[s]! < a[s]! ? b : a)) // ...the fastest one.
-    return { time: top[s]!, driver: top.driver }
+    return { time: top[s]!, driver: top.driver } // The best time in this sector and who set it.
   })
   if (sectors.some((x) => x == null)) return null // A sector nobody has: give up.
   const ok = sectors as { time: number; driver: string }[] // All three exist now.
@@ -22,7 +22,7 @@ export function dreamLap(rows: IdealRow[]): Dream | null { // Whole-field ideal 
 }
 
 export function ranked(rows: IdealRow[]): IdealRow[] { // Drivers with an ideal lap, fastest ideal first.
-  return rows.filter((r) => r.ideal_lap != null).sort((a, b) => a.ideal_lap! - b.ideal_lap!)
+  return rows.filter((r) => r.ideal_lap != null).sort((a, b) => a.ideal_lap! - b.ideal_lap!) // Only drivers with an ideal lap, fastest first.
 }
 
 export function lapTime(s: number): string { // Seconds -> "1:32.456".

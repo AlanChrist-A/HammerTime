@@ -138,7 +138,7 @@ def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, 
 def tracks(force: bool = typer.Option(False, help="Fetch every circuit again, not only missing ones.")) -> None:  # --force.
     """Download one circuit outline per track with FastF1 into data/lake/tracks/ (slow the first time)."""  # Help text.
     from hammer.api.queries import connect  # Imported inside for speed.
-    from hammer.api.track import fetch_all
+    from hammer.api.track import fetch_all  # Imported inside for speed.
 
     typer.echo(f"new outlines: {fetch_all(connect(), force=force)}")  # Fetch and list what was new.
 
@@ -161,10 +161,36 @@ def recaps(force: bool = typer.Option(False, help="Write every recap again, not 
     for key in Q.race_sessions(con):  # Each race.
         path = EXPORT_DIR / "sessions" / str(key) / "recap.json.gz"  # Its recap file.
         if path.exists() and not force:  # Already written: skip (an LLM call takes ~20 s).
-            continue
+            continue  # Skip it.
         r = R.write_recap(con, key)  # Facts -> LLM -> number check.
         write(path, r)  # Save for the website.
         typer.echo(f"{key}: {r['source']} after {r['tries']} tries")  # Progress.
+
+
+@app.command()  # The command `hammer update`: the weekly job that adds new races.
+def update(deploy: bool = typer.Option(True, help="Upload the website at the end.")) -> None:  # --no-deploy skips the upload.
+    """Add new races: download this season and last season, rebuild, export, write recaps, deploy the site, back up the lake."""
+    import subprocess  # Runs `npm run deploy` in the web folder.
+    from hammer.config import PROJECT_ROOT, SEASONS  # Project folder; seasons up to this year.
+    from hammer.ingest.bronze import ingest as run_ingest  # Same download as `hammer ingest`.
+
+    new = sum(not r["skipped"] for s in SEASONS[-2:] for r in run_ingest(s))  # Last 2 seasons, so December races are caught in January. Finished sessions are skipped.
+    if not new:  # Nothing new since last time.
+        typer.echo("no new sessions: nothing to do")  # Say so...
+        return  # ...and stop.
+    typer.echo(f"{new} new sessions")  # Progress.
+    build(force=False)  # Bronze -> silver -> gold, new sessions only. Pass the value: a Typer default is not a plain False.
+    export()  # Gold -> website files.
+    try:  # Recaps need Ollama running; the rest of the update must not fail without it.
+        recaps(force=False)  # Only races without a recap.
+    except Exception as e:  # Ollama not running, or the model not pulled.
+        typer.echo(f"recaps skipped: {e}")
+    if deploy:  # Upload the website to Cloudflare.
+        subprocess.run("npm run deploy", shell=True, cwd=PROJECT_ROOT / "web", check=True)  # check=True: stop with an error if the upload fails.
+    try:  # Back up the lake to Google Drive; skipped if rclone is not set up.
+        sync(dry_run=False)  # Upload new or changed files only.
+    except Exception as e:  # rclone missing or not logged in.
+        typer.echo(f"backup skipped: {e}")  # Say why, and carry on.
 
 
 @app.command()  # The command `hammer sync` (Phase 9).

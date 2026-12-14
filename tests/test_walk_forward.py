@@ -31,7 +31,7 @@ def test_walk_never_trains_on_test_weekend(monkeypatch):  # Every training row m
     t0 = datetime(2024, 3, 1, tzinfo=timezone.utc)  # First weekend.
     df = pl.DataFrame({"meeting_key": [1, 1, 2, 2, 3, 3], "season": 2024, "round": [1, 1, 2, 2, 3, 3],  # Three weekends...
                        "session_start": [t0 + timedelta(days=7 * (k - 1)) for k in (1, 1, 2, 2, 3, 3)],  # ...a week apart.
-                       "session": "R", "session_key": [1, 1, 2, 2, 3, 3], "driver_number": 1, "lap_number": [2, 3] * 3,
+                       "session": "R", "session_key": [1, 1, 2, 2, 3, 3], "driver_number": 1, "lap_number": [2, 3] * 3,  # Session, driver and lap numbers for the fake laps.
                        "compound": "SOFT", "circuit": "X", "tyre_age_laps": 2, "target": [0.1] * 6})  # Columns walk() reads.
     seen = []  # (test weekend, latest training start) for each call.
     def fake_fit(train, test, cols, params, vocab):  # Stands in for LightGBM: records what it was given.

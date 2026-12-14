@@ -33,7 +33,7 @@ export function crossingOrder(laps: TimelineLap[]): Map<number, Map<number, numb
     const sorted = [...ls].sort((x, y) => x.t_end - y.t_end) // First to cross the line = ahead.
     out.set(lap, new Map(sorted.map((l, i) => [l.driver_number, i + 1]))) // Car -> 1, 2, 3 ...
   }
-  return out
+  return out // Every close lap, grouped by pair.
 }
 
 export function groupBattles(rows: CloseRow[]): (Battle & { nums: [number, number] })[] { // Close laps -> battles (no passes yet).
@@ -51,8 +51,8 @@ export function groupBattles(rows: CloseRow[]): (Battle & { nums: [number, numbe
         const [x, y] = [run[0].driver, run[0].ahead_driver].sort() // Codes in alphabetical order.
         const nx = run[0].driver === x ? run[0].driver_number : run[0].ahead_number // Number of car x.
         const ny = run[0].driver === x ? run[0].ahead_number : run[0].driver_number // Number of car y.
-        out.push({ a: x, b: y, nums: [nx, ny], start: run[0].lap_number, end: run[run.length - 1].lap_number,
-                   closeLaps: run.length, minGap: Math.min(...run.map((r) => r.gap_s)), passes: [] })
+        out.push({ a: x, b: y, nums: [nx, ny], start: run[0].lap_number, end: run[run.length - 1].lap_number, // Save the battle: the pair, their numbers, first and last lap...
+                   closeLaps: run.length, minGap: Math.min(...run.map((r) => r.gap_s)), passes: [] }) // ...how many close laps, the smallest gap, passes found later.
       }
       run = [] // Empty the stretch.
     }
@@ -62,10 +62,10 @@ export function groupBattles(rows: CloseRow[]): (Battle & { nums: [number, numbe
     }
     finish() // Save the last stretch.
   }
-  return out
+  return out // Every battle.
 }
 
-export function findPasses(b: Battle & { nums: [number, number] }, order: Map<number, Map<number, number>>,
+export function findPasses(b: Battle & { nums: [number, number] }, order: Map<number, Map<number, number>>, // Finds the laps where the two cars swapped places.
                            pitLaps: Set<string>): Pass[] { // Swaps of order at the line between the two cars.
   const [na, nb] = b.nums // Car numbers.
   const out: Pass[] = [] // The answer.
@@ -78,7 +78,7 @@ export function findPasses(b: Battle & { nums: [number, number] }, order: Map<nu
     const aWent = qa < qb // True if car a is now ahead.
     out.push({ lap, by: aWent ? b.a : b.b, on: aWent ? b.b : b.a }) // Who passed whom.
   }
-  return out
+  return out // Every pass.
 }
 
 export function detectBattles(rows: CloseRow[], timelineLaps: TimelineLap[], laps: LapRow[]): Battle[] { // All of it.

@@ -21,9 +21,9 @@ def test_ablation_sets_drop_exactly_one_group():  # Each variant is M1 minus one
 
 def test_causes_first_rule_wins():  # Rain beats big jump beats skipped laps beats traffic.
     rows = pl.DataFrame({"rain": [True, False, False, False, False], "target": [9.0, 9.0, 0.1, 0.1, 0.1],  # Five made-up laps.
-                         "laps_since_last_clean": [3, 3, 3, 1, 1], "gap_ahead_s": [0.5, 0.5, 0.5, 0.5, 2.0]})
+                         "laps_since_last_clean": [3, 3, 3, 1, 1], "gap_ahead_s": [0.5, 0.5, 0.5, 0.5, 2.0]})  # Laps since a clean lap, and gap to the car ahead.
     assert R.causes(rows).to_list() == ["rain nearby", "big jump (> 5 s)", "non-clean laps in between",  # One cause each.
-                                        "traffic (< 1 s behind a car)", "normal lap"]
+                                        "traffic (< 1 s behind a car)", "normal lap"]  # The causes we expect, in order.
 
 
 def session(rnd: int, code: str, end: str) -> dict:  # A made-up calendar entry.
@@ -39,7 +39,7 @@ def test_locked_guard_refuses_unfinished_race(tmp_path, monkeypatch):  # A locke
 
 def test_locked_guard_refuses_second_opening(tmp_path, monkeypatch):  # Once opened, never again.
     done = tmp_path / "locked_test.json"  # Pretend the result exists.
-    done.write_text("{}", encoding="utf-8")
+    done.write_text("{}", encoding="utf-8")  # Pretend the locked test has run.
     monkeypatch.setattr(LT, "LOCKED_FILE", done)  # Use it.
     problems = LT.check_ready([session(18, "R", "2026-10-25T21:00:00+00:00")], {(2026, 18)})  # Everything else ready.
     assert len(problems) == 1 and problems[0].startswith("already opened")  # Refused.

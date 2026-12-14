@@ -26,7 +26,7 @@ corner_lap as (  -- corner measurements, one row per lap (averaged over the lap'
     from {{ ref('fct_corner') }}  -- one row per lap and corner
     group by all  -- one row per lap
 )
-select
+select  -- Pick the columns below.
     t.session_key, t.driver_number, t.lap_number,  -- the key of this table
     c.brake_point_m, c.throttle_pickup_m, c.min_corner_speed_kmh,  -- from corners (empty if the lap had no corner rows)
     t.coasting_share, t.full_throttle_share, t.throttle_wobble  -- from telemetry

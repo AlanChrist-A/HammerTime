@@ -1,5 +1,5 @@
 -- WHAT: one row per session x driver x tyre stint.
-select
+select  -- Pick the columns below.
     session_key, season, round, session,  -- which session
     driver_number, stint_number,  -- which car and stint (with session_key: the key)
     compound,  -- SOFT, MEDIUM, HARD, INTERMEDIATE, WET

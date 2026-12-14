@@ -30,7 +30,7 @@ CATEGORICAL = ("compound", "session", "circuit")  # Text features; the model tre
 
 def load_inputs(include_locked: bool = False) -> dict[str, pl.DataFrame]:  # Reads everything the features need from the warehouse, Race and Sprint only.
     locked = [] if include_locked else [f"{season}-{rnd}" for season, rnd in locked_rounds()]  # e.g. ["2026-18", ...]. CAREFUL: include_locked=True is for the Phase 6 locked test only.
-    with duckdb.connect(str(WAREHOUSE_FILE), read_only=True) as db:  # Read-only: this step never changes gold.
+    with duckdb.connect(str(WAREHOUSE_FILE)) as db:  # Normal mode, not read_only: in `hammer locked-test` dbt still holds a connection in this program, and DuckDB refuses a second one with different settings. This step only reads.
         db.execute("set TimeZone = 'UTC'")  # Return times in UTC (otherwise DuckDB uses this computer's time zone).
         laps = db.sql("""
             select l.session_key, l.season, l.round, l.session, s.meeting_key, s.circuit_short_name as circuit,

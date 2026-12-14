@@ -15,18 +15,18 @@ export interface WhatIf { lap: number; median: number; p10: number; p90: number;
 export function rng(seed: number): () => number { // Small seeded random number maker (mulberry32), so tests repeat.
   let a = seed >>> 0 // Internal state.
   return () => { // Each call gives a number from 0 to 1.
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    a = (a + 0x6d2b79f5) >>> 0 // Step the seed (mulberry32, a tiny random-number recipe).
+    let t = Math.imul(a ^ (a >>> 15), 1 | a) // Mix its bits...
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t // ...and mix again...
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296 // ...then turn it into a number from 0 to 1.
   }
 }
 
 export function driverStints(rows: StintRow[], driver: string, lastLap: number): Stint[] { // One driver's tyre sets in order.
-  return rows
+  return rows // This driver's stints...
     .filter((r) => r.driver === driver && r.compound) // Their stints with a known tyre.
     .sort((a, b) => a.stint_number - b.stint_number) // Race order.
-    .map((r) => ({ compound: r.compound!, start: r.lap_start, end: r.lap_end ?? lastLap, age0: r.tyre_age_at_start }))
+    .map((r) => ({ compound: r.compound!, start: r.lap_start, end: r.lap_end ?? lastLap, age0: r.tyre_age_at_start })) // ...as tyre, first lap, last lap and starting age.
 }
 
 export function pitLoss(laps: LapRow[]): number | null { // Typical time a stop costs: in-lap + out-lap vs two normal laps.
@@ -51,12 +51,12 @@ function stintCost(f: DegFit, age0: number, n: number): number { // Seconds a st
 }
 
 export function raceCost(stints: Stint[], fits: Map<string, DegFit>): number { // Total tyre time of a plan.
-  return stints.reduce((sum, s) => sum + stintCost(fits.get(s.compound)!, s.age0, s.end - s.start + 1), 0)
+  return stints.reduce((sum, s) => sum + stintCost(fits.get(s.compound)!, s.age0, s.end - s.start + 1), 0) // Add up the tyre cost of every stint.
 }
 
 export function movePit(stints: Stint[], stop: number, lap: number): Stint[] { // The plan with stop number `stop` (1 = first) on `lap`.
   return stints.map((s, i) => // Only the two stints next to the stop change.
-    i === stop - 1 ? { ...s, end: lap } : i === stop ? { ...s, start: lap + 1 } : s)
+    i === stop - 1 ? { ...s, end: lap } : i === stop ? { ...s, start: lap + 1 } : s) // Move the end of the stint before the stop, and the start of the one after.
 }
 
 export function pitRange(stints: Stint[], stop: number): [number, number] { // Earliest and latest lap this stop could move to.
@@ -84,6 +84,6 @@ export function whatIf(stints: Stint[], stop: number, points: DegPoint[], sims =
   return deltas.map((ds, i) => { // Summarise each lap.
     const s = [...ds].sort((a, b) => a - b) // Sorted results.
     const q = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))] // Simple percentile.
-    return { lap: lo + i, median: median(s), p10: q(0.1), p90: q(0.9), faster: s.filter((d) => d < 0).length / s.length }
+    return { lap: lo + i, median: median(s), p10: q(0.1), p90: q(0.9), faster: s.filter((d) => d < 0).length / s.length } // This stop lap: middle gain, 10th and 90th percent, share of runs faster.
   })
 }

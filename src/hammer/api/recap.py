@@ -17,9 +17,9 @@ from hammer.api.queries import rows  # Shared SQL row reader.
 
 TRIES = 3  # CHANGE ME: how many drafts the LLM gets before we fall back to the facts alone.
 NUMBER = re.compile(r"\d+(?:\.\d+)?")  # A number written in digits, e.g. 53, 1.5 or the 21.123 of 1:21.123.
-WORDS = ("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
+WORDS = ("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "  # Number words the AI might write instead of digits...
          "eighteen nineteen twenty").split()  # Number words, so "three stops" is checked like "3 stops".
-ORDINALS = ("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth "
+ORDINALS = ("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth "  # ...and place words ("third"), so they are checked too.
             "fifteenth sixteenth seventeenth eighteenth nineteenth twentieth").split()  # "tenth" = 10.
 
 
@@ -41,55 +41,55 @@ def race_facts(con, session_key: int) -> list[str]:  # The facts of one race as 
     stops = rows(con, """select d.name_acronym as code, max(t.stint_number) - 1 as stops from fct_stint t
                          join dim_driver d on d.season = t.season and d.driver_number = t.driver_number
                          where t.session_key = ? group by all""", [session_key])  # Stops per driver.
-    status = {r["status"]: r["n"] for r in rows(con, "select status, count(*) as n from fct_track_status where session_key = ? "
+    status = {r["status"]: r["n"] for r in rows(con, "select status, count(*) as n from fct_track_status where session_key = ? "  # How many safety cars, VSCs and red flags...
                                                      "group by status", [session_key])}  # SC, VSC, RED periods.
     w = rows(con, """select bool_or(rainfall > 0) as rain, round(min(track_temperature), 1) as lo,
                      round(max(track_temperature), 1) as hi from fct_weather where session_key = ?""", [session_key])[0]
 
-    facts = [f"Race: the {s['season']} {s['meeting_name']} at {s['circuit_short_name']}, round {s['round']}, {s['laps']} laps."]
+    facts = [f"Race: the {s['season']} {s['meeting_name']} at {s['circuit_short_name']}, round {s['round']}, {s['laps']} laps."]  # Fact 1: which race.
     for p in places[:3]:  # The podium.
-        facts.append(f"Finished P{p['finish']}{' (winner)' if p['finish'] == 1 else ''}: {p['name']} ({p['team']}), "
-                     f"started from grid position {p['grid']}.")
+        facts.append(f"Finished P{p['finish']}{' (winner)' if p['finish'] == 1 else ''}: {p['name']} ({p['team']}), "  # One fact per podium finisher...
+                     f"started from grid position {p['grid']}.")  # ...with their grid place.
     gains = [p for p in places if p["grid"] and p["finish"]]  # Drivers with both places.
     if gains:  # Biggest climb through the field.
-        g = max(gains, key=lambda p: p["grid"] - p["finish"])
-        if g["grid"] > g["finish"]:
-            facts.append(f"Biggest climb: {g['name']} from grid position {g['grid']} to finish P{g['finish']}, "
-                         f"{g['grid'] - g['finish']} places gained.")
+        g = max(gains, key=lambda p: p["grid"] - p["finish"])  # The driver who gained the most places.
+        if g["grid"] > g["finish"]:  # Only if they really gained places.
+            facts.append(f"Biggest climb: {g['name']} from grid position {g['grid']} to finish P{g['finish']}, "  # Fact: the biggest climb...
+                         f"{g['grid'] - g['finish']} places gained.")  # ...and how many places.
     if fast:  # Fastest racing lap.
-        facts.append(f"Fastest lap: {fast[0]['name']}, {lap_time(fast[0]['t'])} on lap {fast[0]['lap']}.")
+        facts.append(f"Fastest lap: {fast[0]['name']}, {lap_time(fast[0]['t'])} on lap {fast[0]['lap']}.")  # Fact: the fastest lap.
     if stops:  # Pit stops.
         win = next((x["stops"] for x in stops if places and x["code"] == places[0]["code"]), None)  # Winner's stops.
         facts.append(f"Total pit stops across all cars: {sum(x['stops'] for x in stops)}.")  # Two sentences, so a small
         if win is not None:  # model does not mix up the total and the winner's own stops.
-            facts.append(f"The winner's own pit stops: {win}.")
-    facts.append(f"Safety car periods: {status.get('SC', 0)}; virtual safety car periods: {status.get('VSC', 0)}; "
-                 f"red flags: {status.get('RED', 0)}.")
+            facts.append(f"The winner's own pit stops: {win}.")  # Fact: the winner's pit stops.
+    facts.append(f"Safety car periods: {status.get('SC', 0)}; virtual safety car periods: {status.get('VSC', 0)}; "  # Fact: safety cars...
+                 f"red flags: {status.get('RED', 0)}.")  # ...and red flags.
     if w["lo"] is not None:  # Weather.
-        facts.append(f"Weather: {'rain fell during the race' if w['rain'] else 'dry'}; track temperature "
-                     f"{w['lo']} to {w['hi']} °C.")
-    return facts
+        facts.append(f"Weather: {'rain fell during the race' if w['rain'] else 'dry'}; track temperature "  # Fact: rain or dry...
+                     f"{w['lo']} to {w['hi']} °C.")  # ...and the track temperature range.
+    return facts  # The finished list of facts.
 
 
 def numbers(text: str) -> set[str]:  # Every number in a text, normalised so "3" and "3.0" match.
     found = {str(float(n)) for n in NUMBER.findall(text)}  # Digits.
     for w in re.findall(r"[a-z]+", text.lower()):  # Each word.
         for names in (WORDS, ORDINALS):  # "three" and "third" both mean 3.
-            if w in names:
-                found.add(str(float(names.index(w) + 1)))
-    return found
+            if w in names:  # The word is a number word...
+                found.add(str(float(names.index(w) + 1)))  # ...so add its value, e.g. "three" -> 3.0.
+    return found  # Every number found.
 
 
 def bad_numbers(draft: str, facts: list[str]) -> list[str]:  # Numbers in the draft that are not in the facts (empty = pass).
-    return sorted(numbers(draft) - numbers(" ".join(facts)))
+    return sorted(numbers(draft) - numbers(" ".join(facts)))  # Numbers in the draft that are not in the facts.
 
 
 def make_prompt(facts: list[str], rejected: list[str] | None = None) -> str:  # Instructions for the LLM.
-    fix = (f"\nYour last draft used numbers that are not in the facts: {', '.join(rejected)}. Do not use them.\n"
+    fix = (f"\nYour last draft used numbers that are not in the facts: {', '.join(rejected)}. Do not use them.\n"  # After a failed draft: tell the AI which numbers were wrong.
            if rejected else "")  # Feedback on a retry, so the next draft differs.
-    return ("Write a short Formula 1 race recap (4 to 6 sentences) for fans, using ONLY the facts below.\n"
-            "Rules: write numbers as digits; use no number that is not in the facts; do not invent events, quotes or reasons.\n"
-            f"{fix}Facts:\n" + "\n".join(f"- {f}" for f in facts) + "\nRecap:")
+    return ("Write a short Formula 1 race recap (4 to 6 sentences) for fans, using ONLY the facts below.\n"  # The job.
+            "Rules: write numbers as digits; use no number that is not in the facts; do not invent events, quotes or reasons.\n"  # The rules.
+            f"{fix}Facts:\n" + "\n".join(f"- {f}" for f in facts) + "\nRecap:")  # Any correction, then the facts as a list.
 
 
 def write_recap(con, session_key: int, complete=ollama_complete, tries: int = TRIES) -> dict:  # Facts -> checked recap.
@@ -99,5 +99,5 @@ def write_recap(con, session_key: int, complete=ollama_complete, tries: int = TR
         draft = complete(make_prompt(facts, rejected)).strip()  # Ask the LLM.
         rejected = bad_numbers(draft, facts)  # Check it.
         if not rejected:  # Every number is in the facts.
-            return {"session_key": session_key, "facts": facts, "text": draft, "source": "llm", "tries": attempt}
+            return {"session_key": session_key, "facts": facts, "text": draft, "source": "llm", "tries": attempt}  # The draft passed: save it.
     return {"session_key": session_key, "facts": facts, "text": " ".join(facts), "source": "facts", "tries": tries}  # Fallback.

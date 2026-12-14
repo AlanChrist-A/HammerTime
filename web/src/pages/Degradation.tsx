@@ -18,19 +18,19 @@ export default function Degradation() { // The page.
   const points = useMemo(() => degPoints(rows.filter((r) => !driver || r.driver === driver)), [rows, driver]) // Chart dots.
   const fits = useMemo(() => degFits(points), [points]) // Wear lines.
 
-  if (!rows.length) return <Status error={error} what="laps" />
+  if (!rows.length) return <Status error={error} what="laps" /> // Not loaded yet: show loading or the error.
 
   const maxAge = Math.max(10, ...points.map((p) => p.age)) // Right end of the x axis.
   const lo = Math.min(-1, ...points.map((p) => p.delta)), hi = Math.max(1, ...points.map((p) => p.delta)) // y range.
   const x = (age: number) => PAD + (age / maxAge) * (W - 2 * PAD) // Tyre age -> SVG x.
   const y = (d: number) => H - PAD - ((d - lo) / (hi - lo)) * (H - 2 * PAD) // Delta -> SVG y (slower = higher up).
 
-  return (
+  return ( // The page:
     <Page title="Tyre degradation" back={key} tools={<><select value={driver} onChange={(e) => setDriver(e.target.value)} className="btn"> {/* Driver filter. */}
-          <option value="">All drivers</option>
-          {drivers.map((d) => <option key={d}>{d}</option>)}
-        </select></>}>
-      <section className="rounded-xl border border-line bg-pit p-4">
+          <option value="">All drivers</option>{/* Default: every driver. */}
+          {drivers.map((d) => <option key={d}>{d}</option>)}{/* One option per driver. */}
+        </select></>}>{/* End of the menu. */}
+      <section className="rounded-xl border border-line bg-pit p-4">{/* The chart box. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* The chart. */}
           <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#525252" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
           {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].filter((a) => a <= maxAge).map((a) => ( // x axis ticks.
@@ -44,29 +44,29 @@ export default function Degradation() { // The page.
             <circle key={i} cx={x(p.age)} cy={y(p.delta)} r="2.5" fill={COMPOUND_COLOUR[p.compound] ?? '#a3a3a3'} opacity="0.45" />
           ))}
           {fits.map((f) => ( // One wear line per compound, only where it has data.
-            <line key={f.compound} x1={x(0)} y1={y(f.intercept)} x2={x(f.maxAge)} y2={y(f.intercept + f.slope * f.maxAge)}
+            <line key={f.compound} x1={x(0)} y1={y(f.intercept)} x2={x(f.maxAge)} y2={y(f.intercept + f.slope * f.maxAge)} // A tyre's wear line, from new to its oldest lap.
                   stroke={COMPOUND_COLOUR[f.compound] ?? '#a3a3a3'} strokeWidth="3" />
           ))}
         </svg>
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">
-        <table className="w-full text-right text-sm">
-          <thead className="text-xs text-neutral-400">
-            <tr><th className="text-left">Compound</th><th>Laps</th><th>Wear per lap</th><th>Lost after 20 laps</th></tr>
+      <section className="rounded-xl border border-line bg-pit p-4">{/* The table box. */}
+        <table className="w-full text-right text-sm">{/* The table. */}
+          <thead className="text-xs text-neutral-400">{/* Column titles. */}
+            <tr><th className="text-left">Compound</th><th>Laps</th><th>Wear per lap</th><th>Lost after 20 laps</th></tr>{/* The titles. */}
           </thead>
-          <tbody >
-            {fits.map((f) => (
-              <tr key={f.compound} className="border-t border-line">
-                <td className="py-1 text-left font-sans" style={{ color: COMPOUND_COLOUR[f.compound] }}>{f.compound}</td>
-                <td>{f.laps}</td>
-                <td>{f.slope >= 0 ? '+' : ''}{f.slope.toFixed(3)} s</td>
-                <td>{f.slope >= 0 ? '+' : ''}{(f.slope * 20).toFixed(2)} s</td>
+          <tbody >{/* The rows. */}
+            {fits.map((f) => ( // One row per tyre.
+              <tr key={f.compound} className="border-t border-line">{/* The row. */}
+                <td className="py-1 text-left font-sans" style={{ color: COMPOUND_COLOUR[f.compound] }}>{f.compound}</td>{/* Tyre name in its colour. */}
+                <td>{f.laps}</td>{/* Laps used. */}
+                <td>{f.slope >= 0 ? '+' : ''}{f.slope.toFixed(3)} s</td>{/* Seconds lost per lap. */}
+                <td>{f.slope >= 0 ? '+' : ''}{(f.slope * 20).toFixed(2)} s</td>{/* Seconds lost after 20 laps. */}
               </tr>
             ))}
           </tbody>
         </table>
-        {!fits.length && <p className="text-sm text-neutral-400">Not enough clean laps to fit a line.</p>}
-        <p className="mt-2 text-xs text-neutral-500">
+        {!fits.length && <p className="text-sm text-neutral-400">Not enough clean laps to fit a line.</p>}{/* Too few laps. */}
+        <p className="mt-2 text-xs text-neutral-500">{/* How it is worked out: */}
           Clean laps only. Each lap time gets {FUEL_S_PER_LAP} s added back per lap already run (an assumed fuel effect), then is
           compared with that driver's normal lap, so fast and slow cars sit on the same scale. Lines are straight-line fits; laps
           more than 3 s off pace are left out. A negative rate means the track got faster than the tyres wore.

@@ -62,7 +62,7 @@ def events(con, season: int) -> list[dict]:  # GET /seasons/{y}/events: the cale
 
 
 def race_sessions(con) -> list[int]:  # Every race session key; the exporter writes one folder per race.
-    return [r["session_key"] for r in rows(con, "select session_key from dim_session where session = 'R' order by date_start")]
+    return [r["session_key"] for r in rows(con, "select session_key from dim_session where session = 'R' order by date_start")]  # Every race's session key, oldest first.
 
 
 def laps(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/laps: the lap table of one session.

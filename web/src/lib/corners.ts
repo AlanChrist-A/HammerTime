@@ -16,14 +16,14 @@ export function cornerView(rows: CornerRow[], driver: string): CornerView[] { //
   const byCorner = new Map<number, CornerRow[]>() // corner -> every driver's row there.
   rows.forEach((r) => byCorner.set(r.corner, [...(byCorner.get(r.corner) ?? []), r])) // Group the rows.
   const out: CornerView[] = [] // The answer.
-  byCorner.forEach((all, corner) => {
+  byCorner.forEach((all, corner) => { // For each corner...
     const mine = all.find((r) => r.driver === driver) // This driver's row.
     if (!mine) return // This driver has no laps here: skip.
     const top = all.reduce((a, b) => (b.min_speed_kmh > a.min_speed_kmh ? b : a)) // The fastest driver through this corner.
     const len = mine.track_length_m || Math.max(...rows.map((r) => r.corner_distance_m)) * 1.05 // Lap length (rough guess if missing).
-    out.push({
-      corner, progress: (mine.corner_distance_m / len) % 1, min: mine.min_speed_kmh, best: top.min_speed_kmh, bestDriver: top.driver,
-      lost: Math.round((top.min_speed_kmh - mine.min_speed_kmh) * 10) / 10, exit: mine.exit_speed_kmh, brake: mine.brake_start_m,
+    out.push({ // ...save one row:
+      corner, progress: (mine.corner_distance_m / len) % 1, min: mine.min_speed_kmh, best: top.min_speed_kmh, bestDriver: top.driver, // where it is on the lap, my speed, the best speed and who...
+      lost: Math.round((top.min_speed_kmh - mine.min_speed_kmh) * 10) / 10, exit: mine.exit_speed_kmh, brake: mine.brake_start_m, // ...km/h lost, exit speed, braking point...
     })
   })
   return out.sort((a, b) => a.corner - b.corner) // Track order.

@@ -38,7 +38,7 @@ def make_inputs(seed: int = 0) -> dict[str, pl.DataFrame]:  # Two sessions a day
         for m in range(0, 20):  # Weather every minute.
             weather.append({"session_key": key, "minute": start + timedelta(minutes=m), "track_temperature": 30 + m * 0.1})  # Warming track.
         for drv in (1, 2, 3):  # Gap readings every 20 s.
-            for k in range(0, 50):
+            for k in range(0, 50):  # 50 laps per stint.
                 gaps.append({"session_key": key, "driver_number": drv, "date": start + timedelta(seconds=20 * k + 7), "gap_ahead_s": float(rng.uniform(0, 3))})  # Random gaps.
     return {"laps": pl.DataFrame(laps), "style": pl.DataFrame(style), "weather": pl.DataFrame(weather), "intervals": pl.DataFrame(gaps)}  # Same shape as load_inputs().
 
@@ -50,9 +50,9 @@ def after_cutoff(inputs: dict[str, pl.DataFrame], cut: datetime) -> dict[str, pl
     style = style.with_columns(pl.when(pl.col("late")).then(pl.col(s) * 3 + 7).otherwise(pl.col(s)).alias(s) for s in F.STYLE).drop("late")  # ...and change them.
     laps = laps.with_columns(pl.when(pl.col("lap_end") > cut).then(pl.col("lap_duration") + 5).otherwise(pl.col("lap_duration")).alias("lap_duration"))  # Late lap times +5 s.
     weather = inputs["weather"].with_columns(  # Minutes not over by the cut-off get +10 degrees.
-        pl.when(pl.col("minute") + pl.duration(minutes=1) > cut).then(pl.col("track_temperature") + 10).otherwise(pl.col("track_temperature")).alias("track_temperature"))
+        pl.when(pl.col("minute") + pl.duration(minutes=1) > cut).then(pl.col("track_temperature") + 10).otherwise(pl.col("track_temperature")).alias("track_temperature"))  # Change the weather after the cut-off.
     gaps = inputs["intervals"].with_columns(  # Gap readings at or after the cut-off get +3 s.
-        pl.when(pl.col("date") >= cut).then(pl.col("gap_ahead_s") + 3).otherwise(pl.col("gap_ahead_s")).alias("gap_ahead_s"))
+        pl.when(pl.col("date") >= cut).then(pl.col("gap_ahead_s") + 3).otherwise(pl.col("gap_ahead_s")).alias("gap_ahead_s"))  # Change the gaps after the cut-off.
     return {"laps": laps, "style": style, "weather": weather, "intervals": gaps}  # The changed world.
 
 

@@ -1,6 +1,6 @@
 -- WHAT: one row per ingested session (Race, Qualifying or Sprint), with its round, circuit, times and measured track length.
 -- USED BY: every other gold table joins to it through session_key.
-select
+select  -- Pick the columns below.
     i.session_key,  -- OpenF1's id for the session (the key of this table)
     i.season,  -- year
     i.round,  -- race weekend number within the season (cancelled races not counted, same as locked.py)

@@ -35,71 +35,71 @@ def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -
             raise HTTPException(404, f"session {session_key} not found")  # HTTP 404 = not found.
 
     @app.get("/health")  # Is the API up?
-    def health():
+    def health():  # Answers "is the API up?".
         return {"status": "ok"}  # Always this, if the server runs.
 
     @app.get("/seasons")  # Every season with data.
-    def seasons():
+    def seasons():  # The list of seasons.
         with con() as c:  # "with" closes the connection afterwards.
-            return Q.seasons(c)
+            return Q.seasons(c)  # Read them from the database.
 
     @app.get("/seasons/{year}/events")  # One season's calendar.
-    def events(year: int):
-        with con() as c:
-            return Q.events(c, year)
+    def events(year: int):  # One season's race weekends.
+        with con() as c:  # Open the database for this request.
+            return Q.events(c, year)  # Read them.
 
     @app.get("/seasons/{year}/pace")  # Phase 17: race pace and finish place of every driver, race by race.
-    def season_pace(year: int):
-        with con() as c:
-            return Q.season_pace(c, year)
+    def season_pace(year: int):  # One season's pace numbers.
+        with con() as c:  # Open the database for this request.
+            return Q.season_pace(c, year)  # Read them.
 
     def session_route(fn):  # Makes one URL handler from one query function (a fresh function each time).
-        def route(session_key: int):
-            with con() as c:
+        def route(session_key: int):  # The route for one race file, e.g. /sessions/9094/laps.
+            with con() as c:  # Open the database for this request.
                 need_session(c, session_key)  # 404 for an unknown session.
-                return fn(c, session_key)
-        return route
+                return fn(c, session_key)  # Run that file's query for this race.
+        return route  # Hand the finished route back.
 
     for name, fn in E.SESSION_FILES.items():  # One URL per exported file, e.g. /sessions/{id}/laps, so API and files always match.
-        app.get(f"/sessions/{{session_key}}/{name}", name=name)(session_route(fn))
+        app.get(f"/sessions/{{session_key}}/{name}", name=name)(session_route(fn))  # Register the route under its URL.
 
     @app.get("/sessions/{session_key}/compare")  # Two drivers' telemetry, aligned by distance.
     def compare(session_key: int, d1: str, d2: str, lap: int | None = None):  # ?d1=VER&d2=NOR&lap=12 (lap optional).
-        with con() as c:
-            need_session(c, session_key)
-            return Q.compare(c, session_key, d1, d2, lap)
+        with con() as c:  # Open the database for this request.
+            need_session(c, session_key)  # 404 if the race does not exist.
+            return Q.compare(c, session_key, d1, d2, lap)  # The two drivers' telemetry.
 
     @app.get("/results/core")  # The Phase 6 ML result.
-    def core():
-        return Q.core_result()
+    def core():  # The core result report.
+        return Q.core_result()  # Read it from docs/results.
 
     @app.get("/sessions/{session_key}/recap")  # Phase 20: the AI race recap written by `hammer recaps`.
-    def recap(session_key: int):
+    def recap(session_key: int):  # One race's AI recap.
         path = E.EXPORT_DIR / "sessions" / str(session_key) / "recap.json.gz"  # Where `hammer recaps` saved it.
         if not path.exists():  # Not written yet.
-            raise HTTPException(404, "no recap yet: run `hammer recaps`")
+            raise HTTPException(404, "no recap yet: run `hammer recaps`")  # No file yet: tell the user how to make it.
         return E.read(path)  # Made ahead of time by `hammer recaps` (an LLM is too slow per page view).
 
     class AskBody(BaseModel):  # The /ask request body: {"question": "..."}.
         question: str = Field(min_length=3, max_length=500)  # The question in plain English (length-limited).
 
     @app.post("/ask")  # Ask the data (local only).
-    def ask(body: AskBody, request: Request):
+    def ask(body: AskBody, request: Request):  # Answer a question about the data with SQL.
         if request.client is None or request.client.host not in LOCAL_HOSTS:  # Called from another machine.
             raise HTTPException(403, "/ask is local only")  # HTTP 403 = forbidden.
-        with con() as c:
+        with con() as c:  # Open the database for this request.
             try:  # The guard may reject the SQL.
                 return A.ask(c, body.question, complete)  # Question -> SQL -> rows.
             except A.UnsafeSQL as e:  # Unsafe or invalid SQL from the LLM.
                 raise HTTPException(400, str(e)) from e  # HTTP 400 = bad request, with the reason.
 
     @app.websocket("/sessions/{session_key}/replay")  # The live replay stream.
-    async def replay(ws: WebSocket, session_key: int):
+    async def replay(ws: WebSocket, session_key: int):  # Streams a race replay over a WebSocket.
         await ws.accept()  # Open the connection.
         with con() as c:  # Load the race once.
             if not Q.session_exists(c, session_key):  # Unknown session.
                 await ws.close(code=4404)  # Custom close code meaning "not found".
-                return
+                return  # Unknown race: stop.
             source = FileReplaySource(Q.replay_timeline(c, session_key))  # Race -> frame maker.
         clock = ReplayClock(source.duration)  # Paused at t = 0.
         await ws.send_json({"type": "meta", "duration": source.duration})  # Tell the browser how long the race is.
@@ -107,7 +107,7 @@ def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -
         inbox: asyncio.Queue = asyncio.Queue()  # Control messages from the browser wait here.
 
         async def reader():  # Runs alongside the main loop and only listens.
-            try:
+            try:  # Try to read the next command from the browser.
                 while True:  # Every message the browser sends...
                     await inbox.put(await ws.receive_text())  # ...goes into the inbox.
             except WebSocketDisconnect:  # Browser gone.
@@ -124,14 +124,14 @@ def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -
                         continue  # Next tick.
                 text = await inbox.get()  # Paused: wait for a command. Playing: take the waiting one.
                 if text is None:  # The browser disconnected.
-                    return
+                    return  # The browser left: stop.
                 try:  # Apply it.
                     clock.command(json.loads(text))  # play, pause, speed or seek.
                 except (ValueError, KeyError) as e:  # Bad message.
                     await ws.send_json({"type": "error", "message": str(e)})  # Say why, keep going.
-                    continue
+                    continue  # Paused: send nothing this tick.
                 if not clock.playing:  # Paused (or just paused/seeked): show the current moment once.
-                    await ws.send_json({"type": "frame", **source.frame(clock.t)})
+                    await ws.send_json({"type": "frame", **source.frame(clock.t)})  # Send where every car is right now.
         except WebSocketDisconnect:  # The browser closed the tab while we were sending.
             return  # Nothing to clean up.
         finally:  # Always:

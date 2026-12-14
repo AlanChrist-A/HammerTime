@@ -23,19 +23,19 @@ export function gapText(src: ReplaySource, ahead: Car, car: Car, t: number): str
 }
 
 export function stintAt(stints: StintRow[], driver: number, lap: number): StintRow | undefined { // The stint a car is on.
-  return stints.find((s) => s.driver_number === driver && s.lap_start <= lap && (s.lap_end == null || lap <= s.lap_end))
+  return stints.find((s) => s.driver_number === driver && s.lap_start <= lap && (s.lap_end == null || lap <= s.lap_end)) // The stint whose laps include this lap.
 }
 
 export interface TowerRow { gap: string; interval: string; tyreAge: number | null; stops: number | null } // Extra columns.
 
 export function towerRows(src: ReplaySource, stints: StintRow[], cars: Car[], t: number): TowerRow[] { // One row per car, same order.
   const running = cars.filter((c) => c.status === 'running') // Gaps only between cars still racing.
-  return cars.map((c) => {
+  return cars.map((c) => { // One row per car...
     const s = stintAt(stints, c.number, c.lap) // Current stint.
     const tyre = { tyreAge: s ? s.tyre_age_at_start + c.lap - s.lap_start : null, stops: s ? s.stint_number - 1 : null } // Age, stops.
     const i = running.indexOf(c) // Place among running cars.
     if (i < 0) return { gap: 'OUT', interval: '', ...tyre } // Finished or retired.
     if (i === 0) return { gap: 'Leader', interval: '', ...tyre } // First car.
-    return { gap: gapText(src, running[0], c, t), interval: gapText(src, running[i - 1], c, t), ...tyre }
+    return { gap: gapText(src, running[0], c, t), interval: gapText(src, running[i - 1], c, t), ...tyre } // ...gap to the leader, interval to the car ahead, tyre.
   })
 }

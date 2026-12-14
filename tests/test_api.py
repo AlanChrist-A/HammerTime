@@ -63,126 +63,126 @@ def db(tmp_path):  # tmp_path = an empty temporary folder pytest gives us.
 
 
 @pytest.fixture()  # The API on the tiny database, with an instant sleep and a fake LLM.
-def client(db):
+def client(db):  # A test web client for the API, using the small test database.
     async def no_wait(_):  # Replaces asyncio.sleep so the replay test does not take real seconds.
-        return None
+        return None  # No real AI in this test.
     fake_llm = lambda prompt: "```sql\nselect name_acronym from dim_driver order by 1;\n```"  # Always the same safe answer.
     return TestClient(create_app(db_path=db, complete=fake_llm, sleep=no_wait))  # In-process client.
 
 
 def test_core_endpoints(client):  # health, seasons, events and laps answer with the right data.
-    assert client.get("/health").json() == {"status": "ok"}
-    assert client.get("/seasons").json() == [2026]
+    assert client.get("/health").json() == {"status": "ok"}  # The API is up.
+    assert client.get("/seasons").json() == [2026]  # The test database has one season.
     ev = client.get("/seasons/2026/events").json()  # One weekend with one race.
-    assert ev[0]["sessions"] == [{"session_key": 100, "session": "R", "session_name": "Race"}]
+    assert ev[0]["sessions"] == [{"session_key": 100, "session": "R", "session_name": "Race"}]  # Its one race weekend has one Race session.
     assert len(client.get("/sessions/100/laps").json()) == 4  # 2 drivers x 2 laps.
     assert client.get("/sessions/999/laps").status_code == 404  # Unknown session.
 
 
 def test_feature_endpoints(client):  # Each feature endpoint returns sensible numbers.
     ideal = client.get("/sessions/100/ideal-lap").json()  # Best sectors summed: 31+40+29 = 100.
-    assert ideal[0]["ideal_lap"] == 100.0 and ideal[0]["time_lost"] == 0.0
+    assert ideal[0]["ideal_lap"] == 100.0 and ideal[0]["time_lost"] == 0.0  # Ideal lap = sum of best sectors; nothing lost when every lap is the same.
     battles = client.get("/sessions/100/battles").json()  # BBB crosses 0.5 s after AAA on both laps.
-    assert [(b["driver"], b["ahead_driver"], b["gap_s"]) for b in battles] == [("BBB", "AAA", 0.5)] * 2
+    assert [(b["driver"], b["ahead_driver"], b["gap_s"]) for b in battles] == [("BBB", "AAA", 0.5)] * 2  # BBB is 0.5 s behind AAA on both laps.
     corners = client.get("/sessions/100/corners").json()  # Two drivers, one corner at 500 m.
-    assert [(c["min_speed_kmh"], c["exit_speed_kmh"], c["track_length_m"]) for c in corners] == [(101.0, 201.0, 5000.0), (102.0, 202.0, 5000.0)]
-    assert len(client.get("/sessions/100/tyres").json()) == 2 and len(client.get("/sessions/100/weather").json()) == 1
+    assert [(c["min_speed_kmh"], c["exit_speed_kmh"], c["track_length_m"]) for c in corners] == [(101.0, 201.0, 5000.0), (102.0, 202.0, 5000.0)]  # Corner speeds and track length read through correctly.
+    assert len(client.get("/sessions/100/tyres").json()) == 2 and len(client.get("/sessions/100/weather").json()) == 1  # Tyre stints and weather rows come back too.
     traces = client.get("/sessions/100/compare", params={"d1": "aaa", "d2": "BBB"}).json()["traces"]  # Lower case works too.
-    assert [len(t["points"]) for t in traces] == [61, 61] and traces[0]["points"][1]["distance_m"] == 10
+    assert [len(t["points"]) for t in traces] == [61, 61] and traces[0]["points"][1]["distance_m"] == 10  # Each lap trace has 61 points, 10 m apart.
     best = client.get("/sessions/100/fastest-laps").json()  # Phase 10: one best lap per driver, each with its trace.
-    assert [(b["driver"], b["lap_number"], len(b["points"])) for b in best] == [("AAA", 1, 61), ("BBB", 1, 61)]
+    assert [(b["driver"], b["lap_number"], len(b["points"])) for b in best] == [("AAA", 1, 61), ("BBB", 1, 61)]  # Each driver's best lap, with its trace.
     assert client.get("/results/core").status_code == 200  # Returns the report (or {} if not built).
 
 
 def test_replay_source_frames(db):  # Cars are placed by lap fraction, position changes and flags apply.
-    src = FileReplaySource(Q.replay_timeline(Q.connect(db), 100))
+    src = FileReplaySource(Q.replay_timeline(Q.connect(db), 100))  # The replay source for race 100.
     assert src.duration == 200.5  # BBB's second lap ends at 200.5 s.
     f = src.frame(55)  # 55 s: under the safety car (50-60 s).
-    assert f["flag"] == "SC" and [c["progress"] for c in f["cars"]] == [0.55, 0.545]
+    assert f["flag"] == "SC" and [c["progress"] for c in f["cars"]] == [0.55, 0.545]  # Under a safety car, with each car's progress around the lap.
     f = src.frame(160)  # After the 150 s position swap.
-    assert [c["driver"] for c in f["cars"]] == ["BBB", "AAA"] and f["cars"][0]["lap"] == 2
+    assert [c["driver"] for c in f["cars"]] == ["BBB", "AAA"] and f["cars"][0]["lap"] == 2  # Cars are sorted by position, leader first.
     assert src.frame(200.2)["cars"][1]["status"] == "stopped"  # AAA finished at 200 s.
 
 
 def test_clock():  # play, pause, speed and seek.
-    clk = ReplayClock(100)
+    clk = ReplayClock(100)  # A replay clock for a 100-second race.
     assert clk.tick(1) == 0  # Paused: time does not move.
-    clk.play(); clk.set_speed(8)
+    clk.play(); clk.set_speed(8)  # Start it at 8x.
     assert clk.tick(0.25) == 2  # 8x: 0.25 real s = 2 race s.
-    clk.seek(99); clk.tick(1)
+    clk.seek(99); clk.tick(1)  # Jump near the end and tick past it.
     assert clk.t == 100 and not clk.playing  # Stops at the end.
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError):  # A bad speed must be refused.
         clk.set_speed(3)  # Not an allowed speed.
 
 
 def test_websocket_replay_at_8x(client):  # The Phase 7 "done when": a WebSocket replay plays at 8x.
-    with client.websocket_connect("/sessions/100/replay") as ws:
-        assert ws.receive_json() == {"type": "meta", "duration": 200.5}
+    with client.websocket_connect("/sessions/100/replay") as ws:  # Open a replay connection.
+        assert ws.receive_json() == {"type": "meta", "duration": 200.5}  # The first message says how long the race is.
         assert ws.receive_json()["t"] == 0  # The grid, before playing.
-        ws.send_text(json.dumps({"cmd": "speed", "value": 8}))
+        ws.send_text(json.dumps({"cmd": "speed", "value": 8}))  # Ask for 8x...
         assert ws.receive_json()["t"] == 0  # Still paused: the same moment again.
-        ws.send_text(json.dumps({"cmd": "play"}))
+        ws.send_text(json.dumps({"cmd": "play"}))  # ...and press play.
         times = [ws.receive_json()["t"] for _ in range(3)]  # Three ticks.
         assert times == [2, 4, 6]  # Each 0.25 s tick moves 2 race seconds.
         ws.send_text(json.dumps({"cmd": "bogus"}))  # A bad command.
         for _ in range(200):  # Frames keep coming; read until the error shows up (the race ends after ~100 ticks).
             if ws.receive_json()["type"] == "error":  # The error arrived and the stream did not break.
-                break
+                break  # Got the error message: done.
         else:  # Loop ended without finding it.
-            pytest.fail("no error message")
+            pytest.fail("no error message")  # Loop ended without an error message: fail.
 
 
 def test_ask_guard():  # Unsafe SQL is rejected; safe SQL gets a row limit.
-    assert A.guard("select * from fct_lap").endswith(f"limit {A.MAX_ROWS}")
-    for bad in ["drop table fct_lap", "select 1; drop table fct_lap", "select * from read_csv('x.csv')",
-                "select * from secret_table", "select 42", "copy fct_lap to 'x.csv'"]:
-        with pytest.raises(A.UnsafeSQL):
-            A.guard(bad)
-    assert A.extract_sql("```sql\nselect 1;\n```") == "select 1"
+    assert A.guard("select * from fct_lap").endswith(f"limit {A.MAX_ROWS}")  # A safe query gets a row limit added.
+    for bad in ["drop table fct_lap", "select 1; drop table fct_lap", "select * from read_csv('x.csv')",  # Harmful or off-limits queries...
+                "select * from secret_table", "select 42", "copy fct_lap to 'x.csv'"]:  # ...continued.
+        with pytest.raises(A.UnsafeSQL):  # ...must each be refused.
+            A.guard(bad)  # Check one.
+    assert A.extract_sql("```sql\nselect 1;\n```") == "select 1"  # SQL is cut out of a ```sql block.
 
 
 def test_ask_endpoint(client):  # The fake LLM's SQL runs and is shown.
-    r = client.post("/ask", json={"question": "Which drivers?"}).json()
-    assert r["sql"] == "select name_acronym from dim_driver order by 1" and r["rows"] == [{"name_acronym": "AAA"}, {"name_acronym": "BBB"}]
+    r = client.post("/ask", json={"question": "Which drivers?"}).json()  # Ask a question with the fake AI.
+    assert r["sql"] == "select name_acronym from dim_driver order by 1" and r["rows"] == [{"name_acronym": "AAA"}, {"name_acronym": "BBB"}]  # The fake AI's SQL ran and returned both drivers.
 
 
 def test_season_pace(client, monkeypatch):  # Phase 17: equal 100 s laps = both 0 % off; finish = last known place.
     monkeypatch.setattr(Q, "MIN_PACE_LAPS", 1)  # The tiny race has only 2 laps per driver.
-    pace = client.get("/seasons/2026/pace").json()
-    assert [(p["driver"], p["pace_pct"], p["laps"], p["finish"]) for p in sorted(pace, key=lambda p: p["driver"])] == [("AAA", 0.0, 2, 2), ("BBB", 0.0, 2, 1)]
+    pace = client.get("/seasons/2026/pace").json()  # The season pace numbers.
+    assert [(p["driver"], p["pace_pct"], p["laps"], p["finish"]) for p in sorted(pace, key=lambda p: p["driver"])] == [("AAA", 0.0, 2, 2), ("BBB", 0.0, 2, 1)]  # Same pace for both, 2 laps each, BBB won.
 
 
 def test_anomaly_finder():  # Phase 18: one lap with a lost sector 2 among 300 normal laps is flagged first, with the right reason.
-    import numpy as np
-    import pandas as pd
-    from hammer.api.anomaly import flag_laps
+    import numpy as np  # Fake lap data is built with numpy...
+    import pandas as pd  # ...and pandas.
+    from hammer.api.anomaly import flag_laps  # The function under test.
     rng = np.random.default_rng(0)  # Fixed random numbers.
     n = 300  # 3 drivers x 100 laps.
-    laps = pd.DataFrame({"driver_number": np.repeat([1, 2, 3], 100), "driver": np.repeat(["AAA", "BBB", "CCC"], 100),
-                         "lap_number": np.tile(np.arange(2, 102), 3), "s1": 30 + rng.normal(0, 0.1, n), "s2": 40 + rng.normal(0, 0.1, n),
-                         "s3": 30 + rng.normal(0, 0.1, n), "i1_speed": 300 + rng.normal(0, 2, n), "i2_speed": 280 + rng.normal(0, 2, n),
-                         "st_speed": 320 + rng.normal(0, 2, n), "compound": "SOFT", "tyre_age_laps": 5, "t": np.arange(n) * 90.0})
+    laps = pd.DataFrame({"driver_number": np.repeat([1, 2, 3], 100), "driver": np.repeat(["AAA", "BBB", "CCC"], 100),  # 300 normal laps for 3 drivers: sector times...
+                         "lap_number": np.tile(np.arange(2, 102), 3), "s1": 30 + rng.normal(0, 0.1, n), "s2": 40 + rng.normal(0, 0.1, n),  # ...lap numbers and sectors...
+                         "s3": 30 + rng.normal(0, 0.1, n), "i1_speed": 300 + rng.normal(0, 2, n), "i2_speed": 280 + rng.normal(0, 2, n),  # ...speed traps...
+                         "st_speed": 320 + rng.normal(0, 2, n), "compound": "SOFT", "tyre_age_laps": 5, "t": np.arange(n) * 90.0})  # ...top speed, tyre and lap start times.
     laps.loc[150, "s2"] += 4.0  # BBB lap 52: 4 s lost in sector 2.
-    laps["lap_duration"] = laps.s1 + laps.s2 + laps.s3
+    laps["lap_duration"] = laps.s1 + laps.s2 + laps.s3  # Lap time = the three sectors added up.
     flags = flag_laps(laps, share=0.01)  # Top 1 % = 3 laps.
-    assert len(flags) == 3 and (flags[0]["driver"], flags[0]["lap_number"], flags[0]["reason"]) == ("BBB", 52, "sector 2")
+    assert len(flags) == 3 and (flags[0]["driver"], flags[0]["lap_number"], flags[0]["reason"]) == ("BBB", 52, "sector 2")  # The planted slow sector-2 lap is found first.
     assert flags[0]["reason_delta"] > 3.5 and flag_laps(laps.head(50)) == []  # Too few laps -> nothing flagged.
 
 
 def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": exported JSON equals the API output.
-    out = tmp_path / "data"
-    summary = E.run_export(Q.connect(db), out)
-    assert summary["races"] == 1 and summary["files"] == 4 + len(E.SESSION_FILES)
-    assert E.read(out / "seasons.json.gz") == client.get("/seasons").json()
-    assert E.read(out / "seasons" / "2026" / "events.json.gz") == client.get("/seasons/2026/events").json()
-    assert E.read(out / "seasons" / "2026" / "pace.json.gz") == client.get("/seasons/2026/pace").json()
+    out = tmp_path / "data"  # Export into a temporary folder.
+    summary = E.run_export(Q.connect(db), out)  # Write every file.
+    assert summary["races"] == 1 and summary["files"] == 4 + len(E.SESSION_FILES)  # One race; 4 season files plus one per race file.
+    assert E.read(out / "seasons.json.gz") == client.get("/seasons").json()  # Each exported file must equal what the API returns.
+    assert E.read(out / "seasons" / "2026" / "events.json.gz") == client.get("/seasons/2026/events").json()  # Same for the events file...
+    assert E.read(out / "seasons" / "2026" / "pace.json.gz") == client.get("/seasons/2026/pace").json()  # ...and the pace file.
     for name in E.SESSION_FILES:  # Every per-session file.
-        assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name
+        assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name  # And every per-race file.
 
 
 def test_track_outline():  # A square "circuit" becomes evenly spaced points in a 0-1 box; corners land at the right progress.
     x = [0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0, 0, 0, 0]  # A 4 x 4 square, clockwise, back to the start.
-    y = [0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0]
+    y = [0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0]  # A fake track outline, as heights.
     out = TR.build_outline(x, y, rotation=0, corners=[(1, 4, 0), (2, 4, 4)])  # Corners at the first two turns.
     assert len(out["points"]) == TR.N_POINTS and out["aspect"] == 1.0  # Square: as tall as it is wide.
     assert out["points"][0] == [0.0, 0.0] and max(max(p) for p in out["points"]) == 1.0  # Starts at the line, fits 0-1.
@@ -199,7 +199,7 @@ def test_race_recap(db):  # Phase 20: a draft with a made-up number is rejected;
     facts = R.race_facts(con, 100)  # Its facts.
     assert any(f.startswith("Finished P1 (winner)") for f in facts)  # The winner is named.
     drafts = iter(["They won by 99 laps.", "A clean race."])  # First draft invents 99, second is fine.
-    r = R.write_recap(con, 100, complete=lambda p: next(drafts))
+    r = R.write_recap(con, 100, complete=lambda p: next(drafts))  # Write a recap with fake AI drafts.
     assert (r["source"], r["tries"], r["text"]) == ("llm", 2, "A clean race.")  # Second draft accepted.
     r = R.write_recap(con, 100, complete=lambda p: "It took 999 laps.", tries=2)  # Always wrong.
     assert r["source"] == "facts" and r["text"] == " ".join(facts)  # Falls back to the facts alone.
@@ -207,19 +207,19 @@ def test_race_recap(db):  # Phase 20: a draft with a made-up number is rejected;
 
 def test_ask_retries_broken_sql(db):  # Phase 21: SQL that fails is sent back to the LLM once with the error.
     drafts = iter(["select nope from dim_driver", "select name_acronym from dim_driver order by 1"])  # Bad column, then good.
-    r = A.ask(Q.connect(db), "Which drivers?", complete=lambda p: next(drafts))
-    assert r["sql"] == "select name_acronym from dim_driver order by 1" and len(r["rows"]) == 2
+    r = A.ask(Q.connect(db), "Which drivers?", complete=lambda p: next(drafts))  # Ask with fake drafts: the first is broken SQL.
+    assert r["sql"] == "select name_acronym from dim_driver order by 1" and len(r["rows"]) == 2  # The second draft worked.
     with pytest.raises(A.UnsafeSQL, match="last SQL"):  # Always broken: a clear error with the SQL.
-        A.ask(Q.connect(db), "x", complete=lambda p: "select nope from dim_driver")
+        A.ask(Q.connect(db), "x", complete=lambda p: "select nope from dim_driver")  # Every draft broken: refused.
 
 
 def test_ask_cannot_read_files(db, client):  # Security: file-reading SQL is stopped twice, by the guard and by the lock.
-    for sql in ("select * from dim_driver, read_csv_auto('pyproject.toml')", "select * from dim_driver, parquet_scan('x')",
-                "select * from dim_driver where 1 in (select * from query('select 1'))"):
+    for sql in ("select * from dim_driver, read_csv_auto('pyproject.toml')", "select * from dim_driver, parquet_scan('x')",  # File-reading tricks...
+                "select * from dim_driver where 1 in (select * from query('select 1'))"):  # ...including a query inside a query.
         with pytest.raises(A.UnsafeSQL):  # The guard says no.
-            A.guard(sql)
+            A.guard(sql)  # Each must be refused by the guard.
     con = Q.connect(db)  # A fresh connection...
     A.lock(con)  # ...locked like /ask locks it.
     with pytest.raises(duckdb.Error):  # Even SQL that skips the guard cannot read a file.
-        con.execute("select * from read_csv_auto('pyproject.toml')")
+        con.execute("select * from read_csv_auto('pyproject.toml')")  # And the locked connection refuses to read a file too.
     assert client.get("/health", headers={"host": "evil.example"}).status_code == 400  # Unknown host name: refused.

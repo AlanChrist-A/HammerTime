@@ -46,7 +46,7 @@ def build_outline(x, y, rotation: float, corners: list[tuple[int, float, float]]
         marks.append({"number": number, "progress": round(i / len(x), 4)})  # 0-1, like a car's progress.
     x, y = rotate(x, y, rotation)  # Turn the map (corners are saved as progress, so they need no turning).
     x, y, aspect = normalise(x, y)  # Fit into 0-1.
-    return {"aspect": round(aspect, 4), "points": [[round(a, 4), round(b, 4)] for a, b in zip(x, y)], "corners": marks}
+    return {"aspect": round(aspect, 4), "points": [[round(a, 4), round(b, 4)] for a, b in zip(x, y)], "corners": marks}  # Shape, points (4 decimals) and corner marks.
 
 
 def fetch_outline(season: int, round_number: int) -> dict:  # Downloads one race with FastF1 and builds its outline.

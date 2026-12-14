@@ -24,10 +24,10 @@ from hammer.model.report import LOCKED_FILE  # Where the one-time result goes.
 def check_ready(sessions: list[dict], locked: set[tuple[int, int]]) -> list[str]:  # Problems that must stop the test; empty = ready.
     problems = []  # Reasons not to open.
     if LOCKED_FILE.exists():  # Already opened once.
-        problems.append(f"already opened: {LOCKED_FILE} exists. The locked test is run once only.")
+        problems.append(f"already opened: {LOCKED_FILE} exists. The locked test is run once only.")  # The test was already run once.
     mine = [s for s in sessions if (s["season"], s["round"]) in locked]  # The locked sessions.
     if {(s["season"], s["round"]) for s in mine if s["session"] == "R"} != locked:  # Every locked weekend must have a Race in the calendar.
-        problems.append("the calendar does not list a Race for every locked round")
+        problems.append("the calendar does not list a Race for every locked round")  # A locked round is missing from the calendar.
     problems += [f"{s['season']} round {s['round']} {s['session']} has not finished yet" for s in mine if not has_finished(s)]  # Not run yet.
     return problems  # For the caller.
 
@@ -50,28 +50,28 @@ def score(df: pl.DataFrame, locked: set[tuple[int, int]], params: dict) -> dict:
 
 def run_locked_test(log=print) -> dict:  # The whole one-time test.
     from hammer.build import run_dbt  # Imported here: slow imports.
-    from hammer.clean.silver import build_silver
-    from hammer.ingest.bronze import ingest
-    from hammer.model.features import build_features, check_no_future, load_inputs
-    from hammer.model.report import run_report
+    from hammer.clean.silver import build_silver  # Imported inside: these modules are heavy.
+    from hammer.ingest.bronze import ingest  # Downloads.
+    from hammer.model.features import build_features, check_no_future, load_inputs  # Feature building and the no-future-data check.
+    from hammer.model.report import run_report  # Re-writes the report at the end.
 
     locked = locked_rounds()  # e.g. {(2026, 18), ..., (2026, 23)}.
     season = next(iter(locked))[0]  # 2026.
     problems = check_ready(season_sessions(season), locked)  # Ready?
     if problems:  # Not ready: stop before touching anything.
-        raise RuntimeError("locked test not run: " + "; ".join(problems))
+        raise RuntimeError("locked test not run: " + "; ".join(problems))  # Stop: not ready.
     for _, rnd in sorted(locked):  # Download each locked weekend.
         ingest(season, rnd, include_locked=True, log=log)  # CAREFUL: the only place include_locked=True is used.
     build_silver(season, log=log)  # Clean them.
     failed = [r for r in run_dbt() if r["status"] in ("fail", "error")]  # Rebuild gold with them.
     if failed:  # Broken gold: stop before scoring.
-        raise RuntimeError(f"dbt build failed: {failed}")
+        raise RuntimeError(f"dbt build failed: {failed}")  # Stop: the gold tables failed a check.
     df = build_features(load_inputs(include_locked=True))  # Features with the locked weekends.
     if check_no_future(df):  # Same rule as always.
-        raise RuntimeError("features use future data; locked test not scored")
+        raise RuntimeError("features use future data; locked test not scored")  # Stop: a feature peeks at the future.
     have = {(r["season"], r["round"]) for r in df.filter(pl.col("session") == "R").select("season", "round").unique().to_dicts()}  # Rounds with Race rows.
     if missing := sorted(locked - have):  # OpenF1 may not have a race yet: stop BEFORE any score is seen, so a re-run stays honest.
-        raise RuntimeError(f"no Race prediction rows yet for {missing}; try again later")
+        raise RuntimeError(f"no Race prediction rows yet for {missing}; try again later")  # Stop: OpenF1 has not published the laps yet.
     params = json.loads(W.PARAMS_FILE.read_text(encoding="utf-8"))["params"]  # CAREFUL: the frozen settings.
     result = score(df, locked, params)  # Train once and score.
     LOCKED_FILE.parent.mkdir(parents=True, exist_ok=True)  # Folder.

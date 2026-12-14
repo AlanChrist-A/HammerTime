@@ -14,7 +14,7 @@ export default function TrackMap({ points, frame, colours, highlight }: Props) {
     const obs = new ResizeObserver(([e]) => setWidth(e.contentRect.width)) // Called whenever the size changes.
     if (ref.current) obs.observe(ref.current) // Start watching.
     return () => obs.disconnect() // Stop when the map leaves the page.
-  }, [])
+  }, []) // Run once, when the map appears.
 
   useEffect(() => { // Redraw whenever the frame or outline changes.
     const canvas = ref.current // The element.
@@ -35,7 +35,7 @@ export default function TrackMap({ points, frame, colours, highlight }: Props) {
     const Y = (y: number) => h - pad - (y - Math.min(...ys)) * scale // Map y -> canvas y (canvas y grows downwards).
 
     const path = () => { // Traces the outline once (used twice below).
-      ctx.beginPath()
+      ctx.beginPath() // Start a new shape.
       points.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))) // Join every point.
       ctx.closePath() // Back to the start.
     }
@@ -52,16 +52,16 @@ export default function TrackMap({ points, frame, colours, highlight }: Props) {
       const big = car.driver === highlight // The car picked in the tower.
       ctx.globalAlpha = car.status === 'stopped' ? 0.25 : 1 // Faded once finished or retired.
       ctx.beginPath() // One dot...
-      ctx.arc(X(x), Y(y), big ? 8 : 5.5, 0, 2 * Math.PI)
+      ctx.arc(X(x), Y(y), big ? 8 : 5.5, 0, 2 * Math.PI) // A circle for this car: bigger when highlighted.
       ctx.fillStyle = colours.get(car.driver) ?? '#a3a3a3' // ...in the team colour...
-      ctx.fill()
+      ctx.fill() // Paint it.
       ctx.lineWidth = big ? 2.5 : 2; ctx.strokeStyle = big ? '#ffffff' : '#000000' // ...with a black ring so it stands out
       ctx.stroke() // from the white track (white ring = picked).
       ctx.fillStyle = big ? '#ffffff' : '#a3a3a3' // Grey code; white for the picked car.
       ctx.fillText(car.driver, X(x) + 9, Y(y) - 7) // The driver code next to the dot.
     }
     ctx.globalAlpha = 1 // Reset for next time.
-  }, [points, frame, colours, highlight, width])
+  }, [points, frame, colours, highlight, width]) // Redraw when any of these change.
 
   return <canvas ref={ref} className="w-full" /> // Full width of its box; height is set above.
 }

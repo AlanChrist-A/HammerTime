@@ -13,11 +13,11 @@ const SHOW = 20 // CHANGE ME: how many battles the timeline draws (longest first
 export default function Battles() { // The page.
   const key = Number(useParams().key) // Race session key from /battles/:key.
   const { data, error } = useData(async () => { // Load the three files together, once per race.
-    const [rows, tl, laps] = await Promise.all([closePairs(key), loadTimeline(key), loadLaps(key)])
-    return { rows, tl, laps }
-  }, [key])
+    const [rows, tl, laps] = await Promise.all([closePairs(key), loadTimeline(key), loadLaps(key)]) // Fetch all three at once.
+    return { rows, tl, laps } // Keep them together.
+  }, [key]) // Load again when the race changes.
   const battles = useMemo(() => (data ? detectBattles(data.rows, data.tl.laps, data.laps) : []), [data]) // Run the detector.
-  if (!data) return <Status error={error} what="battles" />
+  if (!data) return <Status error={error} what="battles" /> // Not loaded yet: show loading or the error.
 
   const shown = battles.slice(0, SHOW) // Rows on the timeline.
   const maxLap = Math.max(1, ...data.tl.laps.map((l) => l.lap_number)) // Race length.
@@ -25,26 +25,26 @@ export default function Battles() { // The page.
   const H = TOP + shown.length * ROW + 8 // Chart height grows with the rows.
   const passes = battles.reduce((n, b) => n + b.passes.length, 0) // Total overtakes found.
 
-  return (
-    <Page title="Battles" back={key} tools={<><span className="text-neutral-400">{battles.length} battles · {passes} passes</span></>}>
-      <section className="rounded-xl border border-line bg-pit p-4">
-        {!shown.length && <p className="text-sm text-neutral-400">No two cars stayed within 1 s for {MIN_LAPS} laps.</p>}
-        {!!shown.length && (
+  return ( // The page:
+    <Page title="Battles" back={key} tools={<><span className="text-neutral-400">{battles.length} battles · {passes} passes</span></>}>{/* Frame with the counts. */}
+      <section className="rounded-xl border border-line bg-pit p-4">{/* The chart box. */}
+        {!shown.length && <p className="text-sm text-neutral-400">No two cars stayed within 1 s for {MIN_LAPS} laps.</p>}{/* None found. */}
+        {!!shown.length && ( // Some found: the chart.
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* The timeline. */}
             {[1, ...Array.from({ length: Math.floor(maxLap / 10) }, (_, i) => (i + 1) * 10)].map((l) => ( // Lap ticks.
-              <g key={l}>
+              <g key={l}>{/* A lap grid line. */}
                 <line x1={x(l)} x2={x(l)} y1={TOP - 6} y2={H} stroke="#27272a" /> {/* Faint grid line. */}
                 <text x={x(l)} y={TOP - 10} fill="#a3a3a3" fontSize="11" textAnchor="middle">L{l}</text>
               </g>
             ))}
             {shown.map((b, i) => { // One row per battle.
               const y = TOP + i * ROW + ROW / 2 // Middle of the row.
-              return (
-                <g key={`${b.a}-${b.b}-${b.start}`}>
+              return ( // One bar per battle:
+                <g key={`${b.a}-${b.b}-${b.start}`}>{/* The battle's group. */}
                   <text x={LEFT - 8} y={y + 4} fill="#e5e5e5" fontSize="11" textAnchor="end">{b.a} – {b.b}</text>
                   <rect x={x(b.start) - 4} y={y - 6} width={x(b.end) - x(b.start) + 8} height="12" rx="6" fill="#e10600" opacity="0.35" /> {/* How long. */}
                   {b.passes.map((p) => ( // A white diamond on each lap with a pass.
-                    <g key={p.lap}>
+                    <g key={p.lap}>{/* One pass mark. */}
                       <path d={`M${x(p.lap)} ${y - 7} l6 7 l-6 7 l-6 -7 z`} fill="#fafafa" />
                       <title>{`Lap ${p.lap}: ${p.by} passed ${p.on}`}</title> {/* Hover text. */}
                     </g>
@@ -54,28 +54,28 @@ export default function Battles() { // The page.
             })}
           </svg>
         )}
-        {battles.length > SHOW && <p className="text-xs text-neutral-500">Showing the {SHOW} longest of {battles.length}.</p>}
+        {battles.length > SHOW && <p className="text-xs text-neutral-500">Showing the {SHOW} longest of {battles.length}.</p>}{/* Only the longest are drawn. */}
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">
-        <table className="w-full text-right text-sm">
-          <thead className="text-xs text-neutral-400">
-            <tr><th className="text-left">Cars</th><th>Laps</th><th>Close laps</th><th>Closest</th><th className="text-left pl-4">Passes</th></tr>
+      <section className="rounded-xl border border-line bg-pit p-4">{/* The table box. */}
+        <table className="w-full text-right text-sm">{/* The table. */}
+          <thead className="text-xs text-neutral-400">{/* Column titles. */}
+            <tr><th className="text-left">Cars</th><th>Laps</th><th>Close laps</th><th>Closest</th><th className="text-left pl-4">Passes</th></tr>{/* The titles. */}
           </thead>
-          <tbody >
-            {battles.map((b) => (
-              <tr key={`${b.a}-${b.b}-${b.start}`} className="border-t border-line">
-                <td className="py-1 text-left font-sans">{b.a} – {b.b}</td>
-                <td>L{b.start}–L{b.end}</td>
-                <td>{b.closeLaps}</td>
-                <td>{b.minGap.toFixed(2)} s</td>
-                <td className="pl-4 text-left font-sans text-neutral-300">
-                  {b.passes.map((p) => `L${p.lap} ${p.by} on ${p.on}`).join(', ') || '—'}
+          <tbody >{/* The rows. */}
+            {battles.map((b) => ( // One row per battle.
+              <tr key={`${b.a}-${b.b}-${b.start}`} className="border-t border-line">{/* The row. */}
+                <td className="py-1 text-left font-sans">{b.a} – {b.b}</td>{/* The two cars. */}
+                <td>L{b.start}–L{b.end}</td>{/* First and last lap. */}
+                <td>{b.closeLaps}</td>{/* Close laps. */}
+                <td>{b.minGap.toFixed(2)} s</td>{/* Smallest gap. */}
+                <td className="pl-4 text-left font-sans text-neutral-300">{/* Passes: */}
+                  {b.passes.map((p) => `L${p.lap} ${p.by} on ${p.on}`).join(', ') || '—'}{/* each as "L5 BBB on AAA". */}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="mt-2 text-xs text-neutral-500">
+        <p className="mt-2 text-xs text-neutral-500">{/* What counts as a battle: */}
           A battle = the same two cars crossing the line less than 1 s apart on at least {MIN_LAPS} laps (one lap further apart
           is allowed). 1 s is the range where the car behind may use DRS / overtake mode, but this data cannot see whether it
           was actually used. A pass = the order at the line swapped between two laps; swaps caused by a pit stop are left out.

@@ -1,5 +1,5 @@
 -- WHAT: one row per race weekend we ingested (an "event", called a "meeting" by OpenF1), with its name and circuit.
-select
+select  -- Pick the columns below.
     m.meeting_key,  -- OpenF1's id for the weekend (the key)
     e.season,  -- year
     e.round,  -- weekend number in the season

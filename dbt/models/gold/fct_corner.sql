@@ -1,7 +1,7 @@
 -- WHAT: one row per session x driver x lap x corner: minimum speed, braking point and full-throttle point.
 -- Corners are found from the data (the slowest points of the field's typical lap), so they are numbered 1, 2, 3 ...
 -- in track order and do not always match the official turn numbers.
-select
+select  -- Pick the columns below.
     i.session_key,  -- which session
     c.driver_number, c.lap_number, c.corner,  -- which car, lap and corner (the key, with session_key)
     c.corner_distance_m,  -- where the corner is, metres from the line
