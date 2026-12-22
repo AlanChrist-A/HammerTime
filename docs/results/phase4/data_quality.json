@@ -1,5 +1,5 @@
 {
-  "silver_sessions": 210,
+  "silver_sessions": 643,
   "dropped_rows": {
     "car_data_brake_placeholder": 161338,
     "car_data_duplicate": 0,
@@ -9,6 +9,7 @@
     "car_data_throttle_over_100": 21989071,
     "drivers_duplicate": 0,
     "intervals_duplicate": 0,
+    "lab_telemetry_out_of_range": 0,
     "laps_duplicate": 0,
     "laps_without_telemetry": 59,
     "pit_duplicate": 0,
@@ -21,17 +22,17 @@
     "weather_duplicate": 0
   },
   "gold_rows": {
-    "dim_event": 93,
-    "dim_session": 210,
-    "dim_driver": 93,
-    "fct_lap": 143344,
-    "fct_stint": 14927,
-    "fct_telemetry_dist": 70472385,
-    "fct_position": 173197,
-    "fct_corner": 944761,
-    "fct_weather": 24949,
-    "fct_track_status": 2191,
-    "fct_lap_style": 140009
+    "dim_event": 526,
+    "dim_session": 643,
+    "dim_driver": 643,
+    "fct_lap": 618157,
+    "fct_stint": 29425,
+    "fct_telemetry_dist": 112819635,
+    "fct_position": 276585,
+    "fct_corner": 1528994,
+    "fct_weather": 39424,
+    "fct_track_status": 2977,
+    "fct_lap_style": 224245
   },
   "clean_laps": {
     "Q": {
@@ -39,8 +40,8 @@
       "all": 29828
     },
     "R": {
-      "clean": 81546,
-      "all": 104280
+      "clean": 518093,
+      "all": 579093
     },
     "S": {
       "clean": 6956,
@@ -53,7 +54,7 @@
   },
   "dbt_problems": [
     {
-      "name": "accepted_values_fct_lap_compound__SOFT__MEDIUM__HARD__INTERMEDIATE__WET",
+      "name": "accepted_values_fct_lap_compound__SOFT__MEDIUM__HARD__INTERMEDIATE__WET__SUPERSOFT__ULTRASOFT__HYPERSOFT",
       "type": "test",
       "status": "warn"
     }

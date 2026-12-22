@@ -192,6 +192,16 @@ def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": e
         assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name  # And every per-race file.
 
 
+def test_a_race_with_lap_times_only_exports_fewer_files(db, tmp_path):  # Most races before 2018 have no car data, so most pages have nothing to show.
+    with duckdb.connect(str(db)) as c:  # Change the tiny database:
+        c.execute("update dim_session set track_length_m = null")  # no telemetry means no measured track length.
+    con = Q.connect(db)  # Open it for reading.
+    out = tmp_path / "data"  # Export here.
+    E.run_export(con, out)  # Write the files.
+    assert sorted(p.name.split(".")[0] for p in (out / "sessions" / "100").iterdir()) == sorted(E.LAPS_ONLY)  # Only the files that mean something.
+    assert Q.replay_timeline(con, 100)["full"] is False  # The website reads this to hide the other pages.
+
+
 def test_track_outline():  # A square "circuit" becomes evenly spaced points in a 0-1 box; corners land at the right progress.
     x = [0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0, 0, 0, 0]  # A 4 x 4 square, clockwise, back to the start.
     y = [0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0]  # A fake track outline, as heights.

@@ -28,6 +28,14 @@ export function Page({ title, back, tools, children }: { title: string; back?: n
   )
 }
 
+export function YearPicker({ years, year, onYear }: { years: number[]; year?: number | null; onYear: (y: number) => void }) { // The season menu.
+  return ( // A menu, because 27 seasons do not fit as buttons.
+    <select value={year ?? ''} onChange={(e) => onYear(Number(e.target.value))} aria-label="Season" className="display px-3 py-1.5 text-2xl">{/* The chosen season, in headline type. */}
+      {[...years].reverse().map((y) => <option key={y} value={y}>{y}</option>)}{/* Newest first. */}
+    </select>
+  )
+}
+
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) { // One headline number.
   return ( // One headline number:
     <section className="border-t border-ink/60 pt-4">{/* under a rule, */}

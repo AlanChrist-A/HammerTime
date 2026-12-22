@@ -118,7 +118,7 @@ models:  # One entry per gold table.
         data_tests:  # The checks for this item:
           - accepted_values:  # Only the values listed below are allowed.
               arguments:  # The settings for this check:
-                values: ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]  # The five F1 compounds.
+                values: ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET", "SUPERSOFT", "ULTRASOFT", "HYPERSOFT"]  # Today's five F1 compounds, and the three extra soft ones of 2018.
               config:  # Extra settings for this check:
                 severity: warn  # OpenF1 sometimes sends "UNKNOWN"; report it, do not stop.
       - name: tyre_age_laps  # The column tyre_age_laps.

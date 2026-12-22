@@ -75,6 +75,10 @@ def race_sessions(con) -> list[int]:  # Every race session key; the exporter wri
     return [r["session_key"] for r in rows(con, "select session_key from dim_session where session = 'R' order by date_start")]  # Every race's session key, oldest first.
 
 
+def is_full(con, session_key: int) -> bool:  # True if the race has car telemetry. False = lap times only (2000-2017 and three later races), so the website hides the pages that need more.
+    return bool(rows(con, "select 1 as ok from dim_session where session_key = ? and track_length_m is not null", [session_key]))  # Track length is measured from telemetry.
+
+
 def laps(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/laps: the lap table of one session.
     return rows(con, """select l.driver_number, d.name_acronym as driver, l.lap_number, l.lap_duration,
                                l.duration_sector_1 as s1, l.duration_sector_2 as s2, l.duration_sector_3 as s3,
@@ -228,13 +232,15 @@ def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /re
 def track(con, session_key: int, tracks_dir=LAKE_DIR / "tracks") -> dict:  # GET /sessions/{id}/track: the circuit outline.
     r = rows(con, "select circuit_short_name from dim_session where session_key = ?", [session_key])  # Which circuit.
     path = tracks_dir / f"{r[0]['circuit_short_name']}.json" if r else None  # Its outline file (api/track.py writes it).
+    own = tracks_dir / f"{session_key}.json"  # Races before 2023 have their own: the track as it was that year.
+    path = own if own.exists() else path  # Prefer that one.
     return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else {}  # Empty = not fetched yet.
 
 
 def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race replay; replay.py turns them into frames.
     start = rows(con, "select min(epoch(lap_start)) as t0 from fct_lap where session_key = ?", [session_key])[0]["t0"]  # Race start.
     if start is None:  # No timed laps at all.
-        return {"session_key": session_key, "laps": [], "positions": [], "status": []}  # Nothing to play.
+        return {"session_key": session_key, "full": False, "laps": [], "positions": [], "status": []}  # Nothing to play.
     lap_rows = rows(con, """select l.driver_number, d.name_acronym as driver, l.lap_number,
                                    round(epoch(l.lap_start) - ?, 3) as t_start,
                                    round(coalesce(epoch(l.lap_end), epoch(l.lap_start) + l.lap_duration) - ?, 3) as t_end,
@@ -248,5 +254,5 @@ def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race 
     status_rows = rows(con, """select status, round(epoch(period_start) - ?, 3) as t_start, round(epoch(period_end) - ?, 3) as t_end
                                from fct_track_status where session_key = ? and sector is null
                                order by t_start""", [start, start, session_key])  # Track-wide flags only (SC, VSC, red), not one-sector yellows.
-    return {"session_key": session_key, "laps": [r for r in lap_rows if r["t_end"] is not None],  # Drop laps with no end time.
+    return {"session_key": session_key, "full": is_full(con, session_key), "laps": [r for r in lap_rows if r["t_end"] is not None],  # Drop laps with no end time.
             "positions": pos_rows, "status": status_rows}  # Everything the replay needs, small enough to export.

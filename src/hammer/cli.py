@@ -68,6 +68,14 @@ def ingest(  # Arguments: season, then an optional round.
     typer.echo(f"done: {sum(not r['skipped'] for r in results)} written, {sum(r['skipped'] for r in results)} already done")  # Summary.
 
 
+@app.command()  # The command `hammer history`.
+def history() -> None:  # No arguments: always every race from 2000 to 2022.
+    """Download the races before 2023 (about 330 MB). Run once, then `hammer build`, `hammer tracks` and `hammer export`."""  # Help text.
+    from hammer.ingest.history import ingest_history  # Imported inside for speed.
+
+    typer.echo(f"new races ready to clean: {ingest_history()}")  # Do it and say how many were new.
+
+
 @app.command()  # The command `hammer build` (Phase 4).
 def build(force: bool = typer.Option(False, help="Rebuild silver and gold for every session, not only new or changed ones.")) -> None:  # --force is off by default.
     """Bronze -> silver (Polars + Pandera) -> gold (dbt + DuckDB), then save the data-quality summary."""  # Help text.
@@ -138,9 +146,13 @@ def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, 
 def tracks(force: bool = typer.Option(False, help="Fetch every circuit again, not only missing ones.")) -> None:  # --force.
     """Download one circuit outline per track from OpenF1 positions into data/lake/tracks/ (about 2 minutes the first time)."""  # Help text.
     from hammer.api.queries import connect  # Imported inside for speed.
-    from hammer.api.track import fetch_all  # Imported inside for speed.
+    from hammer.api.track import fetch_all, write_old_outlines  # Imported inside for speed.
+    from hammer.ingest.history import RAW  # Where the races before 2023 are.
 
-    typer.echo(f"new outlines: {fetch_all(connect(), force=force)}")  # Fetch and list what was new.
+    con = connect()  # The gold database.
+    typer.echo(f"new outlines: {fetch_all(con, force=force)}")  # Fetch and list what was new.
+    if RAW.exists():  # `hammer history` was run.
+        typer.echo(f"outlines of races before 2023: {write_old_outlines(con)}")  # Each with that year's layout.
 
 
 @app.command()  # The command `hammer export` (Phase 7).
@@ -153,13 +165,15 @@ def export() -> None:  # No arguments: exports every race session.
 
 @app.command()  # The command `hammer recaps` (Phase 20).
 def recaps(force: bool = typer.Option(False, help="Write every recap again, not only missing ones.")) -> None:  # --force.
-    """Write an AI race recap for every race with local Ollama; every number is checked against the race facts."""
+    """Write an AI race recap for every race since 2023 with local Ollama; every number is checked against the race facts."""
     from hammer.api import queries as Q  # Imported inside for speed.
     from hammer.api import recap as R  # The recap writer.
     from hammer.api.export import EXPORT_DIR, write  # Same folder and file format as `hammer export`.
 
     con = Q.connect()  # The gold database.
     for key in Q.race_sessions(con):  # Each race.
+        if key > 1_000_000:  # Our own ids for races before 2023 (ingest/history.py): 433 LLM calls would take hours.
+            continue  # No recap for those.
         path = EXPORT_DIR / "sessions" / str(key) / "recap.json.gz"  # Its recap file.
         if path.exists() and not force:  # Already written: skip (an LLM call takes ~20 s).
             continue  # Skip it.

@@ -26,6 +26,8 @@ SESSION_FILES = {  # File name -> the function that makes it. Names match the AP
     "anomalies": Q.anomalies,  # Phase 18: unusual laps (Isolation Forest).
 }
 
+LAPS_ONLY = ("laps", "tyres", "battles", "replay-timeline", "track")  # The files that mean something for a race with lap times only (see queries.is_full).
+
 
 def write(path: Path, data) -> int:  # Saves one gzip JSON file; returns its size in bytes.
     path.parent.mkdir(parents=True, exist_ok=True)  # Make the folder if needed.
@@ -50,6 +52,9 @@ def run_export(con=None, out_dir: Path = EXPORT_DIR, core_path=None) -> dict:  #
         total += write(out_dir / "seasons" / str(year) / "pace.json.gz", Q.season_pace(con, year)); files += 1  # Phase 17: season dashboard.
     races = Q.race_sessions(con)  # Race sessions only (locked races were never downloaded).
     for key in races:  # One folder per race.
+        full = Q.is_full(con, key)  # Has it telemetry?
         for name, fn in SESSION_FILES.items():  # Each file type.
+            if not full and name not in LAPS_ONLY:  # It would be an empty file.
+                continue  # Skip it.
             total += write(out_dir / "sessions" / str(key) / f"{name}.json.gz", fn(con, key)); files += 1  # Write one race file; count bytes and files.
     return {"races": len(races), "files": files, "megabytes": round(total / 1e6, 1), "out_dir": str(out_dir)}  # Summary.

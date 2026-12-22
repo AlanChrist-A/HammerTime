@@ -28,7 +28,7 @@ export default function App() { // The whole site.
           <Link to="/" className="display shrink-0 whitespace-nowrap text-[1.9rem] leading-none"> {/* Wordmark, links home. */}
             Hammer<span className="text-hammer">·</span>Time{/* The name with a red spot between the words. */}
           </Link>
-          <span className="label hidden lg:block">Unofficial race programme · Formula 1 · 2023 to now</span>{/* The issue line. */}
+          <span className="label hidden lg:block">Unofficial race programme · Formula 1 · 2000 to now</span>{/* The issue line. */}
           <nav className="flex w-full gap-5 text-[13px] font-medium uppercase tracking-[0.12em] sm:ml-auto sm:w-auto sm:gap-7"> {/* Page links. */}
             {NAV.map(([to, name]) => ( // One link per page in NAV.
               <NavLink key={to} to={to} end={to === '/'} // A link that knows when its page is open.
@@ -62,7 +62,7 @@ export default function App() { // The whole site.
       <Folio />{/* Page number in the right margin. */}
       <footer className="mx-auto max-w-[1440px] px-5 pb-10 lg:px-10"> {/* The colophon, like the back page of a programme. */}
         <div className="grid gap-6 border-t-2 border-ink pt-5 text-xs leading-relaxed text-neutral-500 md:grid-cols-3">{/* Three short columns. */}
-          <p>Timing data from <a className="underline hover:text-ink" href="https://openf1.org">OpenF1</a> (CC BY-NC-SA 4.0). Circuit corner numbers from MultiViewer's public circuit data.</p>{/* Credits. */}
+          <p>Data: <a className="underline hover:text-ink" href="https://openf1.org">OpenF1</a> (2023 on) and <a className="underline hover:text-ink" href="https://github.com/jolpica/jolpica-f1">Jolpica</a> (2000 on), both CC BY-NC-SA 4.0; 2018–2022 from <a className="underline hover:text-ink" href="https://huggingface.co/datasets/Igor-Moreira/f1-lab-data">f1-lab-data</a>, built from <a className="underline hover:text-ink" href="https://github.com/TracingInsights">TracingInsights</a>. Old track layouts by <a className="underline hover:text-ink" href="https://github.com/julesr0y/f1-circuits-svg">julesr0y</a> (CC BY 4.0). Corner numbers from MultiViewer.</p>{/* Credits. */}
           <p>An unofficial fan project. Not associated with Formula 1 or any team. Car positions on the map are estimated from lap timing.</p>{/* What this is not. */}
           <p>Built by AlanChrist-A. <a className="underline hover:text-ink" href="https://github.com/AlanChrist-A/HammerTime">Source code on GitHub</a>. <a className="underline hover:text-ink" href="/tables/">How the data tables are built</a>.</p>{/* Who, where, and the dbt docs page. */}
         </div>

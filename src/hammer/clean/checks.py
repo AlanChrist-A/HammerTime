@@ -12,7 +12,7 @@ import polars as pl  # Tables.
 
 
 class TelemetryDist(pa.DataFrameModel):  # Telemetry every 10 m of every lap.
-    driver_number: int = pa.Field(ge=1, le=99)  # Car numbers are 1-99. ge = greater or equal, le = less or equal.
+    driver_number: int = pa.Field(ge=1, le=399)  # Car numbers are 1-99; +100 marks a stand-in who shared a car number that season (clean/history.py). ge = greater or equal, le = less or equal.
     lap_number: int = pa.Field(ge=1)  # Laps count from 1.
     distance_m: int = pa.Field(ge=0)  # Metres from the line; never negative.
     speed: float = pa.Field(ge=0, le=400)  # km/h.
@@ -26,7 +26,7 @@ class TelemetryDist(pa.DataFrameModel):  # Telemetry every 10 m of every lap.
 
 
 class Laps(pa.DataFrameModel):  # One row per car per lap.
-    driver_number: int = pa.Field(ge=1, le=99)  # Car number.
+    driver_number: int = pa.Field(ge=1, le=399)  # Car number (+100 = a stand-in, see above).
     lap_number: int = pa.Field(ge=1)  # Lap number.
     lap_duration: float = pa.Field(gt=0, nullable=True)  # Seconds; empty for untimed laps. gt = greater than. No upper limit: Qualifying laps that include garage time can last over 1,000 s.
     is_pit_in_lap: bool  # Entered the pits on this lap.

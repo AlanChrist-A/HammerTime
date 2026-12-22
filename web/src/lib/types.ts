@@ -28,6 +28,7 @@ export interface TimelineLap { // One lap in the replay timeline.
 
 export interface Timeline { // GET /sessions/{id}/replay-timeline.
   session_key: number // Which race.
+  full?: boolean // false = lap times only (most races before 2018): no tyres, weather or car data.
   laps: TimelineLap[] // Every timed lap.
   positions: { driver_number: number; t: number; position: number }[] // Position changes over time.
   status: { status: string; t_start: number; t_end: number | null }[] // SC, VSC and red-flag periods.

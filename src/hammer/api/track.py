@@ -6,17 +6,19 @@ WHY: our replay knows how far round the lap each car is (progress 0-1) but not w
      progress 0.5 = the point half way along the outline. Car places are still ESTIMATES (the website says so).
 USED BY: `hammer tracks` (cli.py) fetches; api/queries.py track() reads the saved files; tests/test_api.py.
 OUTPUT: data/lake/tracks/{circuit_short_name}.json, one per circuit (the layout of the latest race we have there).
-LICENCE: positions come from OpenF1 (CC BY-NC-SA 4.0), like the rest of our data.
+        Races before 2023 get data/lake/tracks/{session_key}.json each: the layout that was used that year (write_old_outlines).
+LICENCE: positions come from OpenF1 (CC BY-NC-SA 4.0), like the rest of our data. Old layouts: see ingest/history.py.
 SAFE TO CHANGE: N_POINTS. Delete a file in data/lake/tracks/ to fetch that circuit again.
 """
 
 import json  # Saves and reads the outline files.
 import math  # cos and sin, to rotate the map.
+import re  # Finds the line inside a drawing file.
 from datetime import UTC  # Lap times are turned into UTC for OpenF1.
 
 import numpy as np  # Fast maths on whole lists of numbers at once.
 
-from hammer.config import LAKE_DIR  # Where our tables live.
+from hammer.config import CONFIG_DIR, LAKE_DIR, SEASONS  # Where our tables and small settings live; OpenF1's seasons.
 
 TRACKS_DIR = LAKE_DIR / "tracks"  # One small JSON file per circuit.
 N_POINTS = 400  # CHANGE ME: points per outline. More = smoother corners, bigger files.
@@ -87,6 +89,7 @@ def fetch_all(con, force: bool = False) -> list[str]:  # Saves one outline per c
     races = con.execute("""select circuit_short_name, session_key, season from dim_session  -- every race and its circuit
                            where session = 'R' order by circuit_short_name, date_start desc""").fetchall()  # Newest race first per circuit.
     done = []  # Circuits fetched this run.
+    races = [r for r in races if r[2] >= SEASONS.start]  # OpenF1's races only; older ones are handled by write_old_outlines().
     for name, session_key, season in races:  # Each race, newest first within a circuit.
         path = TRACKS_DIR / f"{name}.json"  # Where it goes.
         if (path.exists() and not force) or name in done:  # Already have it (from before, or from a newer race just now).
@@ -107,3 +110,72 @@ def fetch_all(con, force: bool = False) -> list[str]:  # Saves one outline per c
         path.write_text(json.dumps(out), encoding="utf-8")  # Save.
         done.append(name)  # Remember it, so older races at this circuit are skipped.
     return done  # What was new.
+
+
+def drawing_points(layout: str) -> tuple[np.ndarray, np.ndarray]:  # An old track drawing (SVG) -> x/y points from the start line, in driving direction.
+    from fontTools.pens.recordingPen import RecordingPen  # Records the drawing's strokes.
+    from fontTools.svgLib.path import parse_path  # Reads the SVG drawing language.
+
+    from hammer.ingest.history import drawing  # Where the drawing was saved.
+
+    path = re.search(r'<path[^>]*?\bd="([^"]+)"', drawing(layout).read_text(encoding="utf-8")).group(1)  # The one line in the file.
+    pen, points = RecordingPen(), []  # The strokes, and our points.
+    parse_path(path, pen)  # Text -> strokes.
+    for stroke, args in pen.value:  # Each stroke.
+        if stroke in ("moveTo", "lineTo"):  # A straight piece: its end point is enough.
+            points.append(args[0])  # Keep it.
+        elif stroke == "curveTo":  # A curve, given by its start, two pull points and its end.
+            p0, (p1, p2, p3) = np.array(points[-1]), (np.array(a) for a in args)  # The four points.
+            for t in np.linspace(0, 1, 9)[1:]:  # Eight points along it.
+                points.append(tuple((1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3))  # The standard curve formula (cubic Bezier).
+    points.append(points[0])  # Close the loop.
+    x, y = resample([p[0] for p in points], [-p[1] for p in points])  # Even spacing; SVG counts y downwards, we count it upwards.
+    where = json.loads((CONFIG_DIR / "old_tracks.json").read_text(encoding="utf-8"))[layout]  # Where the lap starts on this drawing.
+    order = np.arange(len(x)) * (-1 if where["reverse"] else 1) + round(where["start"] * len(x))  # Point numbers from the start line, in driving direction.
+    return x[order % len(x)], y[order % len(x)]  # % wraps round the end of the line.
+
+
+def layout_outline(layout: str, known: dict[str, dict], telemetry: dict[str, tuple]) -> dict:  # One layout -> its outline, from the best source there is.
+    circuit = layout.rsplit("-", 1)[0]  # "monza-6" -> "monza".
+    real = known.get(circuit)  # f1-lab-data's outline of the circuit's latest layout.
+    if real and real["layout"] == layout:  # Same layout: use it, with its corner numbers.
+        corners = [(c["n"], c["x"], c["y"]) for c in real["corners"] if not c["letter"]]  # Turns like "9A" have no plain number.
+        return build_outline(real["x"], real["y"], real["rotation"], corners)  # Measured by real cars.
+    if layout in telemetry:  # Raced in 2018-2022: one real lap.
+        return build_outline(*telemetry[layout], real["rotation"] if real else 0.0, [])  # Same x/y system, so the same turn. No corner numbers.
+    if layout == "suzuka-1":  # Its drawing is broken in two at the bridge, and only two corners differ slightly from the later layout.
+        return layout_outline("suzuka-2", known, telemetry)  # So show that one.
+    return build_outline(*drawing_points(layout), 0.0, [])  # Older: the drawing.
+
+
+def write_old_outlines(con) -> int:  # Saves one outline per race before 2023; returns how many.
+    import polars as pl  # Tables.
+
+    from hammer.ingest.history import FIRST, LAST, keys, lab  # The downloaded files.
+
+    races = pl.read_parquet(lab("dim/races.parquet"))  # Which layout each race used.
+    layout = {(r["year"], r["round"]): r["layout_id"] for r in races.iter_rows(named=True)}  # (season, round) -> layout.
+    latest = {(r["circuit_id"], r["year"]): r["layout_id"] for r in races.iter_rows(named=True)}  # (circuit, year) -> layout.
+    known = {}  # Circuit -> f1-lab-data's outline.
+    for path in lab("tracks").glob("*.json"):  # One file per circuit.
+        t = json.loads(path.read_text(encoding="utf-8"))  # Points, corners and map turn.
+        known[path.stem] = {**t, "layout": latest.get((t["circuit_id"], t["year"]))}  # And which layout it shows.
+    telemetry = {}  # Layout -> x and y of one real lap.
+    for r in pl.read_parquet(lab("dim/sessions.parquet")).filter((pl.col("session_type") == "R") & pl.col("year").is_between(FIRST, LAST) & pl.col("has_telemetry")).iter_rows(named=True):  # 2018-2022.
+        name = layout[(r["year"], r["round"])]  # Its layout.
+        best = con.execute("""select d.name_acronym, l.lap_number from fct_lap l join dim_driver d using (season, driver_number)
+                              where l.session_key = ? and l.is_clean order by l.lap_duration limit 1""", [keys(r["year"], r["round"])[1]]).fetchone()  # The fastest clean lap.
+        if name in telemetry or best is None:  # Have this layout, or no clean lap in this race.
+            continue  # Next race.
+        lap = pl.read_parquet(lab(r["telemetry_path"]), columns=["driver", "lap", "d_m", "x", "y"]).filter((pl.col("driver") == best[0]) & (pl.col("lap") == best[1])).sort("d_m").drop_nulls()  # That lap.
+        if lap.height > 200:  # Enough points to draw.
+            telemetry[name] = (lap["x"].to_numpy(), lap["y"].to_numpy())  # Keep it.
+    TRACKS_DIR.mkdir(parents=True, exist_ok=True)  # Make the folder once.
+    made = {}  # Layout -> outline, so each is built once.
+    done = con.execute("select season, round, circuit_short_name, session_key from dim_session where season <= ?", [LAST]).fetchall()  # Every old race.
+    for season, round_number, circuit, session_key in done:  # Each race.
+        name = layout[(season, round_number)]  # Its layout.
+        made[name] = made.get(name) or layout_outline(name, known, telemetry)  # Build it once.
+        out = {"circuit": circuit, "season": season, "session_key": session_key, "layout": name, **made[name]}  # What is saved.
+        (TRACKS_DIR / f"{session_key}.json").write_text(json.dumps(out), encoding="utf-8")  # Save.
+    return len(done)  # How many.

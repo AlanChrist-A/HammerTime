@@ -20,7 +20,7 @@ SILVER_DIR = LAKE_DIR / "silver"  # Silver = cleaned, typed tables, telemetry al
 WAREHOUSE_FILE = DATA_DIR / "warehouse.duckdb"  # Gold tables, built by dbt into this DuckDB database file (Phase 4).
 DBT_DIR = PROJECT_ROOT / "dbt"  # The dbt project: SQL files that build the gold tables from silver.
 
-SEASONS = range(2023, date.today().year + 1)  # Seasons we use: 2023 (OpenF1 starts there) up to this year, so a new year is picked up by itself. range() stops before the end number.
+SEASONS = range(2023, date.today().year + 1)  # OpenF1's seasons (2000-2022 come from ingest/history.py): 2023 up to this year, so a new year is picked up by itself. range() stops before the end number.
 SESSION_TYPES = ("R", "Q", "S")  # CHANGE ME: R = Race, Q = Qualifying, S = Sprint. Practice is left out to save space.
 LOCKED_SEASON = 2026  # The season whose last races are locked for the final test.
 LOCKED_COUNT = 6  # CHANGE ME: how many final races are locked. More = a stronger final test, less training data.

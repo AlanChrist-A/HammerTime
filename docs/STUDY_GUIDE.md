@@ -113,6 +113,10 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | File | Purpose | Uses | Used by |
 |---|---|---|---|
 | `src/hammer/ingest/bronze.py` | Downloads every R/Q/S session of a season and saves each raw table as Parquet in `data/lake/bronze/`. Skips locked weekends, unfinished sessions and sessions already done; deletes the JSON cache after each session | openf1, config, locked_races.toml | cli, definitions |
+| `src/hammer/ingest/history.py` | `hammer history`: downloads the races from 2000 to 2022 from two open sources, writes their season calendars and "done" markers. Our ids (season × 1000 + round × 10 + 1) never clash with OpenF1's | config | cli, clean/history.py, api/track.py |
+| `src/hammer/clean/history.py` | Turns those downloads into the same silver tables as a modern race. Before 2018 it adds up lap times to get clock times, and leaves unknown things (tyres, weather) empty instead of guessing | ingest/history.py, rules.py | silver.py |
+| `config/old_tracks.json` | Where the lap starts on each old track drawing, and which way the cars drive | none | api/track.py |
+| `tests/test_history.py` | Tests for all of this on a made-up race | both history files | pytest |
 | `src/hammer/orchestration/definitions.py` | The Dagster asset `bronze_openf1`, one partition per season. Shows runs and row counts in the Dagster UI | bronze | Dagster |
 | `tests/test_bronze.py` | Tests with a fake OpenF1: folders, locked skip, re-run adds nothing, cache freed | bronze | pytest |
 | `data/lake/bronze/<table>/season=YYYY/round=RR/session=R\|Q\|S/data.parquet` | One raw table of one session (git-ignored) | — | Phase 4 |
@@ -357,7 +361,7 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | `.github/workflows/ci.yml` | GitHub Actions: pytest (incl. Pandera rules) + `dbt parse`, Vitest + site build, Docker image build. Runs on every push | uv, npm, docker | GitHub |
 | `Dockerfile`, `.dockerignore` | Recipe for an image that runs `hammer serve` (code only, no data) | uv image | compose.yaml, CI |
 | `compose.yaml` | `docker compose up` = build + run the API on 127.0.0.1:8000 with `data/` attached read-only | Dockerfile | you |
-| `web/package.json` → `deploy`, `web/wrangler.jsonc` | `npm run deploy` builds the site and uploads it to Cloudflare (static files on Workers, the newer form of Pages). Live at https://hammer-time.hammer-time-web.workers.dev | wrangler, @cloudflare/vite-plugin | you |
+| `web/package.json` → `deploy`, `web/wrangler.jsonc` | `npm run deploy` builds the site and uploads it to Cloudflare (static files on Workers, the newer form of Pages). Live at https://hammertime.alanchrist.workers.dev | wrangler, @cloudflare/vite-plugin | you |
 | `.env.example` | Now also lists `HAMMER_DRIVE_TARGET` (optional) | – | sync.py |
 
 **Study order for Phase 9:** `ci.yml` (three jobs) → `Dockerfile` (read the comments top to bottom) → `compose.yaml` → `sync.py` (`plan_uploads` first, then `run_sync`) → `test_sync.py`.
@@ -426,6 +430,7 @@ uv run hammer serve             # Phase 7: local API at http://127.0.0.1:8000/do
 uv run hammer export            # Phase 7: gzip JSON for every race into web/public/data/
 uv run hammer recaps            # Phase 20: AI race recap per race with local Ollama (~20 s each; skips ones already written)
 uv run hammer tracks            # Phase 8: real circuit outlines from OpenF1 positions (no login; about 2 minutes the first time)
+uv run hammer history           # races from 2000 to 2022 (about 280 MB, once); then build, tracks and export
 cd web; npm install             # Phase 8: install the website's tools (once)
 npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
 npm test                        # website tests (Vitest)

@@ -1,7 +1,7 @@
 // WHAT: Season dashboard (Phase 17). Team pace trend (one line per team, race by race), driver form table,
 //       and a 2025 vs 2026 comparison of team pace to see what the 2026 rule change did to the field.
 import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
-import { Stat, Status } from '../components/ui' // Headline number and loading line.
+import { Stat, Status, YearPicker } from '../components/ui' // Headline number, loading line, season menu.
 import { useEffect, useMemo, useState } from 'react' // State, loading, cached values.
 import { Link, useNavigate, useParams } from 'react-router-dom' // Year from the URL; season buttons.
 import { seasonPace, seasons as loadSeasons } from '../lib/data' // Data loaders.
@@ -54,12 +54,9 @@ export default function Season() { // The page.
 
   return ( // The page:
     <div className="space-y-4">{/* Space between the blocks. */}
-      <div className="flex flex-wrap items-center gap-2"> {/* Title and season buttons. */}
-        <h1 className="display mr-2 text-3xl">Season {year}</h1>{/* The title. */}
-        {years.map((yr) => ( // One button per season:
-          <button key={yr} onClick={() => nav(`/season/${yr}`)} // opens that season,
-            className={`btn ${yr === year ? 'btn-on' : ''}`}>{yr}</button> // white when chosen.
-        ))}
+      <div className="flex flex-wrap items-center gap-2"> {/* Title and season menu. */}
+        <h1 className="display mr-2 text-3xl">Season</h1>{/* The title. */}
+        <YearPicker years={years} year={year} onYear={(y) => nav(`/season/${y}`)} />{/* Opens that season. */}
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{/* Headline numbers. */}
         {card('Races with data', String(rounds.length))}{/* Races. */}

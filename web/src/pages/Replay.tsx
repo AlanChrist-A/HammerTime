@@ -10,7 +10,9 @@ import { outline } from '../lib/track' // Outline or oval.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { usePlayer, type Mode } from '../lib/usePlayer' // The player hook.
 
-const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-400', HARD: 'bg-neutral-100', INTERMEDIATE: 'bg-green-500', WET: 'bg-blue-500' } // Pirelli colours (data).
+const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-400', HARD: 'bg-neutral-100', INTERMEDIATE: 'bg-green-500', WET: 'bg-blue-500',
+  SUPERSOFT: 'bg-orange-500', ULTRASOFT: 'bg-purple-500', HYPERSOFT: 'bg-pink-400' } // Pirelli colours (data); the last three existed only in 2018.
+const LAPS_ONLY = ['battles'] // The analysis that works from lap times alone (most races before 2018).
 const FLAG: Record<string, string> = { SC: 'bg-yellow-400 text-black', VSC: 'bg-yellow-300 text-black', RED: 'bg-red-600' } // Flag colours.
 const TOOLS = [['compare', 'Compare two drivers'], ['corners', 'Corners'], ['ideal', 'Ideal lap'], ['tyres', 'Tyre wear'], ['battles', 'Battles'], // Analysis pages for this race: URL part and button name.
   ['weather', 'Weather'], ['anomalies', 'Unusual laps'], ['pit', 'Pit what-if'], ['recap', 'Race recap']] // Analysis pages (Phases 10-20).
@@ -43,7 +45,8 @@ export default function Replay() { // The page.
         {f && f.flag !== 'GREEN' && <span className={`display px-2 py-1 text-xl ${FLAG[f.flag] ?? 'bg-neutral-700'}`}>{f.flag}</span>}{/* Flag, unless green. */}
       </header>
       <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
-        {TOOLS.map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. */}
+        {TOOLS.filter(([path]) => (data.data![0].full !== false || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
+        {data.data![0].full === false && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
       </nav>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">{/* Phones: stacked. Large screens: map left, timing right. */}
         <section className="min-w-0 space-y-4">{/* min-w-0: lets the map column shrink below the canvas size. */}
@@ -82,7 +85,7 @@ export default function Replay() { // The page.
                 <button onClick={() => setPick(pick === c.driver ? undefined : c.driver)} aria-pressed={c.driver === pick} // Tap to pick on the map.
                   className={`flex w-full items-center gap-2 py-1.5 text-left transition-colors ${c.driver === pick ? 'bg-ink text-black' : 'hover:bg-neutral-950'} ${c.status === 'stopped' ? 'opacity-40' : ''}`}>{/* Picked: printed solid. */}
                   <span className="w-5 text-right text-xs opacity-60">{c.position ?? i + 1}</span>{/* Position. */}
-                  <span className="display w-7 text-right text-xl leading-none">{c.number}</span>{/* Car number. */}
+                  <span className="display w-7 text-right text-xl leading-none">{c.number % 100}</span>{/* Car number (% 100: a stand-in in car 3 is stored as 103). */}
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: source.colours.get(c.driver) ?? '#aaa599' }} />{/* Team dot, as on the map. */}
                   <span className="font-semibold">{c.driver}</span>{/* Driver code. */}
                   <span className="ml-auto w-14 text-right text-xs">{extra[i]?.gap}</span>{/* Gap to the leader. */}

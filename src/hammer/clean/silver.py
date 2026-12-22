@@ -6,7 +6,7 @@ WHY: silver is "clean and typed": real timestamps, units fixed, bad rows removed
 HOW IT STAYS SAFE TO RE-RUN: like bronze, each session gets a manifest. A session is skipped if its silver manifest is newer
      than its bronze manifest, unless force=True.
 USED BY: build.py (`hammer build`) and orchestration/definitions.py (Dagster asset silver_session_tables).
-USES: rules.py, checks.py, config.py.
+USES: rules.py, checks.py, history.py (races before 2023), config.py.
 SAFE TO CHANGE: the list of copied tables in SIMPLE_TABLES.
 """
 
@@ -14,7 +14,7 @@ import json  # Manifest files.
 
 import polars as pl  # Tables.
 
-from hammer.clean import checks, rules  # Cleaning rules and quality checks.
+from hammer.clean import checks, history, rules  # Quality checks, races before 2023, cleaning rules.
 from hammer.config import BRONZE_DIR, SILVER_DIR  # Where bronze is and where silver goes.
 
 SIMPLE_TABLES = {  # Tables that only need typed times and duplicates removed. Table -> columns that make a row unique.
@@ -57,19 +57,24 @@ def tidy(table: str, df: pl.DataFrame) -> tuple[pl.DataFrame, int]:  # Types tim
     return df, before - df.height  # Clean table and how many duplicates were removed.
 
 
-def build_session(s: dict) -> dict:  # Cleans one session; returns row counts and rows dropped per rule.
+def fix_stints(tables: dict, dropped: dict) -> None:  # Drops tyre stints that cannot be right, and counts them.
+    if "stints" not in tables or tables["stints"].is_empty():  # No stints for this session.
+        return  # Nothing to fix.
+    # OpenF1 sometimes lists a stint that ends before it starts (lap 1 to lap 0: no lap driven).
+    bad = tables["stints"]["lap_end"] < tables["stints"]["lap_start"]  # True for those rows.
+    dropped["stints_end_before_start"] = int(bad.sum())  # Count them...
+    tables["stints"] = tables["stints"].filter(~bad.fill_null(False))  # ...and drop them. Unknown ends are kept.
+    st = tables["stints"].sort("driver_number", "stint_number")  # In order per car.
+    overlap = (st["lap_end"] >= st.select(pl.col("lap_start").shift(-1).over("driver_number"))["lap_start"]).fill_null(False)  # Ends on or after the car's NEXT stint starts.
+    dropped["stints_overlapping_next"] = int(overlap.sum())  # Count them (e.g. 2025 Australia: stints 2 and 4 both cover lap 2)...
+    tables["stints"] = st.filter(~overlap)  # ...and drop the earlier one; the later record is taken as the correction.
+
+
+def openf1_tables(s: dict) -> tuple[dict, dict]:  # Every silver table of one modern session, and the rows dropped per rule.
     dropped = {}  # Rule -> rows dropped.
     tables = {}  # Silver table name -> table.
     for name in SIMPLE_TABLES:  # The simple tables first; pit is needed by the lap rules.
         tables[name], dropped[f"{name}_duplicate"] = tidy(name, read_bronze(name, s))  # Clean and count.
-    if not tables["stints"].is_empty():  # OpenF1 sometimes lists a stint that ends before it starts (lap 1 to lap 0: no lap driven).
-        bad = tables["stints"]["lap_end"] < tables["stints"]["lap_start"]  # True for those rows.
-        dropped["stints_end_before_start"] = int(bad.sum())  # Count them...
-        tables["stints"] = tables["stints"].filter(~bad.fill_null(False))  # ...and drop them. Unknown ends are kept.
-        st = tables["stints"].sort("driver_number", "stint_number")  # In order per car.
-        overlap = (st["lap_end"] >= st.select(pl.col("lap_start").shift(-1).over("driver_number"))["lap_start"]).fill_null(False)  # Ends on or after the car's NEXT stint starts.
-        dropped["stints_overlapping_next"] = int(overlap.sum())  # Count them (e.g. 2025 Australia: stints 2 and 4 both cover lap 2)...
-        tables["stints"] = st.filter(~overlap)  # ...and drop the earlier one; the later record is taken as the correction.
 
     raw_car = read_bronze("car_data", s)  # Raw telemetry.
     laps_raw = read_bronze("laps", s)  # Raw laps.
@@ -98,7 +103,12 @@ def build_session(s: dict) -> dict:  # Cleans one session; returns row counts an
     session_end = laps["end"].max() if not laps.is_empty() else None  # When the last lap ended; closes any period still running.
     tables["track_status"] = rules.track_status_periods(rc, session_end) if not rc.is_empty() else pl.DataFrame()  # Yellow/SC/VSC/red periods.
     tables |= {"laps": laps, "telemetry_dist": tele, "corners": corners}  # Add the lap-based tables.
+    return tables, dropped  # For build_session().
 
+
+def build_session(s: dict) -> dict:  # Cleans one session, checks it and saves it; returns row counts and rows dropped per rule.
+    tables, dropped = history.build_tables(s) if s.get("source") else openf1_tables(s)  # Races before 2023 come from other sources (clean/history.py).
+    fix_stints(tables, dropped)  # The same rule for every source.
     rows = {}  # Table -> rows written.
     for name, df in tables.items():  # Check and save each table.
         df = checks.validate(name, df)  # CAREFUL: raises (stops the build) if any quality rule fails.
@@ -152,6 +162,6 @@ def build_silver(season: int | None = None, force: bool = False, log=print) -> l
             results.append({**s, "skipped": True})  # Note it.
             continue  # Skip; this keeps re-runs fast.
         result = build_session(s)  # Do the work.
-        log(f"{label}: {result['rows']['telemetry_dist']} telemetry rows, {result['rows']['corners']} corner rows")  # Progress line.
+        log(f"{label}: {result['rows'].get('telemetry_dist', 0)} telemetry rows, {result['rows'].get('corners', 0)} corner rows")  # Progress line.
         results.append({**s, "skipped": False, **result})  # Keep it.
     return results  # Every session handled.

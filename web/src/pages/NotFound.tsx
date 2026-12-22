@@ -1,7 +1,7 @@
 // WHAT: the 404 page, shown for any address that is not a page. Set like a race classification: this page did not finish.
 import { Link, useLocation } from 'react-router-dom' // Links; the address that was asked for.
 
-const PAGES = [['/', 'Races', 'Every race since 2023, replayed'], ['/season', 'Season', 'Standings and pace'], // Where to go instead:
+const PAGES = [['/', 'Races', 'Every race since 2000, replayed'], ['/season', 'Season', 'Standings and pace'], // Where to go instead:
   ['/results', 'The result', 'What the model found'], ['/ask', 'Ask', 'Questions in plain English']] // address, name, what is there.
 
 export default function NotFound() { // The page.

@@ -19,6 +19,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`src/hammer/cli.py`](../src/hammer/cli.py) | the `hammer` command-line tool. Each command is one short word you type in a terminal. |
 | [`src/hammer/config.py`](../src/hammer/config.py) | one place for every folder path and project-wide setting. |
 | [`src/hammer/ingest/bronze.py`](../src/hammer/ingest/bronze.py) | downloads every Race, Qualifying and Sprint session from OpenF1 and saves each raw table as a Parquet file (the "bronze" layer). |
+| [`src/hammer/ingest/history.py`](../src/hammer/ingest/history.py) | downloads the races from before OpenF1 (2000 to 2022) and gives each one the same bronze "done" marker as a modern race. |
 | [`src/hammer/locked.py`](../src/hammer/locked.py) | picks the last 6 races of 2026 and writes them to config/locked_races.toml. |
 | [`src/hammer/orchestration/definitions.py`](../src/hammer/orchestration/definitions.py) | tells Dagster which data "assets" this project builds. An asset is a named piece of data Dagster knows how to make. |
 | [`src/hammer/sources/openf1.py`](../src/hammer/sources/openf1.py) | a small, polite client for the OpenF1 web API (https://openf1.org), our main data source. |
@@ -57,6 +58,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`src/hammer/clean/checks.py`](../src/hammer/clean/checks.py) | the data-quality rules every silver table must pass, written with Pandera (a library that checks tables). |
 | [`src/hammer/clean/rules.py`](../src/hammer/clean/rules.py) | the cleaning rules that turn raw bronze tables into tidy silver tables. Every function here is "pure": |
 | [`src/hammer/clean/silver.py`](../src/hammer/clean/silver.py) | builds the silver layer: for each session already in bronze, reads its raw tables, cleans them (rules.py) |
+| [`src/hammer/clean/history.py`](../src/hammer/clean/history.py) | turns the 2000-2022 downloads into the same silver tables a modern race has. |
 
 ## 3. Explore and test the idea (Phase 1)
 
@@ -144,6 +146,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 |---|---|
 | [`tests/test_api.py`](../tests/test_api.py) | tests for Phase 7: every API endpoint, the replay clock (including an 8x WebSocket replay), the /ask SQL guard |
 | [`tests/test_bronze.py`](../tests/test_bronze.py) | tests for ingest/bronze.py with a fake OpenF1 (no internet) and a temporary lake folder. |
+| [`tests/test_history.py`](../tests/test_history.py) | tests for the races before 2023, on a tiny made-up race. |
 | [`tests/test_build.py`](../tests/test_build.py) | tests for the incremental gold build (build.py + dbt/models/gold/fct_lap_style.sql) and the published dbt docs. |
 | [`tests/test_confirm_test.py`](../tests/test_confirm_test.py) | tests for explore/confirm_test.py on made-up lap tables, so no internet is needed. |
 | [`tests/test_features.py`](../tests/test_features.py) | tests for model/features.py: lap pairs, and the NO-FUTURE rule from docs/results/question.md section 4. |

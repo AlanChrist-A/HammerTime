@@ -106,7 +106,7 @@
 
 **✅ Done when:** CI is green, `docker compose up` runs the API, the lake is on R2 and Drive, and the public link works.
 
-**Changed on 2026-12-10:** R2 is replaced by Google Drive (R2 needs a card on file): `hammer sync` uploads the lake to Google Drive with rclone. CI also builds the Docker image. The site is uploaded with `npm run deploy` (wrangler direct upload, now Cloudflare Workers static assets; live at https://hammer-time.hammer-time-web.workers.dev), because the exported data is git-ignored and Cloudflare cannot build it from GitHub. CI runs `dbt parse` (no data in CI); dbt data tests run in `hammer build`.
+**Changed on 2026-12-10:** R2 is replaced by Google Drive (R2 needs a card on file): `hammer sync` uploads the lake to Google Drive with rclone. CI also builds the Docker image. The site is uploaded with `npm run deploy` (wrangler direct upload, now Cloudflare Workers static assets; live at https://hammertime.alanchrist.workers.dev), because the exported data is git-ignored and Cloudflare cannot build it from GitHub. CI runs `dbt parse` (no data in CI); dbt data tests run in `hammer build`.
 
 ---
 
@@ -168,6 +168,13 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - `SEASONS` in `config.py` now runs up to the current year, so 2027 is picked up without a code change.
 - Windows Task Scheduler runs `scripts/weekly_update.ps1` every Monday 09:00 (task "HammerTime weekly update"); logs in `data/logs/`.
 - The model is not retrained by the update: the core result stays frozen after the locked test.
+
+## Added after Phase 21: races from 2000 to 2022
+**Why:** OpenF1 starts in 2023 and F1's own archive has been locked since October 2026, so older races need other open sources.
+
+**As built:** `hammer history` downloads Jolpica's database file (2000-2017 lap times and positions) and f1-lab-data (2018-2022 with telemetry). `clean/history.py` turns them into the same silver tables, so gold, the API and the website needed almost no special code. Each old race has the track layout of its year. Races only: no Qualifying or Sprints. The ML data stays 2023 on (`model/features.py`), so the frozen result does not change.
+
+**Known limits:** before 2018 safety-car laps cannot be marked, so "clean" laps and season pace include them. Start lines on seven layouts F1 left before 2018 are good to about 5 % of a lap.
 
 ## Phase 22: Short AWS run
 **Terms:** **S3** (AWS file storage), **Athena** (runs SQL on files in S3 and charges per data scanned), **Terraform** (describes cloud resources in code so they can be created and destroyed).

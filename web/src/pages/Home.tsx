@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react' // State, side effects, cached values; a style type.
 import { Link } from 'react-router-dom' // Links to other pages.
 import TrackMap from '../components/TrackMap' // The canvas map.
-import { Status } from '../components/ui' // Loading / error line.
+import { Status, YearPicker } from '../components/ui' // Loading / error line, season menu.
 import { coreResult, events, seasons, stints, timeline, track } from '../lib/data' // Data loaders.
 import { randomMoment, ReplaySource } from '../lib/replay' // Browser replay, and where to join it.
 import { towerRows } from '../lib/tower' // Gaps between cars.
@@ -76,7 +76,7 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
             : <div className="grid min-h-[320px] place-items-center" style={{ height: mapHeight }}><Status error={data.error} what="race" /></div>}{/* Loading. */}
         </div>
         <p className="text-[15px] leading-relaxed text-neutral-300">{/* What this is, in one sentence. */}
-          Every Formula 1 race since 2023, replayed lap by lap from public timing data, with the tools to see where it was won.
+          Every Formula 1 race since 2000, replayed lap by lap from public timing data, with the tools to see where it was won.
         </p>
       </div>
       <aside className="min-w-0">{/* The running order, like a programme's entry list. */}
@@ -88,7 +88,7 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
           {cars.slice(0, 12).map((c, i) => ( // The first twelve fill the column.
             <li key={c.number} className={`flex items-center gap-3 border-b border-line py-[7px] ${c.status === 'stopped' ? 'opacity-40' : ''}`}>{/* One car. */}
               <span className="w-5 text-right text-xs text-neutral-500">{c.position ?? i + 1}</span>{/* Position. */}
-              <span className="display w-9 text-right text-[1.6rem] leading-none">{c.number}</span>{/* Car number, programme style. */}
+              <span className="display w-9 text-right text-[1.6rem] leading-none">{c.number % 100}</span>{/* Car number, programme style (% 100: a stand-in in car 3 is stored as 103). */}
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: source?.colours.get(c.driver) ?? '#aaa599' }} />{/* Team dot (same as the map). */}
               <span className="text-sm font-semibold">{c.driver}</span>{/* Driver code. */}
               <span className="est ml-auto text-xs text-neutral-400">{i ? gaps[i]?.gap : 'Leader'}</span>{/* Gap (estimated). */}
@@ -103,11 +103,9 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
 
 function Timetable({ years, shown, races, cover, onYear, onRace }: { // The season's rounds as tabs along the foot of the cover.
   years: number[]; shown: number | null; races: RaceEvent[]; cover?: RaceEvent; onYear: (y: number) => void; onRace: (ev: RaceEvent) => void }) {
-  return ( // Seasons on the left, one tab per round on the right.
+  return ( // The season on the left, one tab per round on the right.
     <nav aria-label="Season and round" className="flex flex-col gap-3 border-t-2 border-ink pt-3 lg:flex-row lg:items-stretch">{/* Tabs row. */}
-      <div className="flex gap-1">{/* Season tabs. */}
-        {years.map((y) => <button key={y} onClick={() => onYear(y)} className={`btn ${y === shown ? 'btn-on' : ''}`}>{y}</button>)}{/* One per season. */}
-      </div>
+      <YearPicker years={years} year={shown} onYear={onYear} />{/* Season menu. */}
       <ol className="grid flex-1 grid-cols-6 gap-px sm:grid-cols-12 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">{/* One tab per round. */}
         {races.map((ev) => ( // Each round with race data.
           <li key={ev.meeting_key}>{/* One tab. */}
@@ -196,7 +194,7 @@ function Result() { // The one ML question and its honest answer.
 }
 
 const STAGES: [string, string][] = [ // How the data is made, in order: name and one fact each.
-  ['OpenF1', 'Free public timing data from 2023 on: laps, positions, tyres, weather, car telemetry.'],
+  ['Sources', 'Free public data: lap times from 2000 (Jolpica), full timing and car telemetry from 2018 (TracingInsights, OpenF1).'],
   ['Bronze', 'Raw downloads kept as they arrived, so any step can be rebuilt.'],
   ['Silver', 'Cleaned with Polars; Pandera rules stop the build on bad rows.'],
   ['Gold', 'dbt models on DuckDB, each with data tests.'],
