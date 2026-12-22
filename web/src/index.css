@@ -1,40 +1,63 @@
-/* WHAT: the site's only CSS file. Tailwind makes the utility classes; @theme sets our colours and font.
-   COLOUR RULE (60-30-10): 60% pitch black ground, 30% white and neutral greys (text, lines, the track),
-   10% Hammer red for actions and highlights only. Team and tyre colours are data, not decoration. */
-@import "@fontsource-variable/archivo/wdth.css"; /* Archivo, self-hosted (no Google request), with its width axis. */
+/* WHAT: the site's only CSS file. Tailwind makes the utility classes; @theme sets our colours and fonts.
+   LOOK: a race-day programme printed in white ink on black card. Rules (lines) instead of boxes, condensed caps for
+   headlines, one spot red for the main action. Team and tyre colours are data, not decoration. See DESIGN.md. */
+@import "@fontsource-variable/big-shoulders"; /* Big Shoulders: condensed headline caps, self-hosted (no Google request). */
+@import "@fontsource-variable/geist"; /* Geist: text and tables, with even-width digits. */
 @import "tailwindcss"; /* Loads Tailwind. */
 
-@theme { /* Our own names, usable as classes like bg-pit or text-hammer. */
-  --color-hammer: #e10600; /* The 10%: F1-style red. */
-  --color-pit: #0b0b0b; /* Panels: a step above black, no blue tint. */
-  --color-line: #1c1c1c; /* Hairlines between rows and around panels. */
-  --font-sans: "Archivo Variable", system-ui, sans-serif; /* One family for everything; width changes do the rest. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* Strong ease-out for presses and reveals. */
+@theme { /* Our own names, usable as classes like text-ink or bg-hammer. */
+  --color-ink: #f4f1ea; /* The white ink: text, rules, the track line. Slightly warm, like ink on card. */
+  --color-hammer: #e10600; /* The one spot colour: main actions, the start line, the live marker. */
+  --color-hammer-ink: #ff4136; /* The same red made lighter for small red text, so it stays readable on black. */
+  --color-pit: #000000; /* Old panel colour name: now plain black card (the programme has no grey boxes). */
+  --color-line: #2f2d29; /* Faint ink rules between rows. */
+  /* Greys tinted warm, like thinned ink, so every page using Tailwind's grey names matches the card. */
+  --color-neutral-100: #f4f1ea; --color-neutral-200: #e2ded4; --color-neutral-300: #c9c4b8; --color-neutral-400: #aaa599;
+  --color-neutral-500: #8d887d; --color-neutral-600: #6b675e; --color-neutral-700: #4a4741; --color-neutral-800: #2f2d29;
+  --color-neutral-900: #1c1b18; --color-neutral-950: #100f0d;
+  --font-sans: "Geist Variable", system-ui, sans-serif; /* Text and tables. */
+  --font-display: "Big Shoulders Variable", "Geist Variable", sans-serif; /* Headlines. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* Strong ease-out (exponential feel) for presses and the map unfolding. */
 }
 
 body { /* The page itself. */
-  @apply bg-black text-neutral-100 antialiased; /* Pitch black ground, white text, smooth letters. */
+  @apply bg-black font-sans text-ink antialiased; /* Black card, white ink, smooth letters. */
   font-variant-numeric: tabular-nums; /* Every digit the same width, so times and gaps line up in columns. */
 }
 
-.display { font-stretch: 112%; font-weight: 800; letter-spacing: -0.02em; } /* Wide, heavy headings: the motorsport voice. */
-.label { @apply text-xs uppercase text-neutral-500; letter-spacing: 0.08em; } /* Small column and field names. */
+.display { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; line-height: 0.88; letter-spacing: -0.01em; } /* Headline caps. */
+.label { @apply text-[11px] font-medium uppercase text-neutral-500; letter-spacing: 0.14em; } /* Column heads and field names. */
+.pageno { @apply text-[11px] font-medium uppercase text-neutral-500; letter-spacing: 0.2em; } /* The programme page number, "P. 04". */
+.est { text-decoration: underline dashed; text-decoration-color: #6b675e; text-underline-offset: 4px; } /* Dashed = an estimate, not a measurement. */
 
-/* Buttons and chips: one shape everywhere. Press = shrink a little (feels physical). */
-.btn { @apply inline-flex items-center gap-1 rounded-md border border-line bg-pit px-3 py-1 text-sm text-neutral-300; /* Normal button: hairline border, dark panel. */
-  transition: background-color 150ms ease, color 150ms ease, transform 120ms var(--ease-out); }
-.btn:hover { @apply bg-neutral-900 text-white; } /* Hover: lighter. */
+/* Buttons: printed tabs with square corners. Press = shrink a little (feels physical). */
+.btn { @apply inline-flex items-center justify-center gap-1 border border-neutral-700 px-3 py-1.5 text-[13px] font-medium text-neutral-200; /* Normal: a ruled box. */
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms var(--ease-out); }
+.btn:hover { @apply border-ink text-ink; } /* Hover: the rule turns full ink. */
 .btn:active { transform: scale(0.97); } /* Pressed: shrinks a little. */
-.btn-on { @apply border-white bg-white text-black; } /* The chosen option. */
-.btn-on:hover { @apply bg-white text-black; } /* Chosen button stays white on hover. */
-.btn-red { @apply border-hammer bg-hammer font-semibold text-white; } /* The one main action. */
-.btn-red:hover { @apply bg-hammer text-white; } /* Red button stays red on hover. */
+.btn-on, .btn-on:hover { @apply border-ink bg-ink text-black; } /* The chosen option: printed solid. */
+.btn-red, .btn-red:hover { @apply border-hammer bg-hammer text-white; font-family: var(--font-display); font-weight: 800; /* The one main action: */
+  text-transform: uppercase; letter-spacing: 0.04em; font-size: 1.05rem; } /* spot red, headline caps. */
+.btn-red:hover { background: #f21a12; } /* A touch brighter on hover. */
+
+/* The fold-out map: three panels with creases; it opens from the centre panel when a race loads. */
+.fold { position: relative; background: linear-gradient(to right, #070706 33.333%, #000 33.333% 66.666%, #070706 66.666%); } /* Outer panels a shade lighter: folded card. */
+.fold::before, .fold::after { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; pointer-events: none; /* One crease... */
+  background: linear-gradient(to bottom, transparent, #2f2d29 12%, #2f2d29 88%, transparent); } /* ...fading at the card edges. */
+.fold::before { left: 33.333%; } /* First crease. */
+.fold::after { left: 66.666%; } /* Second crease. */
+.unfold { animation: unfold 1100ms var(--ease-out) both; } /* Played once when the map appears. */
+@keyframes unfold { /* Centre panel first, then both side panels swing out. */
+  from { clip-path: inset(0 33.333% 0 33.333%); opacity: 0.4; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
 
 /* The browser's own parts, themed so nothing shows its default blue. */
 ::selection { background: var(--color-hammer); color: #fff; } /* Selected text. */
-:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } /* Keyboard focus ring. */
-html { color-scheme: dark; scrollbar-color: #2a2a2a #000; } /* Dark scrollbars and form controls. */
-input, select, textarea { caret-color: var(--color-hammer); } /* Red text cursor. */
-a { text-underline-offset: 3px; } /* Underlines sit clear of the letters. */
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; } /* Keyboard focus ring. */
+html { color-scheme: dark; scrollbar-color: #4a4741 #000; } /* Dark scrollbars and form controls. */
+input, select, textarea { caret-color: var(--color-hammer); accent-color: var(--color-hammer); } /* Red text cursor and slider. */
+select, input[type="text"], textarea { @apply border border-neutral-700 bg-black text-ink; border-radius: 0; } /* Form fields as ruled boxes. */
+a { text-underline-offset: 4px; } /* Underlines sit clear of the letters. */
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } } /* Respect "reduce motion". */
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } } /* Respect "reduce motion". */

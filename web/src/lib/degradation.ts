@@ -55,5 +55,5 @@ export function degFits(points: DegPoint[]): DegFit[] { // One fitted line per c
 
 export const COMPOUNDS = ['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET'] // Softest to wettest.
 export const COMPOUND_COLOUR: Record<string, string> = { // Pirelli's sidewall colours.
-  SOFT: '#ef4444', MEDIUM: '#eab308', HARD: '#e4e4e7', INTERMEDIATE: '#22c55e', WET: '#3b82f6',
+  SOFT: '#ef4444', MEDIUM: '#eab308', HARD: '#e2ded4', INTERMEDIATE: '#22c55e', WET: '#3b82f6',
 }

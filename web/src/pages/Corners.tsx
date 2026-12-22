@@ -29,19 +29,19 @@ export default function Corners() { // The page.
           {drivers.map((d) => <option key={d}>{d}</option>)}{/* One option per driver. */}
         </select></>}>{/* End of the menu. */}
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]"> {/* Map and table side by side on big screens. */}
-        <section className="rounded-xl border border-line bg-pit p-4"> {/* Heatmap. */}
+        <section className="border-t border-ink/60 pt-4"> {/* Heatmap. */}
           <svg viewBox={`-20 -20 ${S + 40} ${S * (trk?.aspect ?? 1) + 40}`} className="w-full">{/* The map, sized to the track shape. */}
-            <path d={line} fill="none" stroke="#404040" strokeWidth={6} strokeLinejoin="round" /> {/* Track. */}
+            <path d={line} fill="none" stroke="#f4f1ea" strokeWidth={2.5} strokeLinejoin="round" /> {/* Track: a thin white-ink line, as on the other maps. */}
             {view.map((c) => { const [x, y] = xy(pointAt(points, c.progress)); return ( // One dot per corner.
               <g key={c.corner}>{/* One corner. */}
-                <circle cx={x} cy={y} r={11} fill={heat(c.lost)} />{/* Its dot, green to red. */}
+                <circle cx={x} cy={y} r={11} fill={heat(c.lost)} stroke="#000" strokeWidth={3} />{/* Its dot, green to red. */}
                 <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#000">{c.corner}</text>
               </g>
             ) })}
           </svg>
           <p className="text-xs text-neutral-500">Green = as fast as the best driver at the apex, red = 8+ km/h slower. {real ? '' : 'Schematic oval: run `hammer tracks` for the real circuit.'} Corners are found from the speed trace, so numbers may differ from official turns.</p>{/* How to read the colours. */}
         </section>
-        <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4"> {/* Table. */}
+        <section className="overflow-x-auto border-t border-ink/60 pt-4"> {/* Table. */}
           <table className="w-full text-right text-sm">{/* The table. */}
             <thead className="text-xs text-neutral-400">{/* Column titles. */}
               <tr><th className="text-left">Corner</th><th>Brakes at</th><th>Min km/h</th><th>Best (who)</th><th>Lost</th><th>Exit km/h</th></tr>{/* The titles. */}

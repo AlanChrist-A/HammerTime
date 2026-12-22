@@ -25,13 +25,13 @@ export default function Anomalies() { // The page.
     <Page title="Unusual laps" back={key} tools={<><span className="text-neutral-400">{rows.length} flagged</span></>}>{/* Frame with the count of flagged laps. */}
       {!rows.length && <p className="text-neutral-400">Too few racing laps in this race for the model to learn what normal looks like.</p>}{/* Nothing flagged. */}
       {rows.length > 0 && ( // Some flagged: the chart.
-        <section className="rounded-xl border border-line bg-pit p-4">{/* The chart box. */}
+        <section className="border-t border-ink/60 pt-4">{/* The chart box. */}
           <div className="mb-1 text-xs text-neutral-400">Each dot is a flagged lap; bigger and redder = more unusual. Click a dot to watch it.</div>{/* How to read it. */}
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Dot chart. */}
             {drivers.map((d) => ( // One row per driver.
               <g key={d}>{/* The driver's row. */}
-                <line x1={PAD} x2={W - 10} y1={y(d)} y2={y(d)} stroke="#27272a" /> {/* Faint row line. */}
-                <text x={PAD - 6} y={y(d) + 4} fill="#a3a3a3" fontSize="11" textAnchor="end">{d}</text>
+                <line x1={PAD} x2={W - 10} y1={y(d)} y2={y(d)} stroke="#2f2d29" /> {/* Faint row line. */}
+                <text x={PAD - 6} y={y(d) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{d}</text>
               </g>
             ))}
             {rows.map((r) => ( // One dot per flagged lap, linked to the replay.
@@ -42,13 +42,13 @@ export default function Anomalies() { // The page.
               </Link>
             ))}
             {Array.from({ length: Math.floor(maxLap / 10) + 1 }, (_, i) => i * 10).map((l) => ( // Lap labels every 10 laps.
-              <text key={l} x={x(l)} y={H - 8} fill="#a3a3a3" fontSize="11" textAnchor="middle">L{l}</text>
+              <text key={l} x={x(l)} y={H - 8} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text>
             ))}
           </svg>
         </section>
       )}
       {rows.length > 0 && ( // The table of flagged laps.
-        <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">{/* Scrolls sideways on a phone. */}
+        <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Scrolls sideways on a phone. */}
           <table className="w-full text-sm">{/* The table. */}
             <thead className="text-left text-xs text-neutral-400">{/* Column titles. */}
               <tr><th>#</th><th>Driver</th><th className="text-right">Lap</th><th className="text-right">Lap time</th>
@@ -61,9 +61,9 @@ export default function Anomalies() { // The page.
                   <td className="font-semibold">{r.driver}</td>{/* Driver. */}
                   <td className="text-right">{r.lap_number}</td>{/* Lap number. */}
                   <td className="text-right">{r.lap_time?.toFixed(3) ?? '—'}</td>{/* Lap time. */}
-                  <td className={`text-right ${r.lap_delta > 0 ? 'text-hammer' : 'text-green-400'}`}>{/* vs normal: red if slower, green if faster. */}
+                  <td className={`text-right ${r.lap_delta > 0 ? 'text-hammer-ink' : 'text-green-400'}`}>{/* vs normal: red if slower, green if faster. */}
                     {r.lap_delta > 0 ? '+' : ''}{r.lap_delta.toFixed(2)} s</td>{/* e.g. +4.43 s. */}
-                  <td className="pl-4">{reasonText(r)}{r.yellow && <span className="ml-2 rounded bg-yellow-400 px-1 text-xs text-black">yellow</span>}</td>{/* The main reason, and a yellow-flag tag. */}
+                  <td className="pl-4">{reasonText(r)}{r.yellow && <span className="ml-2 bg-yellow-400 px-1 text-xs text-black">yellow</span>}</td>{/* The main reason, and a yellow-flag tag. */}
                   <td className="pl-4 text-neutral-400">{r.compound ?? '—'}{r.tyre_age != null ? ` · ${r.tyre_age} laps` : ''}</td>{/* Tyre and its age. */}
                   <td className="text-right">{r.score.toFixed(2)}</td>{/* How unusual. */}
                   <td className="text-right"><Link to={replayLink(key, r)} className="btn">Watch</Link></td>{/* Jump to this lap in the replay. */}

@@ -146,6 +146,11 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - Docker runs as a normal user, not root.
 - Checked and clean: no secrets in git history, npm audit 0, all SQL text built only from fixed constants. Two Python advisories (lightgbm 4.7.0, pillow 13.0.0) have no fixed version yet; Dependabot will raise them when one ships.
 
+## Redesign: Race Programme (2026-12-22)
+- The website now looks like a printed race-day programme instead of a data dashboard: ruled lines, no rounded boxes, condensed headline caps, page numbers, one red for the main action. Chosen with the impeccable design workflow (`PRODUCT.md`, `.impeccable/`); the rules are in `DESIGN.md`.
+- Home is a cover: a live replay on a fold-out map, the running order beside it, one tab per round to change the race, and a race index with each winner (`events()` now returns `winner`, `winner_colour`, `race_laps`).
+- Maps show the official corner numbers; the sealed 2026 test score is now on the site (`/results/core` includes `locked`).
+
 ## Weekly update (after the core)
 - `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (if Ollama runs), deploys the site and backs up the lake. Does nothing when nothing is new.
 - `SEASONS` in `config.py` now runs up to the current year, so 2027 is picked up without a code change.

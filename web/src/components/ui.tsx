@@ -1,31 +1,43 @@
-// WHAT: the small building blocks every page shares: page header, panel, headline number, footnote, loading/error line.
-// WHY: one look everywhere, and each page only writes what is special about it.
+// WHAT: the small building blocks every page shares: page header, ruled block, headline number, footnote, loading/error line.
+// WHY: one look everywhere (a race-day programme), and each page only writes what is special about it.
 import type { ReactNode } from 'react' // The type of "anything React can show".
-import { Link } from 'react-router-dom' // Links between pages.
+import { Link, useLocation } from 'react-router-dom' // Links between pages; the current URL (for the page number).
 
-export function Page({ title, back, tools, children }: { title: string; back?: number; tools?: ReactNode; children: ReactNode }) { // The frame of a page: title, optional back link and controls.
-  return ( // A page: wide heading, optional controls, optional link back to the race replay, then the content.
-    <div className="space-y-5">{/* Space between the blocks. */}
-      <header className="flex flex-wrap items-end gap-x-4 gap-y-2 border-b border-line pb-3">{/* Heading row with a hairline under it. */}
-        <h1 className="display text-2xl sm:text-3xl">{title}</h1>{/* The page title. */}
-        {tools} {/* Pickers and filters for this page. */}
-        {back != null && <Link to={`/replay/${back}`} className="ml-auto text-sm text-neutral-400 hover:text-white">← Replay</Link>}{/* Link back to this race's replay. */}
+const PAGE_NO: Record<string, number> = { '': 1, replay: 2, compare: 3, corners: 4, ideal: 5, tyres: 6, battles: 7, weather: 8, // Each page's number
+  anomalies: 9, pit: 10, recap: 11, season: 12, results: 13, ask: 14 } // in the programme, in reading order.
+
+export function usePageNo(): string { // "P. 04" for the page on screen.
+  const first = useLocation().pathname.split('/')[1] ?? '' // e.g. "corners" from /corners/9590.
+  return `P. ${String(PAGE_NO[first] ?? 1).padStart(2, '0')}` // Two digits, like a printed page number.
+}
+
+export function Folio() { // The page number, set small and sideways in the right-hand margin like a printed folio.
+  return <span aria-hidden className="pageno fixed bottom-8 right-2.5 hidden !text-xs !text-neutral-400 [writing-mode:vertical-rl] lg:block">{usePageNo()}</span> // Large screens only.
+}
+
+export function Page({ title, back, tools, children }: { title: string; back?: number; tools?: ReactNode; children: ReactNode }) { // The frame of a page.
+  return ( // A page: big title, its controls, a link back to the race, a heavy rule, then the content.
+    <div className="space-y-8">{/* Space between the blocks. */}
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b-2 border-ink pb-4">{/* Title row over a heavy rule. */}
+        <h1 className="display text-5xl sm:text-7xl">{title}</h1>{/* The page title in headline caps. */}
+        {tools}{/* Pickers and filters for this page. */}
+        {back != null && <Link to={`/replay/${back}`} className="ml-auto text-sm text-neutral-400 underline decoration-neutral-700 hover:text-ink">Back to the race</Link>}{/* Link back to this race's replay. */}
       </header>
       {children}{/* The page body. */}
     </div>
   )
 }
 
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { // A bordered box.
-  return <section className={`rounded-xl border border-line bg-pit p-4 ${className}`}>{children}</section> // A bordered dark box.
+export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { // A ruled block (no box).
+  return <section className={`border-t border-ink/60 pt-4 ${className}`}>{children}</section> // A rule above, then the content.
 }
 
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) { // One headline number.
   return ( // One headline number:
-    <Panel>{/* in a box, */}
+    <Panel>{/* under a rule, */}
       <div className="label">{label}</div>{/* its name, */}
-      <div className="mt-1 text-2xl font-semibold">{value}</div>{/* the value, large, */}
-      {note && <div className="text-xs text-neutral-500">{note}</div>}{/* and an optional note. */}
+      <div className="display mt-2 text-4xl">{value}</div>{/* the value in headline caps, */}
+      {note && <div className="mt-1 text-xs text-neutral-500">{note}</div>}{/* and an optional note. */}
     </Panel>
   )
 }
@@ -36,6 +48,6 @@ export function Note({ children }: { children: ReactNode }) { // The small "how 
 
 export function Status({ error, what = 'data' }: { error: string; what?: string }) { // Shown while loading or after a failure.
   return error // An error, if there is one...
-    ? <p className="text-hammer">Could not load the {what}: {error}</p> // ...in red...
-    : <p className="animate-pulse text-neutral-500">Loading {what}…</p> // ...otherwise a pulsing "Loading" line.
+    ? <p className="text-hammer-ink">Could not load the {what}: {error}</p> // ...in red...
+    : <p className="text-neutral-500">Loading the {what}…</p> // ...otherwise a quiet "Loading" line.
 }

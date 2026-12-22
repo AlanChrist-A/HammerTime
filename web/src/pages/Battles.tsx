@@ -27,25 +27,25 @@ export default function Battles() { // The page.
 
   return ( // The page:
     <Page title="Battles" back={key} tools={<><span className="text-neutral-400">{battles.length} battles · {passes} passes</span></>}>{/* Frame with the counts. */}
-      <section className="rounded-xl border border-line bg-pit p-4">{/* The chart box. */}
+      <section className="border-t border-ink/60 pt-4">{/* The chart box. */}
         {!shown.length && <p className="text-sm text-neutral-400">No two cars stayed within 1 s for {MIN_LAPS} laps.</p>}{/* None found. */}
         {!!shown.length && ( // Some found: the chart.
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* The timeline. */}
             {[1, ...Array.from({ length: Math.floor(maxLap / 10) }, (_, i) => (i + 1) * 10)].map((l) => ( // Lap ticks.
               <g key={l}>{/* A lap grid line. */}
-                <line x1={x(l)} x2={x(l)} y1={TOP - 6} y2={H} stroke="#27272a" /> {/* Faint grid line. */}
-                <text x={x(l)} y={TOP - 10} fill="#a3a3a3" fontSize="11" textAnchor="middle">L{l}</text>
+                <line x1={x(l)} x2={x(l)} y1={TOP - 6} y2={H} stroke="#2f2d29" /> {/* Faint grid line. */}
+                <text x={x(l)} y={TOP - 10} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text>
               </g>
             ))}
             {shown.map((b, i) => { // One row per battle.
               const y = TOP + i * ROW + ROW / 2 // Middle of the row.
               return ( // One bar per battle:
                 <g key={`${b.a}-${b.b}-${b.start}`}>{/* The battle's group. */}
-                  <text x={LEFT - 8} y={y + 4} fill="#e5e5e5" fontSize="11" textAnchor="end">{b.a} – {b.b}</text>
+                  <text x={LEFT - 8} y={y + 4} fill="#e2ded4" fontSize="11" textAnchor="end">{b.a} – {b.b}</text>
                   <rect x={x(b.start) - 4} y={y - 6} width={x(b.end) - x(b.start) + 8} height="12" rx="6" fill="#e10600" opacity="0.35" /> {/* How long. */}
                   {b.passes.map((p) => ( // A white diamond on each lap with a pass.
                     <g key={p.lap}>{/* One pass mark. */}
-                      <path d={`M${x(p.lap)} ${y - 7} l6 7 l-6 7 l-6 -7 z`} fill="#fafafa" />
+                      <path d={`M${x(p.lap)} ${y - 7} l6 7 l-6 7 l-6 -7 z`} fill="#f4f1ea" />
                       <title>{`Lap ${p.lap}: ${p.by} passed ${p.on}`}</title> {/* Hover text. */}
                     </g>
                   ))}
@@ -56,7 +56,7 @@ export default function Battles() { // The page.
         )}
         {battles.length > SHOW && <p className="text-xs text-neutral-500">Showing the {SHOW} longest of {battles.length}.</p>}{/* Only the longest are drawn. */}
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">{/* The table box. */}
+      <section className="border-t border-ink/60 pt-4">{/* The table box. */}
         <table className="w-full text-right text-sm">{/* The table. */}
           <thead className="text-xs text-neutral-400">{/* Column titles. */}
             <tr><th className="text-left">Cars</th><th>Laps</th><th>Close laps</th><th>Closest</th><th className="text-left pl-4">Passes</th></tr>{/* The titles. */}

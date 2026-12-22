@@ -1,48 +1,224 @@
-# Design system
+---
+name: Hammer Time
+description: An unofficial F1 race-day programme, printed in white ink on black card, whose fold-out circuit map plays the race.
+colors:
+  ink: "#f4f1ea"
+  hammer: "#e10600"
+  hammer-ink: "#ff4136"
+  card: "#000000"
+  rule: "#2f2d29"
+  ink-200: "#e2ded4"
+  ink-300: "#c9c4b8"
+  ink-400: "#aaa599"
+  ink-500: "#8d887d"
+  ink-600: "#6b675e"
+  ink-700: "#4a4741"
+  ink-900: "#1c1b18"
+  ink-950: "#100f0d"
+  fold-panel: "#070706"
+typography:
+  display:
+    fontFamily: "Big Shoulders Variable, Geist Variable, sans-serif"
+    fontSize: "6rem"
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: "-0.01em"
+  headline:
+    fontFamily: "Big Shoulders Variable, Geist Variable, sans-serif"
+    fontSize: "3.75rem"
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Big Shoulders Variable, Geist Variable, sans-serif"
+    fontSize: "1.6rem"
+    fontWeight: 800
+    lineHeight: 1
+  body:
+    fontFamily: "Geist Variable, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.625
+    fontFeature: "tnum"
+  label:
+    fontFamily: "Geist Variable, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+    letterSpacing: "0.14em"
+rounded:
+  none: "0px"
+  dot: "9999px"
+spacing:
+  row: "7px"
+  gutter-sm: "20px"
+  gutter-lg: "40px"
+  section: "96px"
+components:
+  button:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink-200}"
+    rounded: "{rounded.none}"
+    padding: "6px 12px"
+  button-hover:
+    textColor: "{colors.ink}"
+  button-on:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.none}"
+  button-red:
+    backgroundColor: "{colors.hammer}"
+    textColor: "#ffffff"
+    typography: "{typography.title}"
+    rounded: "{rounded.none}"
+    padding: "12px 24px"
+  input:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "6px 8px"
+  team-dot:
+    rounded: "{rounded.dot}"
+    size: "10px"
+---
 
-The look of the Hammer Time website, written down so every new page matches. The code lives in
-[`web/src/index.css`](web/src/index.css) (colours, font, buttons) and [`web/src/components/ui.tsx`](web/src/components/ui.tsx) (page parts).
+# Design System: Hammer Time
 
-## Idea
+## Overview
 
-A pit-wall timing screen at night: a **thin white track on pitch black**, cars as **team-coloured dots**, and numbers
-that line up in columns. References: the OLED (pure black) mode of [f1-dash](https://f1-dash.com) and the track map of
-[MultiViewer](https://multiviewer.app). No gradients, no glow, no purple or navy.
+**Creative North Star: "The Race-Day Programme"**
 
-## Colour: the 60-30-10 rule
+The whole site is one printed race programme: warm white ink on black card, with one spot of red. You read it like paper. Lines (rules) split the page, not boxes. Headlines are tall, narrow capitals. Numbers sit in straight columns. The circuit map is a fold-out page with two creases, and it opens from the middle when a race loads. That map plays the race; it is the proof that the data is real.
 
-| Share | Colour | Where |
-|---|---|---|
-| 60% | `#000000` black, panels `#0b0b0b` (`bg-pit`), hairlines `#1c1c1c` (`border-line`) | Page ground, panels, row dividers |
-| 30% | White and neutral greys (`neutral-100` to `neutral-600`) | Text, the track line, axes, chosen buttons |
-| 10% | Hammer red `#e10600` (`hammer`) | The one main action per screen, the active nav link, start/finish line, fastest sector, highlighted numbers |
+The page is dense but calm. There are no cards, no rounded panels and no shadows. Depth comes only from the fold: the two outer panels of the map are a shade lighter than the middle one, like folded card. Team colours and tyre colours are data, not decoration, so they only appear as small dots and marks.
 
-Team colours and Pirelli tyre colours are **data**, not decoration, so they sit outside the rule.
+The site must not look like a generic dashboard (panels, pills, a timing table in a box), and must not look like gamer racing art (glows, gradients, speed lines, neon). It must not copy official F1 branding.
 
-## Type
+**Key Characteristics:**
+- White ink on pure black card, one spot red.
+- Rules instead of boxes: a 2px ink rule under every heading, 1px faint rules between rows.
+- A masthead with a double rule (2px, a 3px gap, then 1px).
+- Big Shoulders capitals for headlines and huge car numbers; Geist with even-width digits for everything else.
+- Dashed underline means "estimated"; solid means "measured".
+- A fold-out three-panel circuit map that unfolds from the centre.
+- A small sideways page number ("P. 02") in the right margin on large screens.
+- The favicon: a condensed white "H" on black whose crossbar is the red start line, with a double rule at its foot.
 
-One family: **Archivo** (self-hosted, variable width). Headings use the `display` class (wide 112%, weight 800).
-Small column names use `label` (uppercase, spaced). All digits are tabular (same width), so times line up. Monospace is
-used only for SQL.
+## Colors
 
-## Parts
+One warm white ink, a family of thinned-ink greys, black card, and a single spot red.
 
-| Part | Class / component | Rule |
-|---|---|---|
-| Button | `btn` | Hairline border; shrinks to 97% when pressed (120 ms, strong ease-out) |
-| Chosen option | `btn btn-on` | White with black text |
-| Main action | `btn btn-red` | At most one per screen |
-| Page | `<Page title back tools>` | Wide heading, controls, "← Replay" link, hairline under it |
-| Box | `<Panel>` | Bordered `bg-pit` box, 16 px padding |
-| Headline number | `<Stat label value note>` | Label above, value large |
-| Footnote | `<Note>` | Small grey text, at most 75 characters wide |
-| Loading / error | `<Status error what>` | One line; errors in red |
+### Primary
+- **Spot Red** (hammer): the one main action on a page ("Watch this race", Play/Pause), the red start line on the map and in the favicon, the active nav underline, text selection, the slider and text cursor.
+- **Readable Red** (hammer-ink): the same red, lighter, for small red text such as error lines. Spot red is too dark for small text on black.
 
-## Motion
+### Neutral
+- **Warm White Ink** (ink): all main text, headline capitals, every heavy rule, the track line on the map.
+- **Thinned Ink greys** (ink-200 to ink-950): warm greys, like ink watered down. ink-300 for body paragraphs, ink-400 for secondary text and quiet links, ink-500 for labels, notes and corner numbers, ink-600 for the dashed "estimate" underline and chevrons, ink-700 for button outlines, ink-900/950 for the hover wash and the flag strip under the slider.
+- **Faint Rule** (rule): the thin lines between rows and the map's creases.
+- **Black Card** (card): the page background everywhere.
+- **Folded Panel** (fold-panel): the two outer panels of the fold-out map, a shade lighter than black.
 
-The race replay is the motion. Everything else is still, except button presses and the arrow on race rows.
-"Reduce motion" in the operating system turns off transitions and stops the home page replay from auto-playing.
+### Named Rules
+**The One Spot Rule.** Red is the only colour of the programme itself. Use it for one main action per screen, the start line and the "you are here" marks. Never for decoration, never as a big fill.
 
-## Browser parts
+**The Data Colour Rule.** Team and tyre colours belong to the data. They appear only as dots, tyre marks and flag strips, never as backgrounds, borders or headings.
 
-Text selection is red, the keyboard focus ring is white, scrollbars and form controls are dark, the text cursor is red.
+**The Warm Grey Rule.** Every grey is from the warm ink family. Never use a cold or blue grey; it breaks the "ink on card" feel.
+
+## Typography
+
+**Display Font:** Big Shoulders Variable (falls back to Geist Variable, then sans-serif)
+**Body Font:** Geist Variable (falls back to system-ui)
+
+**Character:** Tall, heavy, narrow capitals shout like a programme cover; a clean modern sans with even-width digits keeps the timing tables tidy. Both fonts are self-hosted (no Google request).
+
+### Hierarchy
+- **Display** (800, 6rem to 8rem and up, line-height 0.88, uppercase): the race clock on the replay, and the circuit name set sideways down the left edge of the home page (sized to fit the height).
+- **Headline** (800, 3rem to 4.5rem, line-height 0.88, uppercase): page titles and section headings ("The 2026 season", "How it is made").
+- **Title** (800, 1.5rem to 1.9rem, uppercase): car numbers in the running order, winner codes, round numbers in the tabs, the wordmark, the red main button.
+- **Body** (400, 15px, line-height 1.625): standfirst and explanation paragraphs, kept to about 52 to 60 characters wide. Small notes are 12px and at most 75 characters wide.
+- **Label** (500, 11px, letter-spacing 0.14em, uppercase, ink-500): column heads, field names, the race issue line, the page number (letter-spacing 0.2em).
+
+### Named Rules
+**The Even Digits Rule.** All text uses tabular figures (every digit the same width), so times, gaps and positions line up in columns.
+
+**The Huge Number Rule.** Car numbers are set in display capitals, bigger than the driver code, like an entry list. The number is the identity; the dot is the team.
+
+**The Caps Only For Display Rule.** Big Shoulders is always uppercase and always heavy (800). Never set paragraphs or table cells in it.
+
+## Layout
+
+Content sits in one column up to 1440px wide, with 20px side padding on phones and 40px on large screens. The masthead stays stuck to the top on solid black.
+
+Home on large screens is three columns: the circuit name set sideways at poster size, the fold-out map in the middle, and a 300px running order on the right. Under it, a full-width row of season and round tabs. Sections further down the page are spaced far apart (96px). The replay page is map on the left and a 400px timing column on the right. On phones everything stacks in one column, the circuit name lies flat, the analysis tabs scroll sideways, and the page number in the margin is hidden.
+
+Rows in lists and tables are tight (about 7px above and below) and split by faint rules. Pages read top to bottom: heading, heavy rule, content.
+
+## Elevation & Depth
+
+The programme is flat paper. There are no shadows anywhere. Depth is shown only by the fold: the map's outer panels are a shade lighter than the centre, and two faint creases (1px lines that fade out at the top and bottom) mark the folds. Hovering a list row adds a very faint warm wash (ink-950), not a lift.
+
+### Named Rules
+**The Flat Card Rule.** Nothing floats. If something needs to stand apart, put a rule above it, not a shadow or a box.
+
+## Shapes
+
+Every corner is square: buttons, tabs, fields, the map, the flag badge. The only round shapes are data marks: team dots (about 10px) and the car dots on the map. Lines do the work boxes would do: a 2px ink rule under every heading and over every section, a 1px faint rule between rows, and a 1px ink rule (60% strength) above each ruled block.
+
+### Named Rules
+**The Rules Not Boxes Rule.** A group of things gets a rule above it, never a border around it. A full outline is allowed only for buttons and form fields (they are printed tabs).
+
+**The Dashed Means Estimated Rule.** A dashed underline (ink-600, 4px below the letters) marks any value that is estimated, such as gaps and car places. Measured values are never dashed. Every page with estimates keeps a short note saying so.
+
+## Components
+
+### Buttons
+Printed tabs with square corners. Pressing one shrinks it a little (to 97%), which feels physical.
+- **Shape:** square corners (0px), 1px outline in ink-700.
+- **Normal:** black card, ink-200 text, 13px medium, 6px by 12px padding.
+- **Hover / Focus:** the outline and text turn full white ink (160ms). Keyboard focus shows a 2px white-ink outline, 2px clear of the edge.
+- **Chosen (on):** printed solid: white ink fill, black text. Used for the active speed, season and round.
+- **Main action (red):** spot red fill, white text, Big Shoulders capitals at about 1.05rem, 12px by 24px padding. One per screen. Hover goes a touch brighter (#f21a12).
+
+### Inputs / Fields
+- **Style:** black card, 1px ink-700 outline, square corners, white ink text.
+- **Caret and slider:** spot red text cursor and slider.
+- **Focus:** the shared 2px white-ink focus outline.
+
+### Navigation
+The masthead: the wordmark "Hammer·Time" in display caps with a red middle dot, the issue line in label style (large screens only), then four links in 13px uppercase with wide letter-spacing. Links are ink-400 and turn white on hover; the open page is white with a 2px red underline. Under it sits the double rule. On phones the links drop to a second row.
+
+### Season and round tabs
+A row of buttons under a 2px rule: one per season, then one per round showing the round number in display caps and the 3-letter circuit name. The chosen round is printed solid. This is how you move around the programme: by handling its tabs.
+
+### Running order (entry list)
+Under a label heading and a 2px rule: position (small, ink-500), car number (huge display caps), team dot, driver code (semibold), and the gap on the right (dashed, because it is estimated). Rows are split by faint rules. A stopped car fades to 40%.
+
+### Race index
+A three-tier listing per race: the winner (team dot and code in display caps), then the Grand Prix name and place, then one small stat (laps and date). A thin chevron on the right slides right and turns red on hover. Races with no data fade to 40%.
+
+### Fold-out circuit map (signature)
+The circuit is a single 2.25px white-ink line on black card, with small corner numbers in ink-500 and a red start line. Cars are team-coloured dots ringed in black, with their driver code beside them. The map sits on three panels with two creases. When a race loads, it unfolds from the centre panel outward (1100ms, strong ease-out). With "reduce motion" switched on, it simply appears open.
+
+### Folio (page number)
+"P. 01" to "P. 14", small, ink-400, set sideways in the right margin, fixed near the bottom. Large screens only. Each page has its own number in reading order.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** put a 2px white-ink rule under every page title and over every big section.
+- **Do** use spot red (hammer) for one main action per screen, and readable red (hammer-ink) for any small red text.
+- **Do** set car numbers, race clocks and headlines in Big Shoulders capitals at weight 800.
+- **Do** give every estimated number a dashed underline, and keep the "estimated from lap timing" note nearby.
+- **Do** use the warm ink greys from index.css (Tailwind's neutral names are already warm there).
+- **Do** let the map unfold from the centre on load, and show it already open when motion is reduced.
+- **Do** give each new page a number in the folio list.
+
+### Don't:
+- **Don't** use cards, rounded panels, borders around groups, or shadows.
+- **Don't** use glows, gradients (other than the fold panels and creases), speed lines or neon.
+- **Don't** use team or tyre colours for anything but data marks.
+- **Don't** round any corner except data dots.
+- **Don't** add a second accent colour or a cold grey.
+- **Don't** load fonts or scripts from outside hosts; fonts are self-hosted.
+- **Don't** copy official F1 or F1 TV logos, fonts or styling.

@@ -1,94 +1,223 @@
-// WHAT: the home page. A live replay of the season's latest race plays at the top (white track, cars as dots on black),
-//       then every race of the chosen season as a timing-sheet list; click one to open its replay.
-import { useEffect, useMemo, useState } from 'react' // State, side effects, cached values.
-import { Link } from 'react-router-dom' // Links to the replay page.
+// WHAT: the home page, laid out like the cover of a race-day programme. The circuit name runs down the left edge, a
+//       fold-out map replays the race in the middle, the running order sits on the right, and the season's rounds run
+//       along the foot as tabs (click one to put that race on the cover). Below: the race index, the one ML result, and
+//       how the data is made.
+import { useEffect, useMemo, useState, type CSSProperties } from 'react' // State, side effects, cached values; a style type.
+import { Link } from 'react-router-dom' // Links to other pages.
 import TrackMap from '../components/TrackMap' // The canvas map.
 import { Status } from '../components/ui' // Loading / error line.
-import { events, seasons, timeline, track } from '../lib/data' // Data loaders.
+import { coreResult, events, seasons, stints, timeline, track } from '../lib/data' // Data loaders.
 import { ReplaySource } from '../lib/replay' // Browser replay.
+import { towerRows } from '../lib/tower' // Gaps between cars.
 import { outline } from '../lib/track' // Outline or oval.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { usePlayer } from '../lib/usePlayer' // The player.
 import type { RaceEvent } from '../lib/types' // Data shape.
 
+const raceKey = (ev: RaceEvent) => ev.sessions.find((s) => s.session === 'R')?.session_key // The race session of a weekend, if any.
+const dateText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) // "7 Dec 2026".
+
 export default function Home() { // The page.
   const years = useData(seasons, []) // Seasons we have.
-  const [year, setYear] = useState<number | null>(null) // The chosen one (null = newest).
+  const [year, setYear] = useState<number | null>(null) // The chosen season (null = newest).
   const shown = year ?? years.data?.at(-1) ?? null // The season on screen.
-  const list = useData(() => (shown ? events(shown) : Promise.resolve([])), [shown]) // Its races.
-  const races = (list.data ?? []).filter((ev) => ev.sessions.some((s) => s.session === 'R')) // Weekends with race data.
-  const latest = races.at(-1) // The hero race: the newest one.
+  const list = useData(() => (shown ? events(shown) : Promise.resolve([])), [shown]) // Its race weekends.
+  const races = (list.data ?? []).filter((ev) => raceKey(ev)) // Weekends with race data.
+  const [pick, setPick] = useState<number | null>(null) // The round put on the cover (null = the newest).
+  const cover = races.find((ev) => ev.meeting_key === pick) ?? races.at(-1) // The race on the cover.
 
   return ( // The page:
-    <div className="space-y-10">{/* Big gaps between the blocks. */}
-      {latest && <Hero ev={latest} />}{/* The auto-playing hero. */}
-      <section className="space-y-4">{/* The race list. */}
-        <div className="flex flex-wrap items-end gap-3 border-b border-line pb-3">{/* Heading row. */}
-          <h2 className="display text-2xl">{shown} races</h2>{/* e.g. "2026 races". */}
-          <div className="flex gap-1"> {/* Season picker. */}
-            {years.data?.map((y) => <button key={y} onClick={() => setYear(y)} className={`btn ${y === shown ? 'btn-on' : ''}`}>{y}</button>)}{/* One button per season. */}
-          </div>
-          {shown && <Link to={`/season/${shown}`} className="ml-auto text-sm text-neutral-400 hover:text-white">Season dashboard →</Link>}{/* Link to the season dashboard. */}
-        </div>
-        {(years.error || list.error) && <Status error={years.error || list.error} what="races (run `hammer export`)" />}{/* A load error. */}
-        <ol className="divide-y divide-line"> {/* One row per weekend, like a printed timing sheet. */}
-          {(list.data ?? []).map((ev) => <RaceRow key={ev.meeting_key} ev={ev} />)}{/* One row per race weekend. */}
-        </ol>
-      </section>
+    <div className="space-y-24">{/* Big gaps between the programme's sections. */}
+      <div className="space-y-6">{/* The cover and its tabs belong together. */}
+        {cover ? <Cover ev={cover} total={races.length} /> : <Status error={years.error || list.error} what="season" />}{/* The cover, or loading. */}
+        <Timetable years={years.data ?? []} shown={shown} races={races} cover={cover} // The rounds as tabs:
+          onYear={(y) => { setYear(y); setPick(null) }} onRace={(ev) => setPick(ev.meeting_key)} />{/* a new season starts on its newest race. */}
+      </div>
+      {shown && <RaceIndex year={shown} list={list.data ?? []} />}{/* Every race of the season. */}
+      <Result />{/* The ML finding. */}
+      <Making />{/* How the data is made. */}
     </div>
   )
 }
 
-function RaceRow({ ev }: { ev: RaceEvent }) { // One weekend in the list.
-  const race = ev.sessions.find((s) => s.session === 'R') // The race of the weekend, if we have it.
-  const body = ( // The same columns whether or not it links.
-    <>{/* A group with no box of its own: */}
-      <span className="w-8 text-neutral-500">{String(ev.round).padStart(2, '0')}</span> {/* Round number. */}
-      <span className="flex-1">{/* Name and place. */}
-        <span className="block font-semibold group-hover:text-white">{ev.meeting_name}</span>{/* Race name. */}
-        <span className="text-sm text-neutral-500">{ev.circuit_short_name}, {ev.country_name}</span>{/* Circuit and country. */}
-      </span>
-      <span className="hidden text-sm text-neutral-500 sm:block">{ev.date}</span>{/* Date, hidden on phones. */}
-      <span className="w-6 text-right text-neutral-600 transition-transform group-hover:translate-x-1 group-hover:text-hammer">→</span>{/* Arrow that slides on hover. */}
-    </>
-  )
-  return ( // The row:
-    <li>{/* One list item. */}
-      {race // Has a race session?
-        ? <Link to={`/replay/${race.session_key}`} className="group flex items-center gap-4 py-3 text-neutral-200 hover:bg-pit">{body}</Link> // Yes: the row links to its replay.
-        : <div className="flex items-center gap-4 py-3 opacity-40">{body}</div>}{/* No race: a faded row. */}
-    </li>
+function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first screen: one race, playing by itself.
+  const key = raceKey(ev)! // Its race session.
+  const data = useData(() => Promise.all([timeline(key), track(key).catch(() => null), stints(key).catch(() => [])]), [key]) // Replay, outline, tyres.
+  const source = useMemo(() => (data.data ? new ReplaySource(data.data[0]) : null), [data.data]) // The replay engine.
+  const { points } = useMemo(() => outline(data.data?.[1] ?? null), [data.data]) // Points to draw.
+  const p = usePlayer(source, key, 'browser') // The running replay.
+  useEffect(() => { // Start playing at 16x, a third into the race, unless the visitor asked for less motion.
+    if (!source) return // Not loaded yet.
+    p.seek(Math.min(600, source.duration / 3)) // A third in, where the race has spread out.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return // Users who turn off motion get a still map.
+    p.setSpeed(16); if (!p.playing) p.toggle() // 16x, then play.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per race.
+  }, [source]) // Run once the race has loaded.
+  const f = p.frame // The moment on screen.
+  const cars = f?.cars ?? [] // Running order.
+  const gaps = f && source ? towerRows(source, data.data?.[2] ?? [], cars, f.t) : [] // Gap to the leader per car.
+  const lap = cars.find((c) => c.status === 'running')?.lap ?? 0 // Leader's lap.
+  const wide = matchMedia('(min-width: 1024px)').matches // Large screen: the map fills a fixed height beside the running order.
+  const name = ev.circuit_short_name // Set huge down the left edge.
+  const size = Math.min(7.5, 46 / Math.max(name.length, 6)) // Longer names get smaller type, so they fit the page height (rem).
+
+  return ( // The cover:
+    <section className="grid gap-x-10 gap-y-6 lg:min-h-[calc(100svh-14rem)] lg:grid-cols-[auto_minmax(0,1fr)_300px]">{/* Name | map | running order. */}
+      <h1 className="display text-6xl lg:text-[var(--s)] lg:[writing-mode:vertical-rl] lg:rotate-180" style={{ '--s': `${size}rem` } as CSSProperties}>{/* The circuit, set down the edge. */}
+        {name}
+      </h1>
+      <div className="flex min-w-0 flex-col">{/* The map column. */}
+        <p className="pageno">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
+        <div key={key} className="fold unfold my-4 flex flex-1 flex-col justify-center border-y border-line">{/* The fold-out map; key = re-unfold per race. */}
+          {source // Loaded?
+            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} maxHeight={wide ? 520 : undefined} /> // The race, playing.
+            : <div className="grid h-[320px] place-items-center lg:h-[520px]"><Status error={data.error} what="race" /></div>}{/* Loading. */}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">{/* Standfirst and the main action. */}
+          <p className="max-w-[52ch] text-[15px] leading-relaxed text-neutral-300">{/* What this is, in one sentence. */}
+            Every Formula 1 race since 2023, replayed lap by lap from public timing data, with the tools to see where it was won.
+          </p>
+          <Link to={`/replay/${key}`} className="btn btn-red px-6 py-3">Watch this race</Link>{/* The one main action. */}
+        </div>
+      </div>
+      <aside className="min-w-0">{/* The running order, like a programme's entry list. */}
+        <div className="flex items-baseline justify-between border-b-2 border-ink pb-2">{/* Its heading. */}
+          <span className="label text-ink">Running order</span>{/* What it is. */}
+          <span className="label">Lap {lap}{ev.race_laps ? ` / ${ev.race_laps}` : ''}</span>{/* Leader's lap. */}
+        </div>
+        <ol>{/* One row per car. */}
+          {cars.slice(0, 12).map((c, i) => ( // The first twelve fill the column.
+            <li key={c.number} className={`flex items-center gap-3 border-b border-line py-[7px] ${c.status === 'stopped' ? 'opacity-40' : ''}`}>{/* One car. */}
+              <span className="w-5 text-right text-xs text-neutral-500">{c.position ?? i + 1}</span>{/* Position. */}
+              <span className="display w-9 text-right text-[1.6rem] leading-none">{c.number}</span>{/* Car number, programme style. */}
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: source?.colours.get(c.driver) ?? '#aaa599' }} />{/* Team dot (same as the map). */}
+              <span className="text-sm font-semibold">{c.driver}</span>{/* Driver code. */}
+              <span className="est ml-auto text-xs text-neutral-400">{i ? gaps[i]?.gap : 'Leader'}</span>{/* Gap (estimated). */}
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-xs text-neutral-500"><span className="est">Dashed</span> figures and car places on the map are estimated from lap timing.</p>{/* Honest note. */}
+      </aside>
+    </section>
   )
 }
 
-function Hero({ ev }: { ev: RaceEvent }) { // The first screen: the newest race, playing by itself.
-  const key = ev.sessions.find((s) => s.session === 'R')!.session_key // Its race session.
-  const tl = useData(() => Promise.all([timeline(key), track(key).catch(() => null)]), [key]) // Replay data + outline.
-  const source = useMemo(() => (tl.data ? new ReplaySource(tl.data[0]) : null), [tl.data]) // The replay engine.
-  const { points } = useMemo(() => outline(tl.data?.[1] ?? null), [tl.data]) // Points to draw.
-  const p = usePlayer(source, key, 'browser') // The running replay.
-  useEffect(() => { // Start playing at 16x, a few minutes in, unless the visitor asked for less motion.
-    if (!source || matchMedia('(prefers-reduced-motion: reduce)').matches) return // Users who turn off motion get a still map.
-    p.setSpeed(16); p.seek(Math.min(600, source.duration / 3)); if (!p.playing) p.toggle() // 16x, a third into the race, then play.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per race.
-  }, [source]) // Run once the race has loaded.
-  const lap = p.frame?.cars.find((c) => c.status === 'running')?.lap ?? 0 // Leader's lap.
+function Timetable({ years, shown, races, cover, onYear, onRace }: { // The season's rounds as tabs along the foot of the cover.
+  years: number[]; shown: number | null; races: RaceEvent[]; cover?: RaceEvent; onYear: (y: number) => void; onRace: (ev: RaceEvent) => void }) {
+  return ( // Seasons on the left, one tab per round on the right.
+    <nav aria-label="Season and round" className="flex flex-col gap-3 border-t-2 border-ink pt-3 lg:flex-row lg:items-stretch">{/* Tabs row. */}
+      <div className="flex gap-1">{/* Season tabs. */}
+        {years.map((y) => <button key={y} onClick={() => onYear(y)} className={`btn ${y === shown ? 'btn-on' : ''}`}>{y}</button>)}{/* One per season. */}
+      </div>
+      <ol className="grid flex-1 grid-cols-6 gap-px sm:grid-cols-12 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">{/* One tab per round. */}
+        {races.map((ev) => ( // Each round with race data.
+          <li key={ev.meeting_key}>{/* One tab. */}
+            <button onClick={() => onRace(ev)} title={ev.meeting_name} aria-pressed={ev === cover} // Put this race on the cover.
+              className={`btn h-full w-full flex-col !items-start !px-2 ${ev === cover ? 'btn-on' : 'border-line'}`}>{/* Chosen: printed solid. */}
+              <span className="display text-lg">{ev.round}</span>{/* Round number. */}
+              <span className="hidden text-[10px] uppercase tracking-wider opacity-70 xl:block">{ev.circuit_short_name.slice(0, 3)}</span>{/* Short circuit name. */}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
 
-  return ( // The hero:
-    <section className="grid items-center gap-6 lg:grid-cols-[1fr_1.4fr]">{/* Text left, map right on wide screens. */}
-      <div className="space-y-4">{/* The text column. */}
-        <h1 className="display text-4xl leading-[1.05] sm:text-5xl">Every lap.<br />Every car.<br /><span className="text-hammer">Replayed.</span></h1>{/* The headline. */}
-        <p className="max-w-[48ch] text-neutral-400">{/* The subtitle: */}
-          Race replays, telemetry and race analysis for every Formula 1 Grand Prix since 2023, built from open timing data.
+function RaceIndex({ year, list }: { year: number; list: RaceEvent[] }) { // Every race of the season: winner, Grand Prix, one stat.
+  return ( // The index:
+    <section>{/* Its block. */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">{/* Heading over a heavy rule. */}
+        <h2 className="display text-5xl sm:text-6xl">The {year} season</h2>{/* The heading. */}
+        <Link to={`/season/${year}`} className="text-sm text-neutral-400 underline decoration-neutral-700 hover:text-ink">Season standings and pace</Link>{/* The dashboard. */}
+      </div>
+      <ol>{/* One row per weekend. */}
+        {list.map((ev) => { // Each weekend.
+          const key = raceKey(ev) // Its race, if in the data.
+          const body = ( // The same row whether or not it links.
+            <>{/* Columns: */}
+              <span className="w-7 shrink-0 text-xs text-neutral-500">R{ev.round}</span>{/* Round. */}
+              <span className="flex w-[4.5rem] shrink-0 items-center gap-2 sm:w-28">{/* Tier 1: the winner. */}
+                {ev.winner && <span className="h-3 w-3 rounded-full" style={{ background: `#${ev.winner_colour ?? 'aaa599'}` }} />}{/* Team dot. */}
+                <span className="display text-2xl sm:text-3xl">{ev.winner ?? "—"}</span>{/* Winner's code. */}
+              </span>
+              <span className="min-w-0 flex-1">{/* Tier 2: the Grand Prix. */}
+                <span className="block truncate text-[15px] font-semibold text-ink">{ev.meeting_name}</span>{/* Race name. */}
+                <span className="block truncate text-xs text-neutral-500">{ev.circuit_short_name}, {ev.country_name}</span>{/* Place. */}
+              </span>
+              <span className="hidden w-40 text-right text-xs text-neutral-400 sm:block">{ev.race_laps ? `${ev.race_laps} laps · ` : ''}{dateText(ev.date)}</span>{/* Tier 3: one stat. */}
+              <svg viewBox="0 0 8 14" className="h-3.5 w-6 shrink-0 stroke-neutral-600 transition-transform group-hover:translate-x-1 group-hover:stroke-hammer" fill="none" strokeWidth="1.25" aria-hidden><path d="M1 1l6 6-6 6" /></svg>{/* Chevron: opens the replay. */}
+            </>
+          )
+          return ( // The row:
+            <li key={ev.meeting_key} className="border-b border-line">{/* Ruled. */}
+              {key // Has a race?
+                ? <Link to={`/replay/${key}`} className="group flex items-center gap-3 py-3 sm:gap-5 transition-colors hover:bg-neutral-950">{body}</Link> // Opens its replay.
+                : <div className="flex items-center gap-3 py-3 opacity-40 sm:gap-5">{body}</div>}{/* No race data: faded. */}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+interface Locked { mae: Record<string, number>; gain: { gain: number; low: number; high: number }; opened_on: string } // The sealed-race score.
+
+function Result() { // The one ML question and its honest answer.
+  const r = useData(coreResult, []) // The report, with the locked test inside.
+  const locked = (r.data as { locked?: Locked } | null)?.locked // The score on the sealed races.
+  const ms = (s: number) => `${s >= 0 ? '+' : '−'}${Math.abs(s * 1000).toFixed(1)} ms` // 0.0001 -> "+0.1 ms".
+  const rows: [string, string][] = [['B0', 'Last lap, repeated'], ['B1', 'Average of the last 3 laps'], ['M0', 'LightGBM, no driving style'], ['M1', 'LightGBM with driving style']] // Models.
+  return ( // Two columns: the question and answer, then the table.
+    <section className="grid gap-10 border-t-2 border-ink pt-6 lg:grid-cols-2">{/* Under a heavy rule. */}
+      <div className="space-y-5">{/* The words. */}
+        <h2 className="display text-5xl sm:text-6xl">Does a driver's style predict their next lap? Not measurably.</h2>{/* The finding. */}
+        <p className="max-w-[60ch] text-[15px] leading-relaxed text-neutral-300">{/* Plain explanation. */}
+          The question was fixed before any modelling, and the last six races of 2026 were sealed until the model was frozen.
+          On those races the model beats both simple guesses, but adding how each driver brakes, steers and uses the throttle
+          changes the error by {locked ? ms(locked.gain.gain) : '…'} per lap{locked ? `, with a 95% range of ${ms(locked.gain.low)} to ${ms(locked.gain.high)}` : ''}. That range includes zero.
         </p>
-        <div className="flex flex-wrap items-center gap-3">{/* Button row. */}
-          <Link to={`/replay/${key}`} className="btn btn-red px-4 py-2">Watch the {ev.meeting_name}</Link>{/* Open this race. */}
-          <span className="text-sm text-neutral-500">Lap {lap} · 16x</span>{/* Lap shown and speed. */}
-        </div>
+        <Link to="/results" className="inline-block text-sm text-ink underline decoration-hammer decoration-2">Read the full result</Link>{/* Details. */}
       </div>
-      <div className="min-h-64"> {/* The live map; no box around it, just the track on black. */}
-        {source ? <TrackMap points={points} frame={p.frame} colours={source.colours} /> : <Status error={tl.error} what="replay" />}{/* The moving map, or loading. */}
-      </div>
+      <table className="w-full self-end text-sm">{/* Error per model on the sealed races. */}
+        <thead><tr className="label border-b-2 border-ink text-left"><th className="py-2 font-medium">Model</th><th className="py-2 text-right font-medium">Average miss per lap</th></tr></thead>{/* Column heads. */}
+        <tbody>{/* One row per model. */}
+          {rows.map(([k, name]) => ( // Each model.
+            <tr key={k} className="border-b border-line">{/* Ruled row. */}
+              <td className="py-3"><span className="mr-3 text-xs text-neutral-500">{k}</span>{name}</td>{/* Name. */}
+              <td className={`display py-3 text-right text-3xl ${k === 'M1' ? 'text-ink' : 'text-neutral-400'}`}>{locked ? `${locked.mae[k].toFixed(3)} s` : '…'}</td>{/* Error. */}
+            </tr>
+          ))}
+        </tbody>
+        <caption className="caption-bottom pt-3 text-left text-xs text-neutral-500">Scored once, on {locked?.opened_on ?? '…'}, on the six sealed races of 2026.</caption>{/* When. */}
+      </table>
+    </section>
+  )
+}
+
+const STAGES: [string, string][] = [ // How the data is made, in order: name and one fact each.
+  ['OpenF1', 'Free public timing data from 2023 on: laps, positions, tyres, weather, car telemetry.'],
+  ['Bronze', 'Raw downloads kept as they arrived, so any step can be rebuilt.'],
+  ['Silver', 'Cleaned with Polars; Pandera rules stop the build on bad rows.'],
+  ['Gold', 'dbt models on DuckDB, each with data tests.'],
+  ['Model', 'LightGBM trained walk-forward: it never sees a race before predicting it.'],
+  ['This site', 'Static files and a browser replay; new races added every Monday.'],
+]
+
+function Making() { // The pipeline, as one ruled row of stages.
+  return ( // The block:
+    <section className="border-t-2 border-ink pt-6">{/* Under a heavy rule. */}
+      <h2 className="display mb-8 text-5xl sm:text-6xl">How it is made</h2>{/* The heading. */}
+      <ol className="grid gap-px sm:grid-cols-2 lg:grid-cols-6">{/* Six stages. */}
+        {STAGES.map(([name, fact], i) => ( // Each stage.
+          <li key={name} className="border-t border-ink/60 pt-3 lg:pr-5">{/* Ruled. */}
+            <div className="flex items-baseline gap-2"><span className="text-xs text-neutral-500">{i + 1}</span><span className="display text-2xl">{name}</span></div>{/* Step and name. */}
+            <p className="mt-2 text-[13px] leading-relaxed text-neutral-400">{fact}</p>{/* What happens there. */}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-8 text-sm"><a href="https://github.com/AlanChrist-A/HammerTime" className="text-ink underline decoration-hammer decoration-2">Read the code and the tests on GitHub</a></p>{/* Proof. */}
     </section>
   )
 }

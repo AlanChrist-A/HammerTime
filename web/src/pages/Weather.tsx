@@ -31,7 +31,7 @@ export default function Weather() { // The page.
   const fit = paced.length >= 2 ? fitLine(paced.map((r) => r.lap), paced.map((r) => r.pace!)) : null // Trend line.
   const line = (pts: [number, number][]) => pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a} ${b}`).join(' ') // Points -> SVG path.
   const ticks = [1, ...Array.from({ length: Math.floor(maxLap / 10) }, (_, i) => (i + 1) * 10)] // L1, L10, L20 ...
-  const axis = ticks.map((l) => <text key={l} x={x(l)} y={H - 6} fill="#a3a3a3" fontSize="11" textAnchor="middle">L{l}</text>)
+  const axis = ticks.map((l) => <text key={l} x={x(l)} y={H - 6} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text>)
   const rain = rows.filter((r) => r.rain).map((r) => ( // Blue band on each rain lap.
     <rect key={r.lap} x={x(r.lap) - (W - 2 * PAD) / maxLap / 2} y={10} width={(W - 2 * PAD) / maxLap} height={H - PAD} fill="#3b82f6" opacity="0.25" />
   ))
@@ -46,23 +46,23 @@ export default function Weather() { // The page.
         {card('Track temp vs pace (r)', s.tempPaceR != null ? sign(s.tempPaceR) : '—')}{/* Temperature link. */}
         {card('Rain laps', String(s.rainLaps))}{/* Rain laps. */}
       </div>
-      <section className="rounded-xl border border-line bg-pit p-4">{/* Temperature chart box. */}
+      <section className="border-t border-ink/60 pt-4">{/* Temperature chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Temperature, °C — <span className="text-orange-400">track</span> · <span className="text-sky-300">air</span>{s.rainLaps ? ' · blue = rain' : ''}</div>{/* Its legend. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Temperature chart. */}
           {rain}{/* Rain shading. */}
-          {[tLo, Math.round((tLo + tHi) / 2), tHi].map((v) => <text key={v} x={PAD - 6} y={yT(v) + 4} fill="#a3a3a3" fontSize="11" textAnchor="end">{v}</text>)}
+          {[tLo, Math.round((tLo + tHi) / 2), tHi].map((v) => <text key={v} x={PAD - 6} y={yT(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{v}</text>)}
           <path d={line(rows.filter((r) => r.track != null).map((r) => [x(r.lap), yT(r.track!)]))} fill="none" stroke="#fb923c" strokeWidth="2" />
           <path d={line(rows.filter((r) => r.air != null).map((r) => [x(r.lap), yT(r.air!)]))} fill="none" stroke="#7dd3fc" strokeWidth="2" strokeDasharray="4 3" />
           {axis}{/* Lap axis. */}
         </svg>
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">{/* Pace chart box. */}
+      <section className="border-t border-ink/60 pt-4">{/* Pace chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Field pace, seconds vs normal (fuel and tyre wear taken out; lower = faster)</div>{/* Its legend. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Pace chart. */}
           {rain}{/* Rain shading. */}
-          <line x1={PAD} x2={W - PAD} y1={yP(0)} y2={yP(0)} stroke="#525252" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
-          {[pLo, 0, pHi].map((v) => <text key={v} x={PAD - 6} y={yP(v) + 4} fill="#a3a3a3" fontSize="11" textAnchor="end">{sign(v)}</text>)}
-          {paced.map((r) => <circle key={r.lap} cx={x(r.lap)} cy={yP(r.pace!)} r="3" fill="#e5e5e5" />)} {/* One dot per lap. */}
+          <line x1={PAD} x2={W - PAD} y1={yP(0)} y2={yP(0)} stroke="#6b675e" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
+          {[pLo, 0, pHi].map((v) => <text key={v} x={PAD - 6} y={yP(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{sign(v)}</text>)}
+          {paced.map((r) => <circle key={r.lap} cx={x(r.lap)} cy={yP(r.pace!)} r="3" fill="#e2ded4" />)} {/* One dot per lap. */}
           {fit && <line x1={x(paced[0].lap)} y1={yP(fit.intercept + fit.slope * paced[0].lap)} x2={x(paced[paced.length - 1].lap)} // The trend line.
                         y2={yP(fit.intercept + fit.slope * paced[paced.length - 1].lap)} stroke="#e10600" strokeWidth="2" />} {/* Trend. */}
           {axis}{/* Lap axis. */}

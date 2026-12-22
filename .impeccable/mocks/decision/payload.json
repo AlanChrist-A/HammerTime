@@ -1,0 +1,96 @@
+{
+  "title": "Choose the visual world for Hammer Time",
+  "question": "The roll assigned the Race Programme. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned", "kind": "assigned", "label": "Race Programme", "kicker": "THE ROLL",
+      "lineage": "Grand Prix race-day programmes: entry list, timetable, fold-out circuit map",
+      "thesis": "The site is the race-day programme, printed in white ink on black stock, and its fold-out map plays the race.",
+      "palette": ["#000000", "#f4f1ea", "#e10600", "#2a2a2a"],
+      "materials": ["black board stock, white ink", "fold-out map with creases", "one spot red"],
+      "viewport": "Masthead band; circuit name set huge down the left edge; the fold-out map replays the latest race; entry list with big car numbers; season timetable along the foot.",
+      "risk": "Turns into nostalgia cosplay if the print details (creases, page numbers) outnumber the data.",
+      "raised": [
+        {"from": "challenger-rail", "raise": "Estimates are drawn dashed and measured values solid: line form, not colour, tells you what is guessed."},
+        {"from": "challenger-orizuru", "raise": "A strict margin column numbers every section like programme pages (P. 01, P. 02)."},
+        {"from": "challenger-pulp", "raise": "Every race listing has three fixed tiers: winner, Grand Prix, one stat."},
+        {"from": "challenger-leather", "raise": "You navigate by handling the object: the map's fold panels and the timetable tabs are the controls."},
+        {"from": "challenger-quarry", "raise": "Sections stack as full-width cut blocks with hard rules between them, never floating cards."}
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html"
+    },
+    {
+      "id": "model-pick", "kind": "pick", "label": "The Season Annual", "kicker": "IMPECCABLE’S PICK",
+      "lineage": "hardback motorsport yearbooks: race reports, figures, results at the back",
+      "thesis": "Each race is a chapter of the year's annual: a written report beside a measured figure.",
+      "palette": ["#000000", "#ece8df", "#8a8a8a"],
+      "materials": ["book spreads", "numbered figures", "serif report text"],
+      "viewport": "A two-page spread: race headline and lede on the left, the circuit figure on the right, results below.",
+      "risk": "Familiar: the editorial-serif look is where many redesigns land, and it slows the replay down.",
+      "html": ".impeccable/mocks/decision/model-pick.html"
+    },
+    {
+      "id": "challenger-flap", "kind": "challenger", "catalogId": "signals-instruments-split-flap-concourse",
+      "label": "Split-flap Board", "verdict": "competitive",
+      "lineage": "station departure boards",
+      "thesis": "The timing tower becomes a departure board whose flaps cascade as positions change.",
+      "palette": ["#0a0a0a", "#ffffff", "#d9a400", "#3a3a3a"],
+      "materials": ["matte flap cells", "steel frame", "amber status lamps"],
+      "viewport": "A wall-size board of positions beside the circuit map, flaps flipping on every overtake.",
+      "case": "Holds product clarity (live positions are its native job) but recruiters and fans read it as a train station, not racing.",
+      "risk": "Reads as a gimmick once the flip animation stops being new.",
+      "html": ".impeccable/mocks/decision/challenger-flap.html",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse-hero.webp"
+    },
+    {
+      "id": "challenger-rail", "kind": "challenger", "catalogId": "operate-c-emission-line-rail", "label": "Emission-line Rail", "verdict": "declined",
+      "lineage": "glass spectrograms", "thesis": "Everything hangs off one calibrated rail; state is line form.",
+      "palette": ["#2b2b2b", "#e8e2d4", "#f5c518"], "materials": ["charcoal continuum", "hairlines"],
+      "viewport": "A single rail with ticks for each tool.", "case": "Loses both axes: abstract for fans, opaque for recruiters.",
+      "risk": "Unreadable without a legend.", "kept": "State shown by line form: estimates dashed, measurements solid.",
+      "hero": "https://impeccable.style/worlds/cards/operate-c-emission-line-rail-hero.webp"
+    },
+    {
+      "id": "challenger-orizuru", "kind": "challenger", "catalogId": "paper-folds-pleats-deployable-orizuru-crane-sequence", "label": "Orizuru Sequence", "verdict": "declined",
+      "lineage": "origami fold diagrams", "thesis": "One sheet folded step by step.",
+      "palette": ["#c8321e", "#f3efe6", "#1a1a1a"], "materials": ["washi", "crease lines"],
+      "viewport": "A numbered fold sequence.", "case": "Loses both axes: no link to racing or data.",
+      "risk": "Pure decoration here.", "kept": "A strict numbered margin column for every section.",
+      "hero": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-orizuru-crane-sequence-hero.webp"
+    },
+    {
+      "id": "challenger-quarry", "kind": "challenger", "catalogId": "dream-surreal-impossible-worlds-cloud-quarry", "label": "Cloud Quarry", "verdict": "declined",
+      "lineage": "surreal quarry worlds", "thesis": "Content cut as blocks of weather.",
+      "palette": ["#f4f4f2", "#6fa8dc", "#8a8f96"], "materials": ["cumulus blocks", "stencil caps"],
+      "viewport": "Stacked cut blocks.", "case": "Loses both axes and breaks the pinned pitch-black ground.",
+      "risk": "Off-brief.", "kept": "Sections as full-width cut blocks with hard gaps.",
+      "hero": "https://impeccable.style/worlds/cards/dream-surreal-impossible-worlds-cloud-quarry-hero.webp"
+    },
+    {
+      "id": "challenger-pulp", "kind": "challenger", "catalogId": "posters-covers-sleeves-pulp-rack", "label": "Pulp Rack", "verdict": "declined",
+      "lineage": "paperback spinner racks", "thesis": "Races as lurid covers on a spinning rack.",
+      "palette": ["#1b2a52", "#f2c230", "#c8102e", "#efe6d2"], "materials": ["painted covers", "pulp stock"],
+      "viewport": "A spinning rack of race covers.", "case": "Loses both axes: no paintings to show, and the hype fights an honest result.",
+      "risk": "Cheapens the ML story.", "kept": "Fixed three-tier headline per race: hook, title, stat.",
+      "hero": "https://impeccable.style/worlds/cards/posters-covers-sleeves-pulp-rack-hero.webp"
+    },
+    {
+      "id": "challenger-leather", "kind": "challenger", "catalogId": "digital-design-canon-skeuomorph-leather-studio", "label": "Leather Studio", "verdict": "declined",
+      "lineage": "skeuomorphic app design", "thesis": "Digital things as stitched physical objects.",
+      "palette": ["#8b5a2b", "#d8cfc0", "#5a3a22"], "materials": ["leather", "linen", "walnut"],
+      "viewport": "A stitched shelf of races.", "case": "Loses both axes and breaks the black ground.",
+      "risk": "Dated.", "kept": "Navigate by handling the object itself.",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-skeuomorph-leather-studio-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon", "label": "The category standard",
+    "thesis": "A clean F1 data dashboard (f1-dash, MultiViewer style), executed at full craft.",
+    "palette": ["#000000", "#ffffff", "#e10600"], "materials": ["timing tables", "panels"],
+    "viewport": "Timing tower and track map side by side, controls on top.",
+    "risk": "This is close to what you rejected."
+  },
+  "steer": true
+}

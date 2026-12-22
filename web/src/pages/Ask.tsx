@@ -24,16 +24,16 @@ export default function Ask() { // The page.
     <div className="space-y-4">{/* Space between the blocks. */}
       <h1 className="display text-3xl">Ask the data</h1>{/* The title. */}
       {api === false && ( // The public site: explain how to run it locally.
-        <section className="rounded-xl bg-pit p-4 text-sm text-neutral-300">{/* Shown on the public site (no API there): */}
+        <section className="border-t border-ink/60 pt-4 text-sm text-neutral-300">{/* Shown on the public site (no API there): */}
           This page runs only on your own computer, because it needs the database and an AI model. Clone the repo, then run
-          <code className="mx-1 rounded bg-neutral-800 px-1">uv run hammer serve</code> and
-          <code className="mx-1 rounded bg-neutral-800 px-1">npm run dev</code> (in <code>web/</code>) with Ollama running.
+          <code className="mx-1 bg-neutral-900 px-1">uv run hammer serve</code> and
+          <code className="mx-1 bg-neutral-900 px-1">npm run dev</code> (in <code>web/</code>) with Ollama running.
         </section>
       )}
       {api && ( // Local API running: the question box.
         <>{/* A group with no box of its own. */}
           <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex gap-2"> {/* Question box. */}
-            <input value={question} onChange={(e) => setQuestion(e.target.value)} className="flex-1 rounded-md border border-line bg-pit px-3 py-2 focus:border-neutral-500 focus:outline-none" aria-label="Your question" />{/* The question text box. */}
+            <input value={question} onChange={(e) => setQuestion(e.target.value)} className="flex-1 border border-neutral-700 bg-black px-3 py-2 focus:border-ink focus:outline-none" aria-label="Your question" />{/* The question text box. */}
             <button disabled={busy || !question.trim()} className="btn btn-red px-4 disabled:opacity-50">{/* The Ask button, off while busy or empty. */}
               {busy ? 'Thinking…' : 'Ask'}{/* Its text. */}
             </button>
@@ -43,11 +43,11 @@ export default function Ask() { // The page.
           </div>
         </>
       )}
-      {error && <p className="text-sm text-hammer">{error}</p>}{/* Any error. */}
+      {error && <p className="text-sm text-hammer-ink">{error}</p>}{/* Any error. */}
       {result && ( // An answer:
         <>{/* A group with no box of its own. */}
-          <pre className="overflow-x-auto rounded-xl border border-line bg-pit p-4 font-mono text-xs text-neutral-300">{result.sql}</pre> {/* Always show the SQL. */}
-          <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">{/* The rows box, scrolls sideways. */}
+          <pre className="overflow-x-auto border border-line bg-neutral-950 p-4 font-mono text-xs text-neutral-300">{result.sql}</pre> {/* Always show the SQL. */}
+          <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* The rows box, scrolls sideways. */}
             <table className="w-full text-left text-sm">{/* The rows table. */}
               <thead className="text-xs text-neutral-400"><tr>{cols.map((c) => <th key={c} className="pr-4">{c}</th>)}</tr></thead>{/* One title per column. */}
               <tbody className="font-mono">{/* Monospace so values line up. */}

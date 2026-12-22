@@ -42,7 +42,7 @@ export default function Season() { // The page.
   const top = Math.min(3, Math.ceil(Math.max(1, ...pts))) // Cap the axis at 3 % so one disaster race does not squash the rest.
   const y = (pct: number) => 12 + (Math.min(pct, top) / top) * (H - PAD - 12) // % -> SVG y; 0 % (quickest) at the top.
   const line = (ps: { round: number; pace: number }[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${x(p.round)} ${y(p.pace)}`).join(' ') // SVG path.
-  const hex = (c: string | null) => (c ? `#${c}` : '#a3a3a3') // Team colour, grey if unknown.
+  const hex = (c: string | null) => (c ? `#${c}` : '#aaa599') // Team colour, grey if unknown.
   const pct = (v: number | null) => (v == null ? '—' : `${v.toFixed(2)} %`) // 0.42 %.
   const card = (label: string, value: string) => <Stat label={label} value={value} /> // One headline number.
 
@@ -62,25 +62,25 @@ export default function Season() { // The page.
         {card('Field spread (car)', pct(spread(teams)))}{/* Gap between teams. */}
       </div>
 
-      <section className="rounded-xl border border-line bg-pit p-4">{/* Chart box. */}
+      <section className="border-t border-ink/60 pt-4">{/* Chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Team pace race by race: % slower than the quickest driver (top = quickest). Click a team to pick it out.</div>{/* How to read it. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Team trend chart. */}
           {[0, top / 2, top].map((v) => ( // Grid lines at 0, half and the top of the axis.
             <g key={v}>{/* A grid line. */}
-              <line x1={PAD} x2={W - PAD} y1={y(v)} y2={y(v)} stroke="#404040" strokeDasharray="4 4" />
-              <text x={PAD - 6} y={y(v) + 4} fill="#a3a3a3" fontSize="11" textAnchor="end">{v.toFixed(1)}%</text>
+              <line x1={PAD} x2={W - PAD} y1={y(v)} y2={y(v)} stroke="#4a4741" strokeDasharray="4 4" />
+              <text x={PAD - 6} y={y(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{v.toFixed(1)}%</text>
             </g>
           ))}
           {teams.map((t) => ( // One line per team; the picked team is bold, the others faded.
             <path key={t.team} d={line(t.points)} fill="none" stroke={hex(t.colour)} // A team's line...
               strokeWidth={focus === t.team ? 3 : 1.5} opacity={focus && focus !== t.team ? 0.15 : 0.9} /> // ...thick when picked, faded when another is.
           ))}
-          {rounds.map((r) => <text key={r} x={x(r)} y={H - 10} fill="#a3a3a3" fontSize="10" textAnchor="middle">R{r}</text>)} {/* Round labels. */}
+          {rounds.map((r) => <text key={r} x={x(r)} y={H - 10} fill="#aaa599" fontSize="10" textAnchor="middle">R{r}</text>)} {/* Round labels. */}
         </svg>
         <div className="mt-2 flex flex-wrap gap-2 text-xs"> {/* Legend; click to pick a team. */}
           {teams.map((t) => ( // One legend button per team:
             <button key={t.team} onClick={() => setFocus(focus === t.team ? null : t.team)} // click to pick it out,
-              className={`flex items-center gap-1 rounded px-2 py-0.5 ${focus === t.team ? 'bg-neutral-700' : 'bg-neutral-800 hover:bg-neutral-700'}`}>{/* highlighted when picked. */}
+              className={`flex items-center gap-1 px-2 py-0.5 ${focus === t.team ? 'bg-neutral-700' : 'bg-neutral-800 hover:bg-neutral-700'}`}>{/* highlighted when picked. */}
               <span className="inline-block h-2 w-2 rounded-full" style={{ background: hex(t.colour) }} />{/* Team colour dot. */}
               {t.team} <span className="text-neutral-400">{t.pace.toFixed(2)}</span>{/* Name and pace. */}
             </button>
@@ -88,7 +88,7 @@ export default function Season() { // The page.
         </div>
       </section>
 
-      <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">{/* Driver table box. */}
+      <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Driver table box. */}
         <div className="mb-2 text-xs text-neutral-400">Driver form — season pace vs their last {RECENT} races (green = getting quicker)</div>{/* How to read it. */}
         <table className="w-full text-sm">{/* The table. */}
           <thead className="text-left text-xs text-neutral-400">{/* Column titles. */}
@@ -104,7 +104,7 @@ export default function Season() { // The page.
                 <td className="text-right">{d.races}</td>{/* Races. */}
                 <td className="text-right">{pct(d.pace)}</td>{/* Season pace. */}
                 <td className="text-right">{pct(d.recent)}</td>{/* Recent pace. */}
-                <td className={`text-right ${d.change < -0.05 ? 'text-green-400' : d.change > 0.05 ? 'text-hammer' : 'text-neutral-400'}`}>{/* Change: green = quicker lately, red = slower. */}
+                <td className={`text-right ${d.change < -0.05 ? 'text-green-400' : d.change > 0.05 ? 'text-hammer-ink' : 'text-neutral-400'}`}>{/* Change: green = quicker lately, red = slower. */}
                   {d.change > 0 ? '+' : ''}{d.change.toFixed(2)}{/* Below -0.05 = quicker lately; above +0.05 = slower. */}</td>
                 <td className="text-right">{d.finish ?? '—'}</td>{/* Average finish. */}
               </tr>
@@ -114,7 +114,7 @@ export default function Season() { // The page.
       </section>
 
       {change && ( // Only when both seasons have data.
-        <section className="overflow-x-auto rounded-xl border border-line bg-pit p-4">{/* Rule-change box. */}
+        <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Rule-change box. */}
           <div className="mb-2 text-xs text-neutral-400">{/* Its title: */}
             Rule change: team pace {BEFORE} vs {AFTER} — field spread {pct(change.before)} → {pct(change.after)}
             {change.before != null && change.after != null && (change.after < change.before ? ' (the field got closer)' : ' (the field spread out)')}{/* Closer or further apart. */}
@@ -131,7 +131,7 @@ export default function Season() { // The page.
                     <td>{t.team}</td>{/* Team. */}
                     <td className="text-right">{pct(t.before)}</td>{/* Before. */}
                     <td className="text-right">{pct(t.after)}</td>{/* After. */}
-                    <td className={`text-right ${d == null ? 'text-neutral-500' : d < 0 ? 'text-green-400' : 'text-hammer'}`}>{/* Change: green = quicker. */}
+                    <td className={`text-right ${d == null ? 'text-neutral-500' : d < 0 ? 'text-green-400' : 'text-hammer-ink'}`}>{/* Change: green = quicker. */}
                       {d == null ? 'new / gone' : `${d > 0 ? '+' : ''}${d.toFixed(2)}`}</td>{/* The change, or new / gone. */}
                   </tr>
                 )

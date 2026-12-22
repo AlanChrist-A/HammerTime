@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T00:00:00Z",
+  "title": "Design System: Hammer Time",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "neutral", "displayName": "Warm White Ink", "canonical": "#f4f1ea", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "hammer": { "role": "primary", "displayName": "Spot Red", "canonical": "#e10600", "tonalRamp": ["#2a0200", "#4d0400", "#7a0500", "#a80600", "#e10600", "#ff4136", "#ff8a80", "#ffd6d2"] },
+      "hammer-ink": { "role": "primary", "displayName": "Readable Red", "canonical": "#ff4136", "tonalRamp": ["#2a0200", "#4d0400", "#7a0500", "#a80600", "#e10600", "#ff4136", "#ff8a80", "#ffd6d2"] },
+      "card": { "role": "neutral", "displayName": "Black Card", "canonical": "#000000", "tonalRamp": ["#000000", "#070706", "#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d"] },
+      "rule": { "role": "neutral", "displayName": "Faint Rule", "canonical": "#2f2d29", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-200": { "role": "neutral", "displayName": "Ink 200", "canonical": "#e2ded4", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-300": { "role": "neutral", "displayName": "Ink 300 (body text)", "canonical": "#c9c4b8", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-400": { "role": "neutral", "displayName": "Ink 400 (secondary text)", "canonical": "#aaa599", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-500": { "role": "neutral", "displayName": "Ink 500 (labels, notes)", "canonical": "#8d887d", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-600": { "role": "neutral", "displayName": "Ink 600 (estimate dash)", "canonical": "#6b675e", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-700": { "role": "neutral", "displayName": "Ink 700 (button outline)", "canonical": "#4a4741", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-900": { "role": "neutral", "displayName": "Ink 900", "canonical": "#1c1b18", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "ink-950": { "role": "neutral", "displayName": "Ink 950 (hover wash)", "canonical": "#100f0d", "tonalRamp": ["#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d", "#c9c4b8", "#f4f1ea"] },
+      "fold-panel": { "role": "neutral", "displayName": "Folded Panel", "canonical": "#070706", "tonalRamp": ["#000000", "#070706", "#100f0d", "#1c1b18", "#2f2d29", "#4a4741", "#6b675e", "#8d887d"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Race clock and the sideways circuit name on the home page." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles and section headings, always over or under a 2px ink rule." },
+      "title": { "displayName": "Title", "purpose": "Huge car numbers, winner codes, round numbers, wordmark, the red main button." },
+      "body": { "displayName": "Body", "purpose": "Paragraphs and table text with even-width digits; 52-60 characters wide." },
+      "label": { "displayName": "Label", "purpose": "Column heads, field names, issue line and page number, in spaced uppercase." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Strong ease-out for button presses and the map unfolding." },
+      { "name": "unfold", "value": "1100ms ease-out; clip-path inset(0 33.333% 0 33.333%) to inset(0), opacity 0.4 to 1", "purpose": "The fold-out map opens from the centre panel when a race loads. Off when reduced motion is on." },
+      { "name": "hover-ink", "value": "160ms ease on background, color, border-color", "purpose": "Buttons: outline and text turn full white ink." },
+      { "name": "press", "value": "transform scale(0.97), 120ms ease-out", "purpose": "Buttons shrink a little when pressed." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "A printed tab: square, ruled, ink turns full white on hover, shrinks a little when pressed.",
+      "html": "<button class=\"ds-btn\">Tyre wear</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 4px; background: #000; color: #e2ded4; border: 1px solid #4a4741; border-radius: 0; padding: 6px 12px; font: 500 13px 'Geist Variable', system-ui, sans-serif; cursor: pointer; transition: color 160ms ease, border-color 160ms ease, transform 120ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:hover { color: #f4f1ea; border-color: #f4f1ea; } .ds-btn:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; } .ds-btn:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Button (chosen)",
+      "kind": "button",
+      "refersTo": "button-on",
+      "description": "The chosen speed, season or round, printed solid.",
+      "html": "<button class=\"ds-btn-on\">16x</button>",
+      "css": ".ds-btn-on { background: #f4f1ea; color: #000; border: 1px solid #f4f1ea; border-radius: 0; padding: 6px 12px; font: 500 13px 'Geist Variable', system-ui, sans-serif; cursor: pointer; transition: transform 120ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-on:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; } .ds-btn-on:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Main action (red)",
+      "kind": "button",
+      "refersTo": "button-red",
+      "description": "The one main action per screen, in spot red and headline caps.",
+      "html": "<button class=\"ds-btn-red\">Watch this race</button>",
+      "css": ".ds-btn-red { background: #e10600; color: #fff; border: 1px solid #e10600; border-radius: 0; padding: 12px 24px; font: 800 1.05rem 'Big Shoulders Variable', 'Geist Variable', sans-serif; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: background-color 160ms ease, transform 120ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-red:hover { background: #f21a12; } .ds-btn-red:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; } .ds-btn-red:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Select field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A ruled form field with square corners and a red caret.",
+      "html": "<select class=\"ds-select\"><option>Estimated positions</option><option>Live</option></select>",
+      "css": ".ds-select { background: #000; color: #f4f1ea; border: 1px solid #4a4741; border-radius: 0; padding: 6px 8px; font: 13px 'Geist Variable', system-ui, sans-serif; accent-color: #e10600; color-scheme: dark; } .ds-select:hover { border-color: #f4f1ea; } .ds-select:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; }"
+    },
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Wordmark with a red dot, issue line, uppercase links, and the double rule under it.",
+      "html": "<header class=\"ds-mast\"><div class=\"ds-mast-row\"><a class=\"ds-mark\" href=\"#\">Hammer<span>·</span>Time</a><span class=\"ds-issue\">Unofficial race programme · Formula 1 · 2023 to now</span><nav class=\"ds-nav\"><a class=\"on\" href=\"#\">Races</a><a href=\"#\">Season</a><a href=\"#\">The result</a></nav></div><div class=\"ds-double\"></div></header>",
+      "css": ".ds-mast { background: #000; padding: 0 20px; } .ds-mast-row { display: flex; align-items: center; gap: 24px; padding: 12px 0; } .ds-mark { font: 800 1.9rem/1 'Big Shoulders Variable', sans-serif; text-transform: uppercase; color: #f4f1ea; text-decoration: none; } .ds-mark span { color: #e10600; } .ds-issue { font: 500 11px 'Geist Variable', sans-serif; text-transform: uppercase; letter-spacing: 0.14em; color: #8d887d; } .ds-nav { margin-left: auto; display: flex; gap: 28px; } .ds-nav a { font: 500 13px 'Geist Variable', sans-serif; text-transform: uppercase; letter-spacing: 0.12em; color: #aaa599; text-decoration: none; padding: 4px 0; } .ds-nav a:hover { color: #f4f1ea; } .ds-nav a:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; } .ds-nav a.on { color: #f4f1ea; text-decoration: underline; text-decoration-color: #e10600; text-decoration-thickness: 2px; text-underline-offset: 6px; } .ds-double { border-top: 2px solid #f4f1ea; padding-top: 3px; } .ds-double::after { content: ''; display: block; border-top: 1px solid #f4f1ea; }"
+    },
+    {
+      "name": "Running order row",
+      "kind": "custom",
+      "refersTo": "running-order",
+      "description": "Entry-list row: position, huge car number, team dot, driver code, dashed (estimated) gap.",
+      "html": "<ol class=\"ds-order\"><li><span class=\"p\">1</span><span class=\"no\">12</span><span class=\"dot\" style=\"background:#27f4d2\"></span><span class=\"drv\">ANT</span><span class=\"gap\">Leader</span></li><li><span class=\"p\">2</span><span class=\"no\">3</span><span class=\"dot\" style=\"background:#3671c6\"></span><span class=\"drv\">VER</span><span class=\"gap\">+1.7</span></li></ol>",
+      "css": ".ds-order { list-style: none; margin: 0; padding: 0; border-top: 2px solid #f4f1ea; width: 300px; background: #000; color: #f4f1ea; font-family: 'Geist Variable', sans-serif; font-variant-numeric: tabular-nums; } .ds-order li { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid #2f2d29; } .ds-order .p { width: 20px; text-align: right; font-size: 12px; color: #8d887d; } .ds-order .no { width: 36px; text-align: right; font: 800 1.6rem/1 'Big Shoulders Variable', sans-serif; } .ds-order .dot { width: 10px; height: 10px; border-radius: 9999px; } .ds-order .drv { font-size: 14px; font-weight: 600; } .ds-order .gap { margin-left: auto; font-size: 12px; color: #aaa599; text-decoration: underline dashed #6b675e; text-underline-offset: 4px; }"
+    },
+    {
+      "name": "Fold-out map frame",
+      "kind": "custom",
+      "refersTo": "fold-map",
+      "description": "Three-panel folded card with two fading creases; unfolds from the centre when a race loads.",
+      "html": "<div class=\"ds-fold\"><svg viewBox=\"0 0 300 120\" width=\"100%\" height=\"160\"><path d=\"M40 90 L120 20 L260 40 L250 80 L150 70 L90 100 Z\" fill=\"none\" stroke=\"#f4f1ea\" stroke-width=\"2.25\"/><rect x=\"118\" y=\"14\" width=\"3\" height=\"12\" fill=\"#e10600\"/><circle cx=\"200\" cy=\"31\" r=\"4\" fill=\"#ff8000\" stroke=\"#000\" stroke-width=\"2\"/></svg></div>",
+      "css": ".ds-fold { position: relative; border-top: 1px solid #2f2d29; border-bottom: 1px solid #2f2d29; background: linear-gradient(to right, #070706 33.333%, #000 33.333% 66.666%, #070706 66.666%); animation: ds-unfold 1100ms cubic-bezier(0.16,1,0.3,1) both; } .ds-fold::before, .ds-fold::after { content: ''; position: absolute; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, transparent, #2f2d29 12%, #2f2d29 88%, transparent); } .ds-fold::before { left: 33.333%; } .ds-fold::after { left: 66.666%; } @keyframes ds-unfold { from { clip-path: inset(0 33.333% 0 33.333%); opacity: 0.4; } to { clip-path: inset(0); opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-fold { animation: none; } }"
+    },
+    {
+      "name": "Round tab",
+      "kind": "chip",
+      "refersTo": "round-tab",
+      "description": "One timetable tab per round: round number in display caps, 3-letter circuit; chosen tab printed solid.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\"><b>22</b><small>LUS</small></button><button class=\"ds-tab on\"><b>23</b><small>YAS</small></button></div>",
+      "css": ".ds-tabs { display: flex; gap: 1px; border-top: 2px solid #f4f1ea; padding-top: 12px; } .ds-tab { display: flex; flex-direction: column; align-items: flex-start; width: 48px; padding: 6px 8px; background: #000; color: #e2ded4; border: 1px solid #2f2d29; border-radius: 0; cursor: pointer; transition: color 160ms ease, border-color 160ms ease, transform 120ms cubic-bezier(0.16,1,0.3,1); } .ds-tab b { font: 800 1.125rem/1 'Big Shoulders Variable', sans-serif; } .ds-tab small { font: 10px 'Geist Variable', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; } .ds-tab:hover { color: #f4f1ea; border-color: #f4f1ea; } .ds-tab:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; } .ds-tab:active { transform: scale(0.97); } .ds-tab.on { background: #f4f1ea; color: #000; border-color: #f4f1ea; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Race-Day Programme",
+    "overview": "The whole site is one printed race programme: warm white ink on black card, with one spot of red. You read it like paper. Lines (rules) split the page, not boxes. Headlines are tall, narrow capitals. Numbers sit in straight columns. The circuit map is a fold-out page with two creases, and it opens from the middle when a race loads. That map plays the race; it is the proof that the data is real.\n\nThe page is dense but calm. There are no cards, no rounded panels and no shadows. Depth comes only from the fold: the two outer panels of the map are a shade lighter than the middle one, like folded card. Team colours and tyre colours are data, not decoration, so they only appear as small dots and marks.\n\nThe site must not look like a generic dashboard (panels, pills, a timing table in a box), and must not look like gamer racing art (glows, gradients, speed lines, neon). It must not copy official F1 branding.",
+    "keyCharacteristics": [
+      "White ink on pure black card, one spot red.",
+      "Rules instead of boxes: a 2px ink rule under every heading, 1px faint rules between rows.",
+      "A masthead with a double rule (2px, a 3px gap, then 1px).",
+      "Big Shoulders capitals for headlines and huge car numbers; Geist with even-width digits for everything else.",
+      "Dashed underline means \"estimated\"; solid means \"measured\".",
+      "A fold-out three-panel circuit map that unfolds from the centre.",
+      "A small sideways page number (\"P. 02\") in the right margin on large screens.",
+      "The favicon: a condensed white \"H\" on black whose crossbar is the red start line, with a double rule at its foot."
+    ],
+    "rules": [
+      { "name": "The One Spot Rule", "body": "Red is the only colour of the programme itself. Use it for one main action per screen, the start line and the \"you are here\" marks. Never for decoration, never as a big fill.", "section": "colors" },
+      { "name": "The Data Colour Rule", "body": "Team and tyre colours belong to the data. They appear only as dots, tyre marks and flag strips, never as backgrounds, borders or headings.", "section": "colors" },
+      { "name": "The Warm Grey Rule", "body": "Every grey is from the warm ink family. Never use a cold or blue grey; it breaks the \"ink on card\" feel.", "section": "colors" },
+      { "name": "The Even Digits Rule", "body": "All text uses tabular figures (every digit the same width), so times, gaps and positions line up in columns.", "section": "typography" },
+      { "name": "The Huge Number Rule", "body": "Car numbers are set in display capitals, bigger than the driver code, like an entry list. The number is the identity; the dot is the team.", "section": "typography" },
+      { "name": "The Caps Only For Display Rule", "body": "Big Shoulders is always uppercase and always heavy (800). Never set paragraphs or table cells in it.", "section": "typography" },
+      { "name": "The Flat Card Rule", "body": "Nothing floats. If something needs to stand apart, put a rule above it, not a shadow or a box.", "section": "elevation" },
+      { "name": "The Rules Not Boxes Rule", "body": "A group of things gets a rule above it, never a border around it. A full outline is allowed only for buttons and form fields (they are printed tabs).", "section": "shapes" },
+      { "name": "The Dashed Means Estimated Rule", "body": "A dashed underline (ink-600, 4px below the letters) marks any value that is estimated, such as gaps and car places. Measured values are never dashed. Every page with estimates keeps a short note saying so.", "section": "shapes" }
+    ],
+    "dos": [
+      "**Do** put a 2px white-ink rule under every page title and over every big section.",
+      "**Do** use spot red (hammer) for one main action per screen, and readable red (hammer-ink) for any small red text.",
+      "**Do** set car numbers, race clocks and headlines in Big Shoulders capitals at weight 800.",
+      "**Do** give every estimated number a dashed underline, and keep the \"estimated from lap timing\" note nearby.",
+      "**Do** use the warm ink greys from index.css (Tailwind's neutral names are already warm there).",
+      "**Do** let the map unfold from the centre on load, and show it already open when motion is reduced.",
+      "**Do** give each new page a number in the folio list."
+    ],
+    "donts": [
+      "**Don't** use cards, rounded panels, borders around groups, or shadows.",
+      "**Don't** use glows, gradients (other than the fold panels and creases), speed lines or neon.",
+      "**Don't** use team or tyre colours for anything but data marks.",
+      "**Don't** round any corner except data dots.",
+      "**Don't** add a second accent colour or a cold grey.",
+      "**Don't** load fonts or scripts from outside hosts; fonts are self-hosted.",
+      "**Don't** copy official F1 or F1 TV logos, fonts or styling."
+    ]
+  }
+}

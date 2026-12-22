@@ -40,7 +40,7 @@ export default function Compare() { // The page.
       <p className="text-sm text-neutral-400"> {/* Plain summary. */}
         {b} lap {lb.lap_number} is {Math.abs(lb.lap_time - la.lap_time).toFixed(3)} s {lb.lap_time >= la.lap_time ? 'slower' : 'faster'} than {a} lap {la.lap_number}.
       </p>
-      <section className="rounded-xl border border-line bg-pit p-4"> {/* Speed chart. */}
+      <section className="border-t border-ink/60 pt-4"> {/* Speed chart. */}
         <h2 className="mb-1 text-sm text-neutral-400">Speed (km/h) along the lap</h2>{/* Chart title. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="h-48 w-full" preserveAspectRatio="none">{/* The speed chart. */}
           {[la, lb].map((l, i) => ( // One line per driver.
@@ -49,12 +49,12 @@ export default function Compare() { // The page.
           ))}
         </svg>
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4"> {/* Gap chart. */}
+      <section className="border-t border-ink/60 pt-4"> {/* Gap chart. */}
         <h2 className="mb-1 text-sm text-neutral-400">Time gap: line going up = {b} losing time to {a} (estimated from speed, ±{dMax.toFixed(2)} s scale)</h2>{/* Chart title. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" preserveAspectRatio="none">{/* The gap chart. */}
-          <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="#525252" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> {/* Zero line. */}
+          <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="#6b675e" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> {/* Zero line. */}
           <path d={path(delta.map((p) => p.distance_m), delta.map((p) => p.delta), xMax, -dMax, dMax)} // The gap line.
-            fill="none" stroke="#fafafa" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+            fill="none" stroke="#f4f1ea" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
         </svg>
         <div className="flex justify-between text-xs text-neutral-500"><span>Start line</span><span>{(xMax / 1000).toFixed(2)} km</span></div>{/* Distance scale. */}
       </section>

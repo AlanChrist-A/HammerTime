@@ -30,26 +30,26 @@ export default function Degradation() { // The page.
           <option value="">All drivers</option>{/* Default: every driver. */}
           {drivers.map((d) => <option key={d}>{d}</option>)}{/* One option per driver. */}
         </select></>}>{/* End of the menu. */}
-      <section className="rounded-xl border border-line bg-pit p-4">{/* The chart box. */}
+      <section className="border-t border-ink/60 pt-4">{/* The chart box. */}
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* The chart. */}
-          <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#525252" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
+          <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#6b675e" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
           {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].filter((a) => a <= maxAge).map((a) => ( // x axis ticks.
-            <text key={a} x={x(a)} y={H - PAD + 16} fill="#a3a3a3" fontSize="11" textAnchor="middle">{a}</text>
+            <text key={a} x={x(a)} y={H - PAD + 16} fill="#aaa599" fontSize="11" textAnchor="middle">{a}</text>
           ))}
           {[Math.ceil(lo), 0, Math.floor(hi)].map((d) => ( // y axis ticks.
-            <text key={d} x={PAD - 6} y={y(d) + 4} fill="#a3a3a3" fontSize="11" textAnchor="end">{d > 0 ? `+${d}` : d}s</text>
+            <text key={d} x={PAD - 6} y={y(d) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{d > 0 ? `+${d}` : d}s</text>
           ))}
-          <text x={W / 2} y={H - 4} fill="#a3a3a3" fontSize="11" textAnchor="middle">Tyre age (laps)</text>
+          <text x={W / 2} y={H - 4} fill="#aaa599" fontSize="11" textAnchor="middle">Tyre age (laps)</text>
           {points.map((p, i) => ( // One dot per lap.
-            <circle key={i} cx={x(p.age)} cy={y(p.delta)} r="2.5" fill={COMPOUND_COLOUR[p.compound] ?? '#a3a3a3'} opacity="0.45" />
+            <circle key={i} cx={x(p.age)} cy={y(p.delta)} r="2.5" fill={COMPOUND_COLOUR[p.compound] ?? '#aaa599'} opacity="0.45" />
           ))}
           {fits.map((f) => ( // One wear line per compound, only where it has data.
             <line key={f.compound} x1={x(0)} y1={y(f.intercept)} x2={x(f.maxAge)} y2={y(f.intercept + f.slope * f.maxAge)} // A tyre's wear line, from new to its oldest lap.
-                  stroke={COMPOUND_COLOUR[f.compound] ?? '#a3a3a3'} strokeWidth="3" />
+                  stroke={COMPOUND_COLOUR[f.compound] ?? '#aaa599'} strokeWidth="3" />
           ))}
         </svg>
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">{/* The table box. */}
+      <section className="border-t border-ink/60 pt-4">{/* The table box. */}
         <table className="w-full text-right text-sm">{/* The table. */}
           <thead className="text-xs text-neutral-400">{/* Column titles. */}
             <tr><th className="text-left">Compound</th><th>Laps</th><th>Wear per lap</th><th>Lost after 20 laps</th></tr>{/* The titles. */}

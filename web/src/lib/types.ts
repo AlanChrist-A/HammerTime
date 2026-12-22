@@ -11,6 +11,9 @@ export interface RaceEvent { // One race weekend (GET /seasons/{y}/events).
   country_name: string // e.g. "Italy".
   date: string // First day, "2026-09-04".
   sessions: SessionRef[] // Its sessions (races only are exported).
+  winner?: string | null // Code of the race winner, e.g. "VER" (empty if the race is not in the data).
+  winner_colour?: string | null // Winner's team colour as hex without "#".
+  race_laps?: number | null // How many laps the race ran.
 }
 
 export interface TimelineLap { // One lap in the replay timeline.

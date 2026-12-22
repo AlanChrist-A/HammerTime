@@ -55,9 +55,19 @@ def events(con, season: int) -> list[dict]:  # GET /seasons/{y}/events: the cale
                        from dim_event where season = ? order by round""", [season])  # One row per race weekend.
     sess = rows(con, """select meeting_key, session_key, session, session_name
                         from dim_session where season = ? order by date_start""", [season])  # Every session of the season.
+    won = {r["meeting_key"]: r for r in rows(con, """select s.meeting_key, d.name_acronym as winner, d.team_colour as winner_colour,
+                                                  (select max(lap_number) from fct_lap l where l.session_key = s.session_key) as race_laps
+                                           from dim_session s  -- each race of the season
+                                           join (select session_key, driver_number, arg_max(position, changed_at) as finish
+                                                 from fct_position group by all) p  -- every car's last position
+                                             on p.session_key = s.session_key and p.finish = 1  -- the car that finished first
+                                           left join dim_driver d on d.season = s.season and d.driver_number = p.driver_number  -- their code and colour
+                                           where s.season = ? and s.session = 'R'""", [season])}  # Winner and race length per weekend.
     for ev in evs:  # Attach each weekend's sessions to it.
         ev["sessions"] = [{k: s[k] for k in ("session_key", "session", "session_name")}  # Only the useful fields.
                           for s in sess if s["meeting_key"] == ev["meeting_key"]]  # Sessions of this weekend only.
+        w = won.get(ev["meeting_key"], {})  # This weekend's winner, if its race is in the data.
+        ev.update(winner=w.get("winner"), winner_colour=w.get("winner_colour"), race_laps=w.get("race_laps"))  # Empty when unknown.
     return [ev for ev in evs if ev["sessions"]]  # Drop weekends with no data (the locked races were never downloaded).
 
 
@@ -206,7 +216,13 @@ def season_pace(con, season: int) -> list[dict]:  # GET /seasons/{y}/pace: every
 
 
 def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /results/core: the Phase 6 ML result.
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}  # Empty if the report was never built.
+    if not path.exists():  # The report was never built.
+        return {}  # Empty.
+    out = json.loads(path.read_text(encoding="utf-8"))  # The walk-forward report.
+    locked = path.parent / "locked_test.json"  # The one-time score on the sealed 2026 races, next to it.
+    if locked.exists():  # Opened (it is written once, on 2026-12-14).
+        out["locked"] = json.loads(locked.read_text(encoding="utf-8"))  # Added under "locked" for the website.
+    return out  # Both results in one answer.
 
 
 def track(con, session_key: int, tracks_dir=LAKE_DIR / "tracks") -> dict:  # GET /sessions/{id}/track: the circuit outline.

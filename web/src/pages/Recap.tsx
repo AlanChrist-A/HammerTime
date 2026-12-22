@@ -18,7 +18,7 @@ export default function Recap() { // The page.
       <section className="max-w-[70ch] text-xl leading-relaxed text-neutral-200"> {/* The recap, numbers highlighted. */}
         {splitNumbers(data.text).map((p, i) => (p.num ? <span key={i} className="font-semibold text-white underline decoration-hammer decoration-2">{p.text}</span> : p.text))}{/* Numbers underlined in red. */}
       </section>
-      <section className="rounded-xl border border-line bg-pit p-4">{/* Facts box. */}
+      <section className="border-t border-ink/60 pt-4">{/* Facts box. */}
         <h2 className="mb-2 text-sm font-semibold text-neutral-300">Facts the AI was given (computed from the data)</h2>{/* Its title. */}
         <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-400">{/* The list. */}
           {data.facts.map((f, i) => <li key={i}>{f}</li>)}{/* One item per fact. */}

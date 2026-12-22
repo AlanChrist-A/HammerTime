@@ -245,3 +245,13 @@ def test_ask_cannot_read_files(db, client):  # Security: file-reading SQL is sto
     with pytest.raises(duckdb.Error):  # Even SQL that skips the guard cannot read a file.
         con.execute("select * from read_csv_auto('pyproject.toml')")  # And the locked connection refuses to read a file too.
     assert client.get("/health", headers={"host": "evil.example"}).status_code == 400  # Unknown host name: refused.
+
+
+def test_core_result_adds_locked_test(tmp_path):  # The sealed-race score rides along with the walk-forward report.
+    from hammer.api import queries as Q  # The function under test.
+    report = tmp_path / "report.json"  # A fake walk-forward report...
+    report.write_text('{"rows": 1}', encoding="utf-8")  # ...with one field.
+    assert "locked" not in Q.core_result(report)  # No locked file yet: nothing added.
+    (tmp_path / "locked_test.json").write_text('{"rows": 5}', encoding="utf-8")  # Now the sealed score exists...
+    assert Q.core_result(report)["locked"] == {"rows": 5}  # ...and is added under "locked".
+    assert Q.core_result(tmp_path / "missing.json") == {}  # No report at all: empty answer.
