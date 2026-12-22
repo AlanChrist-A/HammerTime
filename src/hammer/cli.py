@@ -69,7 +69,7 @@ def ingest(  # Arguments: season, then an optional round.
 
 
 @app.command()  # The command `hammer build` (Phase 4).
-def build(force: bool = typer.Option(False, help="Rebuild silver for every session, not only new or changed ones.")) -> None:  # --force is off by default.
+def build(force: bool = typer.Option(False, help="Rebuild silver and gold for every session, not only new or changed ones.")) -> None:  # --force is off by default.
     """Bronze -> silver (Polars + Pandera) -> gold (dbt + DuckDB), then save the data-quality summary."""  # Help text.
     from hammer.build import run_build  # Imported inside for speed.
 

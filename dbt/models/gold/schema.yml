@@ -2,21 +2,39 @@
 # HOW TO READ: each "data_tests" item is one check. not_null = no empty values; unique = no repeats;
 #   accepted_values = only these values; relationships = every value exists in another table;
 #   unique_combination and accepted_range are our own tests in dbt/tests/generic/.
+# CONTRACT: "contract: {enforced: true}" makes the build stop if a table's columns or types differ from the list here, so the API,
+#   website and model never get a surprise. To add a column: change the .sql file AND add its line here.
 # SAFE TO CHANGE: add tests freely. "severity: warn" means "report it but do not fail the build".
 
 version: 2  # The format of this file.
 
 models:  # One entry per gold table.
   - name: dim_session  # Sessions.
-    columns:  # Column tests.
+    description: "One row per ingested session (Race, Qualifying or Sprint)."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
+    columns:  # Every column: its type, meaning and tests.
       - name: session_key  # The key.
+        data_type: bigint
+        description: "OpenF1's id for the session"
         data_tests: [unique, not_null]  # Every session once, never empty.
+      - {name: season, data_type: bigint, description: "Year"}
+      - {name: round, data_type: bigint, description: "Race weekend number in the season"}
       - name: session  # R, Q or S.
+        data_type: varchar
+        description: "R = Race, Q = Qualifying, S = Sprint"
         data_tests:  # The checks for this item:
           - accepted_values:  # Only the values listed below are allowed.
               arguments:  # The settings for this check:
                 values: ["R", "Q", "S"]  # Only these three.
+      - {name: session_name, data_type: varchar, description: "OpenF1's name for the session"}
+      - {name: meeting_key, data_type: bigint, description: "The race weekend (dim_event)"}
+      - {name: circuit_short_name, data_type: varchar, description: "Circuit, e.g. Monza"}
+      - {name: country_name, data_type: varchar, description: "Country"}
+      - {name: date_start, data_type: timestamp with time zone, description: "Session start"}
+      - {name: date_end, data_type: timestamp with time zone, description: "Session end"}
       - name: track_length_m  # Measured lap length.
+        data_type: double
+        description: "Lap length in metres, measured from telemetry"
         data_tests:  # The checks for this item:
           - accepted_range:  # Values must sit inside the range below.
               arguments:  # The settings for this check:
@@ -24,62 +42,152 @@ models:  # One entry per gold table.
                 max_value: 7500  # The longest (Spa) is about 7 km.
 
   - name: dim_event  # Race weekends.
-    columns:  # Column checks:
+    description: "One row per race weekend."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
+    columns:  # Every column: its type, meaning and tests.
       - name: meeting_key  # The key.
+        data_type: bigint
+        description: "OpenF1's id for the weekend"
         data_tests: [unique, not_null]  # Every weekend once.
+      - {name: season, data_type: bigint, description: "Year"}
+      - {name: round, data_type: bigint, description: "Weekend number in the season"}
+      - {name: meeting_name, data_type: varchar, description: "e.g. Italian Grand Prix"}
+      - {name: circuit_short_name, data_type: varchar, description: "Circuit, e.g. Monza"}
+      - {name: circuit_type, data_type: varchar, description: "Permanent or temporary street circuit"}
+      - {name: country_name, data_type: varchar, description: "Country"}
+      - {name: location, data_type: varchar, description: "Town or city"}
+      - {name: date_start, data_type: timestamp with time zone, description: "Weekend start"}
+      - {name: date_end, data_type: timestamp with time zone, description: "Weekend end"}
 
   - name: dim_driver  # Drivers per season.
+    description: "One row per driver per season, with their latest team that season."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["season", "driver_number"]  # One row per driver per season.
+    columns:  # Every column: its type, meaning and tests.
+      - {name: season, data_type: bigint, description: "Year"}
+      - {name: driver_number, data_type: bigint, description: "Car number"}
+      - {name: name_acronym, data_type: varchar, description: "Three-letter code, e.g. VER"}
+      - {name: full_name, data_type: varchar, description: "Full name"}
+      - {name: team_name, data_type: varchar, description: "Team in their last session of the season"}
+      - {name: team_colour, data_type: varchar, description: "Team colour as a hex code without #"}
 
   - name: fct_lap  # Laps.
+    description: "One row per session, driver and lap, with tyre, flag and quality facts."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["session_key", "driver_number", "lap_number"]  # One row per lap.
-    columns:  # Column checks:
+    columns:  # Every column: its type, meaning and tests.
       - name: session_key  # Every lap belongs to a known session.
+        data_type: bigint
+        description: "The session (dim_session)"
         data_tests:  # The checks for this item:
           - not_null  # Never empty.
           - relationships:  # Every value must exist in another table.
               arguments:  # The settings for this check:
                 to: ref('dim_session')  # The other table.
                 field: session_key  # Its matching column.
+      - {name: season, data_type: integer, description: "Year"}
+      - {name: round, data_type: integer, description: "Weekend number"}
+      - {name: session, data_type: varchar, description: "R, Q or S"}
+      - {name: driver_number, data_type: bigint, description: "Car number"}
       - name: lap_number  # The column lap_number.
+        data_type: bigint
+        description: "Lap number, from 1"
         data_tests: [not_null]  # Never empty.
-      - name: tyre_age_laps  # The column tyre_age_laps.
-        data_tests:  # The checks for this item:
-          - accepted_range:  # Values must sit inside the range below.
-              arguments:  # The settings for this check:
-                min_value: 0  # Tyre age cannot be negative.
+      - {name: team_name, data_type: varchar, description: "Team in this session"}
+      - {name: lap_start, data_type: timestamp with time zone, description: "When the lap began"}
+      - {name: lap_end, data_type: timestamp with time zone, description: "When the lap ended; empty if untimed"}
+      - {name: lap_duration, data_type: double, description: "Lap time in seconds; empty if untimed"}
+      - {name: duration_sector_1, data_type: double, description: "Sector 1 time in seconds"}
+      - {name: duration_sector_2, data_type: double, description: "Sector 2 time in seconds"}
+      - {name: duration_sector_3, data_type: double, description: "Sector 3 time in seconds"}
+      - {name: i1_speed, data_type: bigint, description: "Speed at trap 1 in km/h"}
+      - {name: i2_speed, data_type: bigint, description: "Speed at trap 2 in km/h"}
+      - {name: st_speed, data_type: bigint, description: "Speed at the main speed trap in km/h"}
+      - {name: is_pit_out_lap, data_type: boolean, description: "Left the pits on this lap"}
+      - {name: is_pit_in_lap, data_type: boolean, description: "Entered the pits on this lap"}
+      - {name: stint_number, data_type: bigint, description: "Tyre stint number"}
       - name: compound  # The column compound.
+        data_type: varchar
+        description: "Tyre compound"
         data_tests:  # The checks for this item:
           - accepted_values:  # Only the values listed below are allowed.
               arguments:  # The settings for this check:
                 values: ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]  # The five F1 compounds.
               config:  # Extra settings for this check:
                 severity: warn  # OpenF1 sometimes sends "UNKNOWN"; report it, do not stop.
+      - name: tyre_age_laps  # The column tyre_age_laps.
+        data_type: bigint
+        description: "Laps already on this tyre set"
+        data_tests:  # The checks for this item:
+          - accepted_range:  # Values must sit inside the range below.
+              arguments:  # The settings for this check:
+                min_value: 0  # Tyre age cannot be negative.
+      - {name: lap_in_stint, data_type: bigint, description: "1 = first lap of the stint"}
+      - {name: under_neutralisation, data_type: boolean, description: "SC, VSC or red flag during the lap"}
+      - {name: under_yellow, data_type: boolean, description: "A yellow flag anywhere on track during the lap"}
+      - {name: frozen_samples, data_type: bigint, description: "Telemetry readings that were stuck"}
+      - {name: max_power_kw, data_type: double, description: "Highest estimated power, used to find glitches"}
+      - {name: has_glitch, data_type: boolean, description: "Telemetry shows an impossible value"}
+      - {name: is_clean, data_type: boolean, description: "Timed racing lap with no pit stop, flag or glitch"}
 
   - name: fct_stint  # Stints.
+    description: "One row per session, driver and tyre stint."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["session_key", "driver_number", "stint_number"]  # One row per stint.
+    columns:  # Every column: its type, meaning and tests.
+      - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
+      - {name: season, data_type: integer, description: "Year"}
+      - {name: round, data_type: integer, description: "Weekend number"}
+      - {name: session, data_type: varchar, description: "R, Q or S"}
+      - {name: driver_number, data_type: bigint, description: "Car number"}
+      - {name: stint_number, data_type: bigint, description: "Stint number, from 1"}
+      - {name: compound, data_type: varchar, description: "Tyre compound"}
+      - {name: lap_start, data_type: bigint, description: "First lap of the stint"}
+      - {name: lap_end, data_type: bigint, description: "Last lap of the stint"}
+      - {name: stint_laps, data_type: bigint, description: "How many laps it lasted"}
+      - {name: tyre_age_at_start, data_type: bigint, description: "Laps already on the tyres when it began"}
 
   - name: fct_telemetry_dist  # 10 m telemetry (a view; uniqueness is checked in silver by Pandera).
-    columns:  # Column checks:
+    description: "Telemetry every 10 m of every timed lap. A view over the silver files, about 70 million rows."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
+    columns:  # Every column: its type, meaning and tests.
       - name: session_key  # The column session_key.
+        data_type: bigint
+        description: "The session (dim_session)"
         data_tests: [not_null]  # Every row knows its session.
+      - {name: driver_number, data_type: bigint, description: "Car number"}
+      - {name: lap_number, data_type: bigint, description: "Lap number"}
+      - {name: distance_m, data_type: bigint, description: "Metres from the timing line"}
+      - {name: speed, data_type: double, description: "Speed in km/h"}
+      - {name: throttle, data_type: double, description: "Throttle, 0 to 100 %"}
+      - {name: brake, data_type: bigint, description: "1 = braking"}
+      - {name: n_gear, data_type: bigint, description: "Gear"}
+      - {name: rpm, data_type: integer, description: "Engine speed"}
+      - {name: drs, data_type: smallint, description: "OpenF1's DRS code"}
 
   - name: fct_position  # Position changes.
+    description: "One row each time a car's race position changes."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["session_key", "driver_number", "changed_at"]  # One change per car per moment.
-    columns:  # Column checks:
+    columns:  # Every column: its type, meaning and tests.
+      - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
+      - {name: driver_number, data_type: bigint, description: "Car number"}
+      - {name: changed_at, data_type: timestamp with time zone, description: "When the new position began"}
       - name: position  # The column position.
+        data_type: bigint
+        description: "1 = leading"
         data_tests:  # The checks for this item:
           - accepted_range:  # Values must sit inside the range below.
               arguments:  # The settings for this check:
@@ -87,52 +195,99 @@ models:  # One entry per gold table.
                 max_value: 24  # ...and no grid has had more than 22 cars in these seasons.
 
   - name: fct_corner  # Corner measurements.
+    description: "One row per session, driver, lap and corner."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["session_key", "driver_number", "lap_number", "corner"]  # One row per lap and corner.
-    columns:  # Column checks:
+    columns:  # Every column: its type, meaning and tests.
+      - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
+      - {name: driver_number, data_type: integer, description: "Car number"}
+      - {name: lap_number, data_type: integer, description: "Lap number"}
+      - {name: corner, data_type: bigint, description: "Corner number in track order (may differ from the official number)"}
+      - {name: corner_distance_m, data_type: integer, description: "Where the corner is, metres from the line"}
       - name: min_speed_kmh  # The column min_speed_kmh.
+        data_type: double
+        description: "Slowest speed through it"
         data_tests:  # The checks for this item:
           - accepted_range:  # Values must sit inside the range below.
               arguments:  # The settings for this check:
                 min_value: 0  # Not negative...
                 max_value: 400  # ...and not faster than any F1 car.
+      - {name: min_speed_offset_m, data_type: integer, description: "Where the slowest point was, relative to the corner"}
+      - {name: brake_start_m, data_type: bigint, description: "Where braking began, relative to the corner; empty = no braking"}
+      - {name: full_throttle_m, data_type: integer, description: "Where full throttle came back; empty = not within 400 m"}
 
   - name: fct_weather  # Weather per minute.
+    description: "One row per session and minute."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["session_key", "minute"]  # One row per session-minute.
+    columns:  # Every column: its type, meaning and tests.
+      - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
+      - {name: minute, data_type: timestamp with time zone, description: "The minute"}
+      - {name: air_temperature, data_type: double, description: "Air temperature in degrees C"}
+      - {name: track_temperature, data_type: double, description: "Track temperature in degrees C"}
+      - {name: humidity, data_type: double, description: "Humidity in %"}
+      - {name: pressure, data_type: double, description: "Air pressure in mbar"}
+      - {name: rainfall, data_type: bigint, description: "1 = rain during the minute"}
+      - {name: wind_speed, data_type: double, description: "Wind speed in m/s"}
+      - {name: wind_direction, data_type: double, description: "Wind direction in degrees"}
 
   - name: fct_track_status  # Yellow / SC / VSC / red periods.
-    columns:  # Column checks:
+    description: "One row per yellow, safety car, virtual safety car or red-flag period."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
+    columns:  # Every column: its type, meaning and tests.
+      - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
       - name: status  # The column status.
+        data_type: varchar
+        description: "YELLOW, DOUBLE YELLOW, SC, VSC or RED"
         data_tests:  # The checks for this item:
           - accepted_values:  # Only the values listed below are allowed.
               arguments:  # The settings for this check:
                 values: ["YELLOW", "DOUBLE YELLOW", "SC", "VSC", "RED"]  # Only these kinds.
+      - {name: sector, data_type: bigint, description: "Marshal sector for yellows; empty for the whole track"}
+      - {name: period_start, data_type: timestamp with time zone, description: "When it began"}
+      - {name: period_end, data_type: timestamp with time zone, description: "When it ended"}
       - name: duration_s  # The column duration_s.
+        data_type: double
+        description: "How long it lasted in seconds"
         data_tests:  # The checks for this item:
           - accepted_range:  # Values must sit inside the range below.
               arguments:  # The settings for this check:
                 min_value: 0  # A period cannot end before it starts.
 
   - name: fct_lap_style  # Raw driving-style measurements per lap (Phase 5).
+    description: "One row per timed lap with six driving-style measurements. The only incremental table."
+    config: {contract: {enforced: true}}  # Columns and types must match the list below.
     data_tests:  # The checks for this item:
       - unique_combination:  # Each combination of these columns appears once.
           arguments:  # The settings for this check:
             columns: ["session_key", "driver_number", "lap_number"]  # One row per lap.
-    columns:  # Column checks:
-      - name: full_throttle_share  # The column full_throttle_share.
-        data_tests:  # The checks for this item:
-          - accepted_range:  # Values must sit inside the range below.
-              arguments:  # The settings for this check:
-                min_value: 0  # A share is between 0...
-                max_value: 1  # ...and 1.
+    columns:  # Every column: its type, meaning and tests.
+      - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
+      - {name: driver_number, data_type: bigint, description: "Car number"}
+      - {name: lap_number, data_type: bigint, description: "Lap number"}
+      - {name: brake_point_m, data_type: double, description: "Average braking point before corners in metres"}
+      - {name: throttle_pickup_m, data_type: double, description: "Average metres from slowest point to full throttle"}
+      - {name: min_corner_speed_kmh, data_type: double, description: "Average slowest corner speed"}
       - name: coasting_share  # The column coasting_share.
+        data_type: double
+        description: "Share of the lap with no throttle or brake, 0 to 1"
         data_tests:  # The checks for this item:
           - accepted_range:  # Values must sit inside the range below.
               arguments:  # The settings for this check:
                 min_value: 0  # Same for coasting.
                 max_value: 1  # Upper limit.
+      - name: full_throttle_share  # The column full_throttle_share.
+        data_type: double
+        description: "Share of the lap at full throttle, 0 to 1"
+        data_tests:  # The checks for this item:
+          - accepted_range:  # Values must sit inside the range below.
+              arguments:  # The settings for this check:
+                min_value: 0  # A share is between 0...
+                max_value: 1  # ...and 1.
+      - {name: throttle_wobble, data_type: double, description: "Average throttle change per 10 m at part throttle"}

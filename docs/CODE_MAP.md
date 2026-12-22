@@ -38,6 +38,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`dbt/models/gold/fct_telemetry_dist.sql`](../dbt/models/gold/fct_telemetry_dist.sql) | telemetry every 10 m of every timed lap (aligned by distance, see clean/rules.py). Tens of millions of rows. |
 | [`dbt/models/gold/fct_track_status.sql`](../dbt/models/gold/fct_track_status.sql) | one row per yellow, double yellow, safety car (SC), virtual safety car (VSC) or red-flag period. |
 | [`dbt/models/gold/fct_weather.sql`](../dbt/models/gold/fct_weather.sql) | one row per session x minute, averaged from the weather readings in that minute. |
+| [`dbt/tests/no_missing_sessions.sql`](../dbt/tests/no_missing_sessions.sql) | the freshness check: finished sessions in the season calendar that are not in our data. |
 | [`dbt/models/staging/stg_corners.sql`](../dbt/models/staging/stg_corners.sql) | the silver "corners" table, as dbt sees it. Gold models use ref('stg_corners') instead of reading files directly |
 | [`dbt/models/staging/stg_drivers.sql`](../dbt/models/staging/stg_drivers.sql) | the silver "drivers" table, as dbt sees it. Gold models use ref('stg_drivers') instead of reading files directly |
 | [`dbt/models/staging/stg_intervals.sql`](../dbt/models/staging/stg_intervals.sql) | the silver "intervals" table, as dbt sees it. Gold models use ref('stg_intervals') instead of reading files directly |
@@ -141,6 +142,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 |---|---|
 | [`tests/test_api.py`](../tests/test_api.py) | tests for Phase 7: every API endpoint, the replay clock (including an 8x WebSocket replay), the /ask SQL guard |
 | [`tests/test_bronze.py`](../tests/test_bronze.py) | tests for ingest/bronze.py with a fake OpenF1 (no internet) and a temporary lake folder. |
+| [`tests/test_build.py`](../tests/test_build.py) | tests for the incremental gold build (build.py + dbt/models/gold/fct_lap_style.sql) and the published dbt docs. |
 | [`tests/test_confirm_test.py`](../tests/test_confirm_test.py) | tests for explore/confirm_test.py on made-up lap tables, so no internet is needed. |
 | [`tests/test_features.py`](../tests/test_features.py) | tests for model/features.py: lap pairs, and the NO-FUTURE rule from docs/results/question.md section 4. |
 | [`tests/test_locked.py`](../tests/test_locked.py) | tests for locked.py, the code that picks and writes the final-test races. |

@@ -62,7 +62,7 @@ export default function App() { // The whole site.
         <div className="grid gap-6 border-t-2 border-ink pt-5 text-xs leading-relaxed text-neutral-500 md:grid-cols-3">{/* Three short columns. */}
           <p>Timing data from <a className="underline hover:text-ink" href="https://openf1.org">OpenF1</a> (CC BY-NC-SA 4.0). Circuit corner numbers from MultiViewer's public circuit data.</p>{/* Credits. */}
           <p>An unofficial fan project. Not associated with Formula 1 or any team. Car positions on the map are estimated from lap timing.</p>{/* What this is not. */}
-          <p>Built by AlanChrist-A. <a className="underline hover:text-ink" href="https://github.com/AlanChrist-A/HammerTime">Source code on GitHub</a>.</p>{/* Who and where. */}
+          <p>Built by AlanChrist-A. <a className="underline hover:text-ink" href="https://github.com/AlanChrist-A/HammerTime">Source code on GitHub</a>. <a className="underline hover:text-ink" href="/tables/">How the data tables are built</a>.</p>{/* Who, where, and the dbt docs page. */}
         </div>
       </footer>
     </HashRouter>

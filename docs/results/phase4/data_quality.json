@@ -1,12 +1,12 @@
 {
-  "silver_sessions": 198,
+  "silver_sessions": 210,
   "dropped_rows": {
-    "car_data_brake_placeholder": 156501,
+    "car_data_brake_placeholder": 161338,
     "car_data_duplicate": 0,
-    "car_data_gear_out_of_range": 7081,
-    "car_data_outside_timed_laps": 36717157,
+    "car_data_gear_out_of_range": 7335,
+    "car_data_outside_timed_laps": 39009843,
     "car_data_speed_out_of_range": 0,
-    "car_data_throttle_over_100": 20243520,
+    "car_data_throttle_over_100": 21989071,
     "drivers_duplicate": 0,
     "intervals_duplicate": 0,
     "laps_duplicate": 0,
@@ -21,25 +21,26 @@
     "weather_duplicate": 0
   },
   "gold_rows": {
-    "dim_event": 87,
-    "dim_session": 198,
-    "dim_driver": 91,
-    "fct_lap": 134078,
-    "fct_stint": 13993,
-    "fct_telemetry_dist": 65921693,
-    "fct_position": 162376,
-    "fct_corner": 885733,
-    "fct_weather": 23426,
-    "fct_track_status": 2032
+    "dim_event": 93,
+    "dim_session": 210,
+    "dim_driver": 93,
+    "fct_lap": 143344,
+    "fct_stint": 14927,
+    "fct_telemetry_dist": 70472385,
+    "fct_position": 173197,
+    "fct_corner": 944761,
+    "fct_weather": 24949,
+    "fct_track_status": 2191,
+    "fct_lap_style": 140009
   },
   "clean_laps": {
     "Q": {
-      "clean": 16054,
-      "all": 27815
+      "clean": 17052,
+      "all": 29828
     },
     "R": {
-      "clean": 76914,
-      "all": 97027
+      "clean": 81546,
+      "all": 104280
     },
     "S": {
       "clean": 6956,
@@ -47,7 +48,7 @@
     }
   },
   "dbt_tests": {
-    "pass": 21,
+    "pass": 25,
     "warn": 1
   },
   "dbt_problems": [

@@ -3,11 +3,24 @@
 -- (without using the future) is done in Python, in src/hammer/model/features.py, because it needs careful time ordering.
 -- USED BY: ml_features (Phase 5).
 -- SAFE TO CHANGE: the thresholds below (1 %, 10 %, 98 %), but write the change in question.md "Changes" first.
-with tele as (  -- 10 m telemetry, with the previous point's throttle next to each point
+-- WHY INCREMENTAL: this table reads all ~70 million telemetry rows, so it took most of the dbt build. Now a build only adds sessions
+-- that are new, and redoes the ones silver cleaned again (build.py sends them as changed_sessions). `hammer build --force` redoes everything.
+{{ config(
+    materialized='incremental',
+    incremental_strategy='append',
+    on_schema_change='fail',
+    pre_hook="{% if is_incremental() and var('changed_sessions') %}delete from {{ this }} where session_key in ({{ var('changed_sessions') | join(', ') }}){% endif %}"
+) }}
+with todo as (  -- the sessions to work on
+    select session_key from {{ ref('stg_session_index') }}  -- every ingested session...
+    {% if is_incremental() %}where session_key not in (select session_key from {{ this }}){% endif %}  -- ...that is not in the table yet (changed ones were just deleted above)
+),
+tele as (  -- 10 m telemetry, with the previous point's throttle next to each point
     select session_key, driver_number, lap_number,  -- which lap
            throttle, brake,  -- throttle 0-100 %, brake 0/1
            lag(throttle) over (partition by session_key, driver_number, lap_number order by distance_m) as prev_throttle  -- lag = the value one row earlier (10 m back) in the same lap
-    from {{ ref('fct_telemetry_dist') }}  -- every 10 m point of every timed lap
+    from {{ ref('fct_telemetry_dist') }}  -- every 10 m point of every timed lap...
+    where session_key in (select session_key from todo)  -- ...of those sessions
 ),
 tele_lap as (  -- telemetry measurements, one row per lap
     select session_key, driver_number, lap_number,  -- which lap
@@ -23,7 +36,8 @@ corner_lap as (  -- corner measurements, one row per lap (averaged over the lap'
            avg(brake_start_m) as brake_point_m,  -- where braking starts before each corner, in metres (more negative = brakes earlier)
            avg(full_throttle_m - min_speed_offset_m) as throttle_pickup_m,  -- metres from the slowest point to full throttle (smaller = quicker pickup)
            avg(min_speed_kmh) as min_corner_speed_kmh  -- slowest speed in each corner, km/h
-    from {{ ref('fct_corner') }}  -- one row per lap and corner
+    from {{ ref('fct_corner') }}  -- one row per lap and corner...
+    where session_key in (select session_key from todo)  -- ...of those sessions
     group by all  -- one row per lap
 )
 select  -- Pick the columns below.

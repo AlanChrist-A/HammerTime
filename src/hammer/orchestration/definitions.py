@@ -37,7 +37,7 @@ def silver_tables(context: AssetExecutionContext) -> MaterializeResult:  # Bronz
     return MaterializeResult(metadata={"sessions_built": sum(not r["skipped"] for r in results)})  # Shown on the asset page.
 
 
-@asset(group_name="gold", deps=[silver_tables])  # Gold is not split by season: dbt rebuilds every gold table from all silver.
+@asset(group_name="gold", deps=[silver_tables])  # Gold is not split by season: dbt rebuilds the small tables from all silver and adds only new sessions to fct_lap_style.
 def gold_tables(context: AssetExecutionContext) -> MaterializeResult:  # Silver -> gold with dbt, plus the quality summary.
     """Gold tables in data/warehouse.duckdb, built and tested by dbt. Same as `hammer build` after silver."""  # Shown in the UI.
     from hammer.build import run_dbt, summarise, write_summary  # Imported inside so the UI starts fast.

@@ -14,6 +14,7 @@ test-paths: ["tests"]  # Where custom tests live.
 clean-targets: ["target"]  # What `dbt clean` deletes (compiled files).
 
 vars:  # Values the SQL can read with {{ var('name') }}.
+  changed_sessions: []  # Session ids the incremental table must redo. `hammer build` fills this in.
   silver: "../data/lake/silver"  # Where silver Parquet is. `hammer build` passes the full path instead, so it works from any folder.
 
 models:  # Settings per folder of models.

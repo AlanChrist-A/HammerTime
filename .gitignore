@@ -30,3 +30,5 @@ Thumbs.db
 web/public/data/
 # Keep the example settings file (it holds no secrets).
 !.env.example
+# The published dbt docs. Rebuilt with `hammer build`.
+web/public/tables/

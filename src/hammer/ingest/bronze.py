@@ -95,12 +95,18 @@ def ingest_session(s: dict, keep_cache: bool = False) -> dict:  # Downloads one 
 
 def ingest_calendar(season: int) -> dict:  # Saves the season's session and meeting (race weekend) lists. Small, so rewritten every run.
     counts = {}  # Table -> rows written.
+    if season >= datetime.now(UTC).year:  # This season's calendar can still change (races added, moved or cancelled)...
+        openf1.forget("sessions", year=season)  # ...so throw away the saved copies and download them again.
+        openf1.forget("sessions", year=season, session_name="Race")  # The races-only list used for round numbers.
+        openf1.forget("meetings", year=season)  # The race weekends.
     for table in SEASON_TABLES:  # "sessions" and "meetings".
         df = to_frame(openf1.get(table, year=season))  # One request each (cached), e.g. every session of 2024.
+        counts[table] = df.height  # Rows saved.
+        if df.is_empty():  # Early January: next season's calendar is not published yet.
+            continue  # Write no file; an empty one has no columns and would break silver.
         folder = BRONZE_DIR / table / f"season={season}"  # One file per season, not per session.
         folder.mkdir(parents=True, exist_ok=True)  # Make the folder.
         df.write_parquet(folder / "data.parquet", compression="zstd")  # Overwrite: re-running gives the same file, never extra rows.
-        counts[table] = df.height  # Rows saved.
     return counts  # e.g. {"sessions": 120, "meetings": 25}.
 
 

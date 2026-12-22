@@ -50,6 +50,7 @@ cd web; npm ci; npm run dev  # the website at http://localhost:5173
 
 - Tests: pytest (pipeline, rules, model leakage, API) and Vitest (every website calculation). CI runs them with ruff, oxlint, `dbt parse` and a Docker build on every push.
 - Security: AI-written SQL runs on a locked read-only connection with a table allow-list; the local API accepts only localhost; the public site sends a strict Content-Security-Policy; Docker runs as a normal user; Dependabot checks libraries weekly.
+- Data: dbt contracts on every gold table, an incremental model for the 70-million-row telemetry step, and a freshness check against the season calendar. Browse the [tables and lineage graph](https://hammer-time.hammer-time-web.workers.dev/tables/).
 - No data leakage: walk-forward training only ever sees earlier weekends, and the test races were sealed before modelling.
 
 ## Docs

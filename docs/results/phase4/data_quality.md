@@ -2,18 +2,18 @@
 
 Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.json).
 
-**Sessions cleaned:** 198 · **dbt tests:** 21 pass, 1 warn
+**Sessions cleaned:** 210 · **dbt tests:** 25 pass, 1 warn
 
 ## Rows dropped or set aside in silver
 
 | Rule | Rows |
 |---|---|
-| car_data_brake_placeholder | 156,501 |
+| car_data_brake_placeholder | 161,338 |
 | car_data_duplicate | 0 |
-| car_data_gear_out_of_range | 7,081 |
-| car_data_outside_timed_laps | 36,717,157 |
+| car_data_gear_out_of_range | 7,335 |
+| car_data_outside_timed_laps | 39,009,843 |
 | car_data_speed_out_of_range | 0 |
-| car_data_throttle_over_100 | 20,243,520 |
+| car_data_throttle_over_100 | 21,989,071 |
 | drivers_duplicate | 0 |
 | intervals_duplicate | 0 |
 | laps_duplicate | 0 |
@@ -33,23 +33,24 @@ Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.
 
 | Table | Rows |
 |---|---|
-| dim_event | 87 |
-| dim_session | 198 |
-| dim_driver | 91 |
-| fct_lap | 134,078 |
-| fct_stint | 13,993 |
-| fct_telemetry_dist | 65,921,693 |
-| fct_position | 162,376 |
-| fct_corner | 885,733 |
-| fct_weather | 23,426 |
-| fct_track_status | 2,032 |
+| dim_event | 93 |
+| dim_session | 210 |
+| dim_driver | 93 |
+| fct_lap | 143,344 |
+| fct_stint | 14,927 |
+| fct_telemetry_dist | 70,472,385 |
+| fct_position | 173,197 |
+| fct_corner | 944,761 |
+| fct_weather | 24,949 |
+| fct_track_status | 2,191 |
+| fct_lap_style | 140,009 |
 
 ## Clean laps (question.md rule)
 
 | Session | Clean | All | Share |
 |---|---|---|---|
-| Q | 16,054 | 27,815 | 58% |
-| R | 76,914 | 97,027 | 79% |
+| Q | 17,052 | 29,828 | 57% |
+| R | 81,546 | 104,280 | 78% |
 | S | 6,956 | 9,236 | 75% |
 
 ## dbt warnings and failures

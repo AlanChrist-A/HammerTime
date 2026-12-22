@@ -158,6 +158,11 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - Lean: one shared `queries.telemetry()` for the lap trace (was copied in `compare` and `fastest_laps`); removed the unused `Note` and one-use `Panel` UI helpers; Compare page reuses `lapTime`.
 - Checked and fine: parameterised SQL everywhere, locked read-only `/ask` connection, TrustedHost guard, CSP headers, no secrets in git history, CI on least privilege, Docker runs as a non-root user.
 
+## dbt upgrades ✅ (2026-12-22)
+
+- `fct_lap_style` is incremental, all 11 gold tables have contracts, a calendar-based freshness check warns about missing races, and the dbt docs are published at `/tables/`. Reasons and timings: [ADR 0008](adr/0008-dbt-incremental-contracts.md).
+- Bug fixed: the current season's calendar was downloaded once and then read from the saved copy forever, so a changed calendar (or 2027's, if the job ran before it was published) would never have been seen. It is now downloaded again on every ingest.
+
 ## Weekly update (after the core)
 - `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (if Ollama runs), deploys the site and backs up the lake. Does nothing when nothing is new.
 - `SEASONS` in `config.py` now runs up to the current year, so 2027 is picked up without a code change.

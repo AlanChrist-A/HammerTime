@@ -4,6 +4,8 @@ WHY: Phase 3 is done only if re-running adds no rows, locked weekends are skippe
 RUN: `uv run pytest`.
 """
 
+from datetime import UTC, datetime  # Today's year.
+
 import polars as pl  # Reads the Parquet files back.
 import pytest  # Test runner; gives us the monkeypatch and tmp_path helpers.
 
@@ -73,3 +75,14 @@ def test_cache_is_freed_after_each_session(fake):  # Every downloaded table's JS
 def test_include_locked_for_phase_6(fake):  # Phase 6 can open the locked round on purpose.
     results = bronze.ingest(2024, 2, include_locked=True, log=lambda msg: None)  # Ask for round 2 explicitly.
     assert [(r["round"], r["session"]) for r in results] == [(2, "R")]  # It is ingested.
+
+
+def test_current_calendar_is_downloaded_again(fake, monkeypatch):  # This season's calendar must never come from an old saved copy.
+    _, forgotten, lake = fake  # The record of deletes, and the lake.
+    year = datetime.now(UTC).year  # This season.
+    monkeypatch.setattr(bronze.openf1, "get", lambda endpoint, **params: [])  # Early January: OpenF1 has no calendar yet.
+    assert bronze.ingest_calendar(year) == {"sessions": 0, "meetings": 0}  # Nothing to save, and no crash.
+    assert forgotten == ["sessions", "sessions", "meetings"]  # All three saved copies were thrown away first.
+    assert not (lake / "sessions").exists()  # No empty file, which would break silver.
+    bronze.ingest_calendar(year - 1)  # A finished season...
+    assert len(forgotten) == 3  # ...keeps its saved copy.

@@ -138,10 +138,20 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | `dbt/models/gold/*.sql` | The gold tables: dim_event, dim_session, dim_driver, fct_lap (with `is_clean`), fct_stint, fct_telemetry_dist, fct_position, fct_corner, fct_weather, fct_track_status | staging | Phase 5, site |
 | `dbt/models/gold/schema.yml` | dbt tests on every gold table | tests/generic | dbt |
 | `dbt/tests/generic/*.sql` | Our own reusable tests: `unique_combination`, `accepted_range` | — | schema.yml |
+| `dbt/tests/no_missing_sessions.sql` | Freshness check: warns when a finished session in the season calendar is not in our data | stg_sessions, dim_session | `hammer build` |
+| `tests/test_build.py` | Runs real dbt on a tiny made-up lake: new sessions added, changed ones replaced, same rows as a full rebuild; the public docs hold nothing private | build, dbt | pytest |
+| `web/public/tables/` (not in git) | The dbt docs page: every table, column and a graph of what is built from what. Live at `/tables/` | `hammer build` | the website |
 | `tests/test_rules.py` | Tests of each cleaning rule and one Pandera check on hand-made data | rules, checks | pytest |
 | `docs/results/phase4/data_quality.md` | Rows dropped per rule, gold row counts, clean-lap share, dbt warnings | — | you, reviewers |
 
 **Study order for Phase 4:** `rules.py` top to bottom (each function has a test in `test_rules.py`; read them side by side) → `checks.py` → `silver.py` `build_session` (it calls the rules in order) → `dbt/models/gold/fct_lap.sql` (the clean-lap rule in SQL) → `schema.yml` → `build.py`. **Lesson of Phase 4:** the checks found four real oddities in F1 data (1,000 s garage "laps", braking after the field's corner point, stints ending before they start, a red flag after the last lap). Each was fixed as a rule with a count, not hidden.
+
+**dbt upgrades (2026-12-22, [ADR 0008](adr/0008-dbt-incremental-contracts.md)):**
+- **Incremental model:** `fct_lap_style` keeps its old rows and only adds new sessions. In our test the table took 1 s instead of 64 s. `build.py` compares each session's silver marker with the time of the last good build (`data/warehouse.state.json`) to find sessions that must be redone.
+- **Data contract:** a promise about a table's columns and types, written in `schema.yml`. If the SQL breaks the promise, the build stops.
+- **Freshness:** "is the newest race here?" We compare with the calendar, because an age limit would warn all winter.
+- **Lineage:** the graph in the dbt docs showing which table feeds which.
+- **Interview question to practise:** "What can go wrong with incremental models?" Late or corrected data is missed, rows get added twice, or old rows keep old logic. We handle these with the changed-session list, delete-then-insert, and a full rebuild when the SQL changes.
 
 **Layers in one line:** bronze = as received · silver = cleaned and typed, per session · gold = joined tables for questions, in DuckDB.
 
@@ -404,7 +414,7 @@ uv run hammer confirm-test       # Phase 1 test 2 (final): Melbourne, Silverston
 uv run hammer ingest 2024        # Phase 3: download a whole season to bronze (skips sessions already done)
 uv run hammer ingest 2024 16     # just round 16 (Monza 2024)
 uv run hammer build             # Phase 4: silver + gold + quality summary (only new sessions are cleaned)
-uv run hammer build --force     # re-clean every session (after you change a rule)
+uv run hammer build --force     # re-clean every session and rebuild all of gold (after you change a rule)
 uv run hammer features          # Phase 5: build ml_features and check the no-future rule
 uv run hammer train             # Phase 5: tune once (if config/lgbm_params.json is missing), then walk forward B0/B1/M0/M1
 uv run hammer report            # Phase 6: ablation (first time, ~20-30 min) + core_result.md with charts
@@ -460,7 +470,8 @@ Useful commands: `git log --oneline` (history), `git diff` (unsaved changes), `g
 | Ingest another OpenF1 table | Add its name to `SESSION_TABLES` in `bronze.py`, delete the `_manifest` files of the sessions you want redone, run `hammer ingest` again |
 | Re-download one session | Delete its file in `data/lake/bronze/_manifest/`, then run `hammer ingest <season> <round>` |
 | Change a cleaning rule | Edit the function in `clean/rules.py`, add or change its test in `test_rules.py`, run `uv run pytest`, then `uv run hammer build --force` |
-| Add a gold table | Add `dbt/models/gold/<name>.sql`, add its tests to `schema.yml`, add its name to `GOLD_TABLES` in `build.py`, run `uv run hammer build` |
+| Add a column to a gold table | Change its `.sql` file AND add the column with its type to `schema.yml` (the contract), then run `uv run hammer build` |
+| Add a gold table | Add `dbt/models/gold/<name>.sql`, add its columns (contract) and tests to `schema.yml`, add its name to `GOLD_TABLES` in `build.py`, run `uv run hammer build` |
 | Add a dbt test | Add it under the table in `dbt/models/gold/schema.yml`; `severity: warn` reports without failing |
 | Add a model feature | Add the column in `features.py` (as of the start of lap N!), add its name to `BASE_FEATURES` or `STYLE_FEATURES`, add a proof column to `check_no_future` if it uses a new time, run `uv run pytest tests/test_features.py`. Write it in question.md "Changes" first |
 | Try other LightGBM settings | **Don't** after Phase 5: the settings are frozen. Before tuning: edit `GRID` in `walk_forward.py` and run `hammer train --retune` |
