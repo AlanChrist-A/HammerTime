@@ -8,6 +8,6 @@
     "enabled": true // Keeps request logs in the Cloudflare dashboard.
   },
   "assets": {
-    "not_found_handling": "single-page-application" // Any unknown path serves index.html, so page links work.
+    "not_found_handling": "404-page" // Any unknown path serves 404.html (a copy of index.html made by the build) with a real "404 not found" status.
   }
 }

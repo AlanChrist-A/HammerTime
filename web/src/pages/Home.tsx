@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom' // Links to other pages.
 import TrackMap from '../components/TrackMap' // The canvas map.
 import { Status } from '../components/ui' // Loading / error line.
 import { coreResult, events, seasons, stints, timeline, track } from '../lib/data' // Data loaders.
-import { ReplaySource } from '../lib/replay' // Browser replay.
+import { randomMoment, ReplaySource } from '../lib/replay' // Browser replay, and where to join it.
 import { towerRows } from '../lib/tower' // Gaps between cars.
 import { outline } from '../lib/track' // Outline or oval.
 import { useData } from '../lib/useData' // Shared loader hook.
@@ -46,11 +46,11 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
   const source = useMemo(() => (data.data ? new ReplaySource(data.data[0]) : null), [data.data]) // The replay engine.
   const { points } = useMemo(() => outline(data.data?.[1] ?? null), [data.data]) // Points to draw.
   const p = usePlayer(source, key, 'browser') // The running replay.
-  useEffect(() => { // Start playing at 16x, a third into the race, unless the visitor asked for less motion.
+  useEffect(() => { // Join the race somewhere in the middle, at real speed, unless the visitor asked for less motion.
     if (!source) return // Not loaded yet.
-    p.seek(Math.min(600, source.duration / 3)) // A third in, where the race has spread out.
+    p.setSpeed(1); p.seek(randomMoment(source)) // Real speed; a new random moment on every visit, when the cars are spread out.
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return // Users who turn off motion get a still map.
-    p.setSpeed(16); if (!p.playing) p.toggle() // 16x, then play.
+    if (!p.playing) p.toggle() // Play.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per race.
   }, [source]) // Run once the race has loaded.
   const f = p.frame // The moment on screen.
@@ -58,27 +58,26 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
   const gaps = f && source ? towerRows(source, data.data?.[2] ?? [], cars, f.t) : [] // Gap to the leader per car.
   const lap = cars.find((c) => c.status === 'running')?.lap ?? 0 // Leader's lap.
   const wide = matchMedia('(min-width: 1024px)').matches // Large screen: the map fills a fixed height beside the running order.
+  const mapHeight = wide ? Math.min(560, Math.max(360, innerHeight - 290)) : undefined // As tall as the first screen allows; phones: as tall as the width needs.
   const name = ev.circuit_short_name // Set huge down the left edge.
-  const size = Math.min(7.5, 46 / Math.max(name.length, 6)) // Longer names get smaller type, so they fit the page height (rem).
+  const size = `min(9rem, calc((100svh - 10rem) / ${(name.length * 0.5).toFixed(1)}))` // As big as the screen height allows (a capital is about half as wide as the type size), so the whole name shows without scrolling.
 
   return ( // The cover:
     <section className="grid gap-x-10 gap-y-6 lg:min-h-[calc(100svh-14rem)] lg:grid-cols-[auto_minmax(0,1fr)_300px]">{/* Name | map | running order. */}
-      <h1 className="display text-6xl lg:text-[var(--s)] lg:[writing-mode:vertical-rl] lg:rotate-180" style={{ '--s': `${size}rem` } as CSSProperties}>{/* The circuit, set down the edge. */}
+      <h1 className="display text-6xl lg:self-start lg:whitespace-nowrap lg:text-[length:var(--s)] lg:[writing-mode:vertical-rl] lg:rotate-180" style={{ '--s': size } as CSSProperties}>{/* The circuit, set down the edge from the top. */}
         {name}
       </h1>
       <div className="flex min-w-0 flex-col">{/* The map column. */}
         <p className="pageno">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
         <div key={key} className="fold unfold my-4 flex flex-1 flex-col justify-center border-y border-line">{/* The fold-out map; key = re-unfold per race. */}
           {source // Loaded?
-            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} maxHeight={wide ? 520 : undefined} /> // The race, playing.
-            : <div className="grid h-[320px] place-items-center lg:h-[520px]"><Status error={data.error} what="race" /></div>}{/* Loading. */}
+            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} maxHeight={mapHeight}
+                action={<Link to={`/replay/${key}`} className="btn btn-red w-full whitespace-nowrap py-3">Watch this race</Link>} /> // The race, playing, with the one main action in an empty corner.
+            : <div className="grid min-h-[320px] place-items-center" style={{ height: mapHeight }}><Status error={data.error} what="race" /></div>}{/* Loading. */}
         </div>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-4">{/* Standfirst and the main action. */}
-          <p className="max-w-[52ch] text-[15px] leading-relaxed text-neutral-300">{/* What this is, in one sentence. */}
-            Every Formula 1 race since 2023, replayed lap by lap from public timing data, with the tools to see where it was won.
-          </p>
-          <Link to={`/replay/${key}`} className="btn btn-red px-6 py-3">Watch this race</Link>{/* The one main action. */}
-        </div>
+        <p className="text-[15px] leading-relaxed text-neutral-300">{/* What this is, in one sentence. */}
+          Every Formula 1 race since 2023, replayed lap by lap from public timing data, with the tools to see where it was won.
+        </p>
       </div>
       <aside className="min-w-0">{/* The running order, like a programme's entry list. */}
         <div className="flex items-baseline justify-between border-b-2 border-ink pb-2">{/* Its heading. */}

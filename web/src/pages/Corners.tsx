@@ -1,5 +1,6 @@
 // WHAT: Corner analysis (Phase 11). Pick a driver; the map colours each corner by how much apex speed they lost
 //       to the best driver there, and the table lists braking point, minimum and exit speed.
+import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
 import { Page, Status } from '../components/ui' // Shared page frame and loading line.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { useMemo, useState } from 'react' // State, loading, cached values.
@@ -24,13 +25,18 @@ export default function Corners() { // The page.
   const xy = (p: [number, number]) => [p[0] * S, p[1] * S * (trk?.aspect ?? 1)] // 0-1 point -> SVG units.
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${xy(p).join(',')}`).join('') + 'Z' // The circuit as one closed line.
 
+  const marks: Mark[] = view.map((c) => { const [x, y] = xy(pointAt(points, c.progress)); return { x, title: `Corner ${c.corner}`, rows: [ // Exact numbers of each corner:
+    { colour: heat(c.lost), y, text: `Minimum ${c.min.toFixed(1)} km/h` }, // slowest speed,
+    { text: c.lost ? `${c.lost.toFixed(1)} km/h slower than ${c.bestDriver} (${c.best.toFixed(1)})` : 'Best of all drivers' }, // against the best driver,
+    { text: c.brake == null ? 'No braking' : `Brakes ${-c.brake} m before` }, { text: `Exit ${c.exit?.toFixed(1) ?? '—'} km/h` }] } }) // braking point and exit speed.
+
   return ( // The page:
     <Page title="Corners for" back={key} tools={<><select value={driver} onChange={(e) => setDriver(e.target.value)} className="btn">{/* Frame with the driver menu. */}
           {drivers.map((d) => <option key={d}>{d}</option>)}{/* One option per driver. */}
         </select></>}>{/* End of the menu. */}
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]"> {/* Map and table side by side on big screens. */}
         <section className="border-t border-ink/60 pt-4"> {/* Heatmap. */}
-          <svg viewBox={`-20 -20 ${S + 40} ${S * (trk?.aspect ?? 1) + 40}`} className="w-full">{/* The map, sized to the track shape. */}
+          <Chart box={[-20, -20, S + 40, S * (trk?.aspect ?? 1) + 40]} label="Circuit map with corner speeds" marks={marks} by="point">{/* The map, sized to the track shape. */}
             <path d={line} fill="none" stroke="#f4f1ea" strokeWidth={2.5} strokeLinejoin="round" /> {/* Track: a thin white-ink line, as on the other maps. */}
             {view.map((c) => { const [x, y] = xy(pointAt(points, c.progress)); return ( // One dot per corner.
               <g key={c.corner}>{/* One corner. */}
@@ -38,7 +44,7 @@ export default function Corners() { // The page.
                 <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#000">{c.corner}</text>
               </g>
             ) })}
-          </svg>
+          </Chart>
           <p className="text-xs text-neutral-500">Green = as fast as the best driver at the apex, red = 8+ km/h slower. {real ? '' : 'Schematic oval: run `hammer tracks` for the real circuit.'} Corners are found from the speed trace, so numbers may differ from official turns.</p>{/* How to read the colours. */}
         </section>
         <section className="overflow-x-auto border-t border-ink/60 pt-4"> {/* Table. */}

@@ -1,10 +1,11 @@
 // WHAT: the maths for the Pit what-if page (Phase 19): "what if this driver had pitted on a different lap?"
 // HOW: tyre wear lines (from Phase 13) say how much slower each lap gets as a tyre ages. Moving a stop changes how old
 //      the tyres are on every lap, so we add up the change. A Monte Carlo run repeats this 400 times with wear lines
-//      re-fitted on random resamples of the laps, which shows how sure (or unsure) the answer is.
-// LIMITS: an estimate. It ignores traffic, safety cars, track position and tyre warm-up; it keeps the same tyres.
+//      re-fitted on random resamples of the laps, which shows how sure (or unsure) the answer is. The tyre fitted at
+//      the stop can be changed too, and finishPlace() turns the seconds into a finishing place.
+// LIMITS: an estimate. It ignores traffic, safety cars, track position and tyre warm-up, and every other car's race stays as it was.
 import { degFits, median, type DegPoint, type DegFit } from './degradation' // Wear lines.
-import type { LapRow, StintRow } from './types' // Data shapes.
+import type { LapRow, StintRow, TimelineLap } from './types' // Data shapes.
 
 export const SIMS = 400 // CHANGE ME: how many Monte Carlo runs.
 export const MAX_PIT_LOSS_S = 60 // Stops costing more than this were under a red flag or a repair: left out.
@@ -68,9 +69,11 @@ function resampledFits(points: DegPoint[], rand: () => number): Map<string, DegF
   return new Map(degFits(pick).map((f) => [f.compound, f])) // Compound -> line.
 }
 
-export function whatIf(stints: Stint[], stop: number, points: DegPoint[], sims = SIMS, seed = 1): WhatIf[] | null { // Every candidate lap.
+export function whatIf(stints: Stint[], stop: number, points: DegPoint[], tyre?: string, sims = SIMS, seed = 1): WhatIf[] | null { // Every candidate lap.
   const pair = stints.slice(stop - 1, stop + 1) // Only the two tyre sets next to this stop change; the rest cancel out.
-  const needed = new Set(pair.map((s) => s.compound)) // Tyres whose wear lines matter.
+  const swap = tyre && tyre !== pair[1].compound // A different tyre fitted at the stop?
+  const plan = swap ? [pair[0], { ...pair[1], compound: tyre, age0: 0 }] : pair // Yes: a new set of it. No: the real set.
+  const needed = new Set([...pair, ...plan].map((s) => s.compound)) // Tyres whose wear lines matter.
   const rand = rng(seed) // Repeatable randomness.
   const [lo, hi] = pitRange(stints, stop) // Candidate laps.
   const deltas: number[][] = Array.from({ length: hi - lo + 1 }, () => []) // Per lap, one result per run.
@@ -78,7 +81,7 @@ export function whatIf(stints: Stint[], stop: number, points: DegPoint[], sims =
     const fits = resampledFits(points, rand) // This run's wear lines.
     if ([...needed].some((c) => !fits.has(c))) continue // A tyre had too few laps in this resample: skip the run.
     const actual = raceCost(pair, fits) // The real plan's tyre time (those two sets).
-    for (let lap = lo; lap <= hi; lap++) deltas[lap - lo].push(raceCost(movePit(pair, 1, lap), fits) - actual) // Change.
+    for (let lap = lo; lap <= hi; lap++) deltas[lap - lo].push(raceCost(movePit(plan, 1, lap), fits) - actual) // Change.
   }
   if (!deltas[0]?.length) return null // Not enough data for any run.
   return deltas.map((ds, i) => { // Summarise each lap.
@@ -86,4 +89,18 @@ export function whatIf(stints: Stint[], stop: number, points: DegPoint[], sims =
     const q = (p: number) => s[Math.min(s.length - 1, Math.floor(p * s.length))] // Simple percentile.
     return { lap: lo + i, median: median(s), p10: q(0.1), p90: q(0.9), faster: s.filter((d) => d < 0).length / s.length } // This stop lap: middle gain, 10th and 90th percent, share of runs faster.
   })
+}
+
+export interface Place { from: number; to: number; cars: string[] } // Place before and after, and the cars in between.
+
+export function finishPlace(laps: TimelineLap[], driver: string, change: number): Place | null { // Where the driver would finish if their race took `change` seconds more (or less).
+  const last = new Map<string, TimelineLap>() // Each driver's last lap.
+  for (const l of laps) if (l.lap_number > (last.get(l.driver)?.lap_number ?? 0)) last.set(l.driver, l) // Keep the highest lap.
+  const me = last.get(driver), full = Math.max(0, ...[...last.values()].map((l) => l.lap_number)) // This driver, and the race length.
+  if (!me || me.lap_number < full * 0.9) return null // Retired early: no finishing place to change.
+  const order = [...last.values()].sort((a, b) => b.lap_number - a.lap_number || a.t_end - b.t_end) // Most laps first, then earliest at the flag.
+  const from = order.indexOf(me) // Real place (0 = winner).
+  const sameLap = order.filter((l) => l !== me && l.lap_number === me.lap_number) // Only cars on the same lap can swap places.
+  const cars = sameLap.filter((l) => change < 0 ? l.t_end < me.t_end && l.t_end > me.t_end + change : l.t_end > me.t_end && l.t_end < me.t_end + change) // Cars between the old and the new finish time.
+  return { from: from + 1, to: from + 1 + Math.sign(change) * cars.length, cars: cars.map((l) => l.driver) } // Places count from 1.
 }

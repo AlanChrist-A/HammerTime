@@ -1,5 +1,6 @@
 // WHAT: the core ML result (Phase 6 report): how well each model predicts next-lap time, and whether adding
 //       driving-style features (M1) beats the same model without them (M0). Every number has its 95% range.
+import Chart from '../components/Chart' // Chart frame that shows exact values on hover.
 import { Page, Status } from '../components/ui' // Page frame; loading line.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { coreResult } from '../lib/data' // Loader.
@@ -21,16 +22,17 @@ const MODELS: Record<string, string> = { B0: 'Last lap time', B1: 'Average of la
 function GainBar({ label, r }: { label: string; r: Range }) { // One row: a range bar around zero.
   const g = r.gain ?? 0 // The gain.
   const span = 0.03 // The bar shows -30 ms to +30 ms.
-  const pct = (v: number) => `${50 + (Math.max(-span, Math.min(span, v)) / span) * 50}%` // Value -> % across the bar.
+  const at = (v: number) => 50 + (Math.max(-span, Math.min(span, v)) / span) * 50 // Value -> 0-100 across the bar.
   const sure = r.low > 0 || r.high < 0 // Range does not cross zero = a clear result.
   return ( // One gain bar:
     <div className="grid grid-cols-[170px_1fr_70px] items-center gap-3 text-sm"> {/* Label | bar | number. */}
       <span className="text-neutral-400">{label}</span>{/* its name, */}
-      <div className="relative h-4 bg-neutral-900"> {/* The bar track. */}
-        <div className="absolute inset-y-0 left-1/2 w-px bg-neutral-500" /> {/* Zero line. */}
-        <div className={`absolute inset-y-1 ${sure ? 'bg-hammer' : 'bg-neutral-500'}`} style={{ left: pct(r.low), right: `calc(100% - ${pct(r.high)})` }} /> {/* 95% range. */}
-        <div className="absolute inset-y-0 w-0.5 bg-white" style={{ left: pct(g) }} /> {/* The estimate. */}
-      </div>
+      <Chart box={[0, 0, 100, 16]} label={label} className="h-4 w-full bg-neutral-900" stretch marks={[{ x: at(g), title: label, // The bar; hover for the exact range:
+        rows: [{ text: `Gain ${ms(g)}` }, { text: `95% range: ${ms(r.low)} to ${ms(r.high)}` }] }]}>{/* the estimate and how sure it is. */}
+        <rect x={50} width={0.15} height={16} fill="#8d887d" />{/* Zero line. */}
+        <rect x={at(r.low)} width={at(r.high) - at(r.low)} y={4} height={8} fill={sure ? '#e10600' : '#8d887d'} />{/* 95% range. */}
+        <rect x={at(g)} width={0.35} height={16} fill="#fff" />{/* The estimate. */}
+      </Chart>
       <span className="text-right">{ms(g)}</span>{/* and its value in ms. */}
     </div>
   )

@@ -1,5 +1,6 @@
 // WHAT: Season dashboard (Phase 17). Team pace trend (one line per team, race by race), driver form table,
 //       and a 2025 vs 2026 comparison of team pace to see what the 2026 rule change did to the field.
+import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
 import { Stat, Status } from '../components/ui' // Headline number and loading line.
 import { useEffect, useMemo, useState } from 'react' // State, loading, cached values.
 import { Link, useNavigate, useParams } from 'react-router-dom' // Year from the URL; season buttons.
@@ -46,6 +47,11 @@ export default function Season() { // The page.
   const pct = (v: number | null) => (v == null ? '—' : `${v.toFixed(2)} %`) // 0.42 %.
   const card = (label: string, value: string) => <Stat label={label} value={value} /> // One headline number.
 
+  const circuit = new Map(rows.map((r) => [r.round, r.circuit])) // Round -> circuit name.
+  const marks: Mark[] = teams.filter((t) => !focus || t.team === focus).flatMap((t) => t.points.map((p) => ({ // Every team at every race (only the picked team, if one is picked):
+    x: x(p.round), title: `${circuit.get(p.round)}, round ${p.round}`, // the race,
+    rows: [{ colour: hex(t.colour), y: y(p.pace), text: `${t.team}: ${p.pace.toFixed(3)} % slower than the quickest` }] }))) // and the exact pace.
+
   return ( // The page:
     <div className="space-y-4">{/* Space between the blocks. */}
       <div className="flex flex-wrap items-center gap-2"> {/* Title and season buttons. */}
@@ -64,7 +70,7 @@ export default function Season() { // The page.
 
       <section className="border-t border-ink/60 pt-4">{/* Chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Team pace race by race: % slower than the quickest driver (top = quickest). Click a team to pick it out.</div>{/* How to read it. */}
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Team trend chart. */}
+        <Chart box={[0, 0, W, H]} label="Team pace race by race" marks={marks} by="point"> {/* Team trend chart. */}
           {[0, top / 2, top].map((v) => ( // Grid lines at 0, half and the top of the axis.
             <g key={v}>{/* A grid line. */}
               <line x1={PAD} x2={W - PAD} y1={y(v)} y2={y(v)} stroke="#4a4741" strokeDasharray="4 4" />
@@ -76,7 +82,7 @@ export default function Season() { // The page.
               strokeWidth={focus === t.team ? 3 : 1.5} opacity={focus && focus !== t.team ? 0.15 : 0.9} /> // ...thick when picked, faded when another is.
           ))}
           {rounds.map((r) => <text key={r} x={x(r)} y={H - 10} fill="#aaa599" fontSize="10" textAnchor="middle">R{r}</text>)} {/* Round labels. */}
-        </svg>
+        </Chart>
         <div className="mt-2 flex flex-wrap gap-2 text-xs"> {/* Legend; click to pick a team. */}
           {teams.map((t) => ( // One legend button per team:
             <button key={t.team} onClick={() => setFocus(focus === t.team ? null : t.team)} // click to pick it out,

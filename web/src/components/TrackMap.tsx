@@ -1,8 +1,8 @@
 // WHAT: draws the circuit and every car on a <canvas>. Cars sit at their lap progress along the outline (an estimate).
 // WHY: canvas draws 20 moving dots quickly on any phone.
 // LOOK: a programme's circuit map: a thin white-ink line, numbered corners beside it, a red start line, cars as team dots.
-import { useEffect, useRef, useState } from 'react' // Run drawing code after render; hold the canvas; remember the width.
-import { pointAt } from '../lib/track' // Progress -> x/y.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react' // Run drawing code after render; hold the canvas; remember the width.
+import { fit, freeCorner, pointAt } from '../lib/track' // Outline -> pixels; an empty corner; progress -> x/y.
 import type { Frame } from '../lib/types' // Data shape.
 
 interface Props { // Inputs.
@@ -12,11 +12,14 @@ interface Props { // Inputs.
   highlight?: string // The car picked in the timing list, drawn bigger.
   corners?: { number: number; progress: number }[] // Official corner numbers, as a fraction of the lap.
   maxHeight?: number // Fit inside this many CSS pixels of height (the cover map); default: as tall as the width needs.
+  action?: ReactNode // A button to print in an empty corner of the map; below the map if no corner is empty.
 }
+
+const BTN_W = 178, BTN_H = 48 // Space the button needs, in pixels.
 
 const INK = '#f4f1ea', DIM = '#8d887d' // White ink and thinned ink (match index.css).
 
-export default function TrackMap({ points, frame, colours, highlight, corners = [], maxHeight }: Props) { // The component.
+export default function TrackMap({ points, frame, colours, highlight, corners = [], maxHeight, action }: Props) { // The component.
   const ref = useRef<HTMLCanvasElement>(null) // The canvas element.
   const [width, setWidth] = useState(0) // On-screen width; a change (phone turned, window resized) means redraw.
 
@@ -26,26 +29,24 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
     return () => obs.disconnect() // Stop when the map leaves the page.
   }, []) // Run once, when the map appears.
 
+  const button = !!action // Is there a button to place?
+  const spot = useMemo(() => { // The empty corner for the button.
+    if (!button || !width) return null // No button, or the size is not known yet.
+    const { h, X, Y } = fit(points, width, maxHeight) // Where the track is on screen.
+    return freeCorner(points.map(([x, y]) => [X(x), Y(y)]), width, h, BTN_W, BTN_H) // The first corner it does not touch.
+  }, [button, points, width, maxHeight]) // Only when the map changes, not on every frame.
+
   useEffect(() => { // Redraw whenever the frame or outline changes.
     const canvas = ref.current // The element.
     if (!canvas) return // Not on screen yet.
     const dpr = window.devicePixelRatio || 1 // Phone screens have 2-3 pixels per CSS pixel; draw sharp.
     const w = width || canvas.clientWidth // Width on screen (set by CSS).
-    const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]) // All x and all y.
-    const minX = Math.min(...xs), minY = Math.min(...ys) // Bottom-left of the outline.
-    const bw = Math.max(...xs) - minX, bh = Math.max(...ys) - minY // Outline width and height.
-    const pad = 30 // Empty border so dots, labels and corner numbers at the edge are not cut off.
-    const byWidth = (w - 2 * pad) / bw // Scale that fills the width...
-    const scale = maxHeight ? Math.min(byWidth, (maxHeight - 2 * pad) / bh) : byWidth // ...unless that would be too tall.
-    const h = maxHeight ?? bh * scale + 2 * pad // Canvas height.
-    const ox = (w - bw * scale) / 2, oy = (h - bh * scale) / 2 // Centre the outline in the canvas.
+    const { h, X, Y } = fit(points, w, maxHeight) // Canvas height, and map x/y -> canvas x/y.
     canvas.width = w * dpr // Real pixel width.
     canvas.height = h * dpr // Real pixel height.
     canvas.style.height = `${h}px` // On-screen height.
     const ctx = canvas.getContext('2d')! // The drawing tool.
     ctx.scale(dpr, dpr) // Draw in CSS pixels from now on.
-    const X = (x: number) => ox + (x - minX) * scale // Map x -> canvas x.
-    const Y = (y: number) => h - oy - (y - minY) * scale // Map y -> canvas y (canvas y grows downwards).
 
     ctx.beginPath() // Trace the outline.
     points.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))) // Join every point.
@@ -61,6 +62,7 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
     ctx.font = '600 10px "Geist Variable", system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle' // Corner number type.
     ctx.fillStyle = DIM // Thinned ink.
     const placed: [number, number, number, number][] = [] // Boxes already printed (corner numbers, then labels), so nothing prints over them.
+    if (spot) placed.push([spot[0], spot[1], spot[0] + BTN_W, spot[1] + BTN_H]) // The button's corner is taken too.
     for (const c of corners) { // Number each corner beside the track, like a programme map.
       const [ax, ay] = pointAt(points, c.progress), [bx, by] = pointAt(points, (c.progress + 0.004) % 1) // The corner and a step on.
       const dx = X(bx) - X(ax), dy = Y(by) - Y(ay), len = Math.hypot(dx, dy) || 1 // Direction along the track.
@@ -102,7 +104,14 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
       ctx.fillText(car.driver, lx, ly) // The driver code next to the dot.
     })
     ctx.globalAlpha = 1 // Reset for next time.
-  }, [points, frame, colours, highlight, width, corners, maxHeight]) // Redraw when any of these change.
+  }, [points, frame, colours, highlight, width, corners, maxHeight, spot]) // Redraw when any of these change.
 
-  return <canvas ref={ref} className="block w-full" /> // Full width of its box; height is set above.
+  return ( // The map, and its button if it has one.
+    <div className="relative">{/* The button is placed inside this box. */}
+      <canvas ref={ref} className="block w-full" />{/* Full width of its box; height is set above. */}
+      {action && (spot // Is there an empty corner?
+        ? <div className="absolute z-10" style={{ left: spot[0], top: spot[1], width: BTN_W }}>{action}</div> // Yes: in it.
+        : <div className="relative z-10 flex justify-center pb-4">{action}</div>)}{/* No: under the map. */}
+    </div>
+  )
 }

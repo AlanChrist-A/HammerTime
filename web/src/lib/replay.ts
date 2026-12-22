@@ -94,3 +94,12 @@ export class ReplayClock { // Race-time stopwatch. Never waits itself, so tests 
     return this.t // The time to draw.
   }
 }
+
+export function randomMoment(source: ReplaySource, random = Math.random): number { // A time in the middle of the race, when the cars are spread round the lap.
+  const pick = () => source.duration * (0.25 + 0.5 * random()) // Between a quarter and three quarters of the way through.
+  for (let i = 0; i < 20; i++) { // A safety car bunches the field and a red flag stops it, so try a few times...
+    const t = pick() // One idea.
+    if (source.flagAt(t) === 'GREEN') return t // ...for normal racing.
+  }
+  return pick() // Nearly all of it was neutralised: take any moment.
+}

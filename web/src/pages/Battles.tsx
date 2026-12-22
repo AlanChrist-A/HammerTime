@@ -1,5 +1,6 @@
 // WHAT: Battle detector page (Phase 15). A timeline with one row per battle (two cars within 1 s at the line for several
 //       laps), a bar for how long it lasted and a marker on each lap where one car passed the other. A table below.
+import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
 import { Page, Status } from '../components/ui' // Shared page frame and loading line.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { useMemo } from 'react' // State, loading, cached values.
@@ -25,12 +26,20 @@ export default function Battles() { // The page.
   const H = TOP + shown.length * ROW + 8 // Chart height grows with the rows.
   const passes = battles.reduce((n, b) => n + b.passes.length, 0) // Total overtakes found.
 
+  const gaps = new Map(data.rows.map((r) => [`${[r.driver, r.ahead_driver].sort().join()} ${r.lap_number}`, r])) // Pair and lap -> the gap at the line.
+  const marks: Mark[] = shown.flatMap((b, i) => Array.from({ length: b.end - b.start + 1 }, (_, k) => { // Every lap of every battle drawn:
+    const lap = b.start + k, g = gaps.get(`${[b.a, b.b].sort().join()} ${lap}`) // That lap's gap, if they were close.
+    return { x: x(lap), title: `Lap ${lap}: ${b.a} – ${b.b}`, rows: [ // The lap,
+      { y: TOP + i * ROW + ROW / 2, colour: '#e10600', text: g ? `${g.driver} ${g.gap_s.toFixed(3)} s behind ${g.ahead_driver}` : 'More than 1 s apart' }, // the exact gap,
+      ...b.passes.filter((p) => p.lap === lap).map((p) => ({ text: `${p.by} passed ${p.on}` }))] } // and a pass, if there was one.
+  }))
+
   return ( // The page:
     <Page title="Battles" back={key} tools={<><span className="text-neutral-400">{battles.length} battles · {passes} passes</span></>}>{/* Frame with the counts. */}
       <section className="border-t border-ink/60 pt-4">{/* The chart box. */}
         {!shown.length && <p className="text-sm text-neutral-400">No two cars stayed within 1 s for {MIN_LAPS} laps.</p>}{/* None found. */}
         {!!shown.length && ( // Some found: the chart.
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* The timeline. */}
+          <Chart box={[0, 0, W, H]} label="Battles lap by lap" marks={marks} by="point"> {/* The timeline. */}
             {[1, ...Array.from({ length: Math.floor(maxLap / 10) }, (_, i) => (i + 1) * 10)].map((l) => ( // Lap ticks.
               <g key={l}>{/* A lap grid line. */}
                 <line x1={x(l)} x2={x(l)} y1={TOP - 6} y2={H} stroke="#2f2d29" /> {/* Faint grid line. */}
@@ -46,13 +55,12 @@ export default function Battles() { // The page.
                   {b.passes.map((p) => ( // A white diamond on each lap with a pass.
                     <g key={p.lap}>{/* One pass mark. */}
                       <path d={`M${x(p.lap)} ${y - 7} l6 7 l-6 7 l-6 -7 z`} fill="#f4f1ea" />
-                      <title>{`Lap ${p.lap}: ${p.by} passed ${p.on}`}</title> {/* Hover text. */}
                     </g>
                   ))}
                 </g>
               )
             })}
-          </svg>
+          </Chart>
         )}
         {battles.length > SHOW && <p className="text-xs text-neutral-500">Showing the {SHOW} longest of {battles.length}.</p>}{/* Only the longest are drawn. */}
       </section>

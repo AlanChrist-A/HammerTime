@@ -1,5 +1,6 @@
 // WHAT: Weather & track evolution page (Phase 16). Top chart: track and air temperature lap by lap, rain laps shaded blue.
 //       Bottom chart: the field's pace per lap with fuel and tyre wear taken out, plus its trend line. Headline numbers above.
+import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
 import { Page, Stat, Status } from '../components/ui' // Shared page frame and loading line.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { useMemo } from 'react' // State, loading, cached values.
@@ -38,6 +39,13 @@ export default function Weather() { // The page.
   const card = (label: string, value: string) => <Stat label={label} value={value} /> // One headline number.
   const sign = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}` // +0.12 / -0.30.
 
+  const tempMarks: Mark[] = rows.map((r) => ({ x: x(r.lap), title: `Lap ${r.lap}${r.rain ? ', rain' : ''}`, rows: [ // Each lap's temperatures:
+    ...(r.track != null ? [{ colour: '#fb923c', y: yT(r.track), text: `Track ${r.track.toFixed(1)} °C` }] : []), // track,
+    ...(r.air != null ? [{ colour: '#7dd3fc', y: yT(r.air), text: `Air ${r.air.toFixed(1)} °C` }] : [])] })) // and air.
+  const paceMarks: Mark[] = paced.map((r) => ({ x: x(r.lap), title: `Lap ${r.lap}${r.rain ? ', rain' : ''}`, rows: [ // Each lap's pace:
+    { colour: '#e2ded4', y: yP(r.pace!), text: `Field pace ${r.pace! >= 0 ? '+' : ''}${r.pace!.toFixed(3)} s` }, // the dot,
+    ...(fit ? [{ colour: '#e10600', y: yP(fit.intercept + fit.slope * r.lap), text: `Trend ${sign(fit.intercept + fit.slope * r.lap)} s` }] : [])] })) // and the trend line.
+
   return ( // The page:
     <Page title="Weather & track evolution" back={key}>{/* Frame. */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{/* Headline numbers. */}
@@ -48,17 +56,17 @@ export default function Weather() { // The page.
       </div>
       <section className="border-t border-ink/60 pt-4">{/* Temperature chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Temperature, °C — <span className="text-orange-400">track</span> · <span className="text-sky-300">air</span>{s.rainLaps ? ' · blue = rain' : ''}</div>{/* Its legend. */}
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Temperature chart. */}
+        <Chart box={[0, 0, W, H]} label="Track and air temperature by lap" marks={tempMarks}> {/* Temperature chart. */}
           {rain}{/* Rain shading. */}
           {[tLo, Math.round((tLo + tHi) / 2), tHi].map((v) => <text key={v} x={PAD - 6} y={yT(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{v}</text>)}
           <path d={line(rows.filter((r) => r.track != null).map((r) => [x(r.lap), yT(r.track!)]))} fill="none" stroke="#fb923c" strokeWidth="2" />
           <path d={line(rows.filter((r) => r.air != null).map((r) => [x(r.lap), yT(r.air!)]))} fill="none" stroke="#7dd3fc" strokeWidth="2" strokeDasharray="4 3" />
           {axis}{/* Lap axis. */}
-        </svg>
+        </Chart>
       </section>
       <section className="border-t border-ink/60 pt-4">{/* Pace chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Field pace, seconds vs normal (fuel and tyre wear taken out; lower = faster)</div>{/* Its legend. */}
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* Pace chart. */}
+        <Chart box={[0, 0, W, H]} label="Field pace by lap" marks={paceMarks}> {/* Pace chart. */}
           {rain}{/* Rain shading. */}
           <line x1={PAD} x2={W - PAD} y1={yP(0)} y2={yP(0)} stroke="#6b675e" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
           {[pLo, 0, pHi].map((v) => <text key={v} x={PAD - 6} y={yP(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{sign(v)}</text>)}
@@ -66,7 +74,7 @@ export default function Weather() { // The page.
           {fit && <line x1={x(paced[0].lap)} y1={yP(fit.intercept + fit.slope * paced[0].lap)} x2={x(paced[paced.length - 1].lap)} // The trend line.
                         y2={yP(fit.intercept + fit.slope * paced[paced.length - 1].lap)} stroke="#e10600" strokeWidth="2" />} {/* Trend. */}
           {axis}{/* Lap axis. */}
-        </svg>
+        </Chart>
         <p className="mt-2 text-xs text-neutral-500">{/* How it is worked out: */}
           Each dot is the median of the clean laps run on that lap, compared with each driver's normal pace, after adding back
           an assumed 0.06 s per lap of fuel and removing each compound's wear rate (from the Tyre wear page). The red trend

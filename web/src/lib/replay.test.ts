@@ -1,7 +1,7 @@
 // WHAT: tests for the browser replay. Same made-up race as tests/test_api.py, so Python and TypeScript must agree.
 // RUN: `npm test` in web/.
 import { describe, expect, it } from 'vitest' // Test tools.
-import { ReplayClock, ReplaySource } from './replay' // What we test.
+import { randomMoment, ReplayClock, ReplaySource } from './replay' // What we test.
 import type { Timeline } from './types' // Data shape.
 
 const lap = (d: number, n: number) => ({ // One 100 s lap; car 2 is 0.5 s behind car 1.
@@ -31,6 +31,15 @@ describe('ReplaySource', () => { // Matches test_replay_source_frames in Python.
   })
   it('stops finished cars', () => expect(src.frame(200.2).cars[1].status).toBe('stopped')) // Test: a car stops when its race is over.
   it('keeps team colours', () => expect(src.colours.get('AAA')).toBe('#ffffff'))
+})
+
+describe('randomMoment', () => { // Where the home page joins the race.
+  it('stays in the middle and avoids the safety car', () => { // Test: three made-up random numbers.
+    const src = new ReplaySource(tl) // 200.5 s long, safety car from 50 to 60 s.
+    const rolls = [0.05, 0.5] // The first lands on 55 s (safety car), the second on 100 s.
+    expect(randomMoment(src, () => rolls.shift()!)).toBeCloseTo(100.25) // The safety car moment is skipped.
+    expect(randomMoment(src, () => 0.05)).toBeCloseTo(55.1, 0) // Nothing but safety car: still gives a moment.
+  })
 })
 
 describe('ReplayClock', () => { // Matches test_clock in Python.

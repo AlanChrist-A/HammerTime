@@ -11,7 +11,7 @@ export type Mode = 'browser' | 'live' // The two sources.
 export function usePlayer(source: ReplaySource | null, sessionKey: number, mode: Mode) { // Called by the Replay page.
   const [frame, setFrame] = useState<Frame | null>(null) // What to draw now.
   const [playing, setPlaying] = useState(false) // For the play/pause button.
-  const [speed, setSpeedState] = useState(8) // Current speed; 8x by default so a race takes ~12 minutes.
+  const [speed, setSpeedState] = useState(8) // Current speed; 8x by default so a race takes ~12 minutes (the home page sets 1x).
   const clock = useRef<ReplayClock | null>(null) // Browser mode's stopwatch (a ref: changing it does not redraw).
   const ws = useRef<WebSocket | null>(null) // Live mode's connection.
 

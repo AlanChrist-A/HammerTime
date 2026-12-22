@@ -150,7 +150,7 @@ One warm white ink, a family of thinned-ink greys, black card, and a single spot
 
 Content sits in one column up to 1440px wide, with 20px side padding on phones and 40px on large screens. The masthead stays stuck to the top on solid black.
 
-Home on large screens is three columns: the circuit name set sideways at poster size, the fold-out map in the middle, and a 300px running order on the right. Under it, a full-width row of season and round tabs. Sections further down the page are spaced far apart (96px). The replay page is map on the left and a 400px timing column on the right. On phones everything stacks in one column, the circuit name lies flat, the analysis tabs scroll sideways, and the page number in the margin is hidden.
+Home on large screens is three columns: the circuit name set sideways at poster size, the fold-out map in the middle, and a 300px running order on the right. The name is sized from the screen height, so all of it shows without scrolling. "Watch this race" is printed in an empty corner of the map (below the map when the circuit fills every corner). Under it, a full-width row of season and round tabs. Sections further down the page are spaced far apart (96px). The replay page is map on the left and a 400px timing column on the right. On phones everything stacks in one column, the circuit name lies flat, the analysis tabs scroll sideways, and the page number in the margin is hidden.
 
 Rows in lists and tables are tight (about 7px above and below) and split by faint rules. Pages read top to bottom: heading, heavy rule, content.
 
@@ -199,6 +199,12 @@ A three-tier listing per race: the winner (team dot and code in display caps), t
 
 ### Fold-out circuit map (signature)
 The circuit is a single 2.25px white-ink line on black card, with small corner numbers in ink-500 and a red start line. Cars are team-coloured dots ringed in black, with their driver code beside them. The map sits on three panels with two creases. When a race loads, it unfolds from the centre panel outward (1100ms, strong ease-out). With "reduce motion" switched on, it simply appears open.
+
+### Chart notes (exact values)
+Pointing at any chart shows a 1px ink-400 guide line, a white-ringed dot on each line, and a small black note with a 1px ink outline and the exact numbers. This is the one element allowed to sit on top of the page, because it is only there while you point. It has no shadow, and it also works by touch and with the arrow keys.
+
+### 404 page
+"404" at poster size with a spot-red zero, the heading "Did not finish", and the real pages as ruled rows. Its folio is "P. 404".
 
 ### Folio (page number)
 "P. 01" to "P. 14", small, ink-400, set sideways in the right margin, fixed near the bottom. Large screens only. Each page has its own number in reading order.

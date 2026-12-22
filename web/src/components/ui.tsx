@@ -8,7 +8,7 @@ const PAGE_NO: Record<string, number> = { '': 1, replay: 2, compare: 3, corners:
 
 export function usePageNo(): string { // "P. 04" for the page on screen.
   const first = useLocation().pathname.split('/')[1] ?? '' // e.g. "corners" from /corners/9590.
-  return `P. ${String(PAGE_NO[first] ?? 1).padStart(2, '0')}` // Two digits, like a printed page number.
+  return `P. ${String(PAGE_NO[first] ?? 404).padStart(2, '0')}` // Two digits, like a printed page number; unknown pages are P. 404.
 }
 
 export function Folio() { // The page number, set small and sideways in the right-hand margin like a printed folio.

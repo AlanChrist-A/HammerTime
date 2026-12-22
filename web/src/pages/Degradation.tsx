@@ -1,5 +1,6 @@
 // WHAT: Tyre degradation page (Phase 13). Every clean lap as a dot: tyre age (x) vs fuel-corrected time against the
 //       driver's normal pace (y), coloured by compound, with a fitted wear line per compound and a table of rates.
+import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
 import { Page, Status } from '../components/ui' // Shared page frame and loading line.
 import { useData } from '../lib/useData' // Shared loader hook.
 import { useMemo, useState } from 'react' // State, loading, cached values.
@@ -25,13 +26,18 @@ export default function Degradation() { // The page.
   const x = (age: number) => PAD + (age / maxAge) * (W - 2 * PAD) // Tyre age -> SVG x.
   const y = (d: number) => H - PAD - ((d - lo) / (hi - lo)) * (H - 2 * PAD) // Delta -> SVG y (slower = higher up).
 
+  const signed = (v: number, n: number) => `${v >= 0 ? '+' : ''}${v.toFixed(n)} s` // "+0.412 s".
+  const marks: Mark[] = points.map((p) => ({ x: x(p.age), title: `${p.driver} lap ${p.lap}`, rows: [ // Exact numbers of each dot:
+    { colour: COMPOUND_COLOUR[p.compound] ?? '#aaa599', y: y(p.delta), text: `${signed(p.delta, 3)} vs own normal pace` }, // the lap,
+    { text: `${p.compound.toLowerCase()}, ${p.age} laps old` }] })) // and the tyre it was on.
+
   return ( // The page:
     <Page title="Tyre degradation" back={key} tools={<><select value={driver} onChange={(e) => setDriver(e.target.value)} className="btn"> {/* Driver filter. */}
           <option value="">All drivers</option>{/* Default: every driver. */}
           {drivers.map((d) => <option key={d}>{d}</option>)}{/* One option per driver. */}
         </select></>}>{/* End of the menu. */}
       <section className="border-t border-ink/60 pt-4">{/* The chart box. */}
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full"> {/* The chart. */}
+        <Chart box={[0, 0, W, H]} label="Lap time against tyre age" marks={marks} by="point"> {/* The chart. */}
           <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#6b675e" strokeDasharray="4 4" /> {/* 0 = normal pace. */}
           {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50].filter((a) => a <= maxAge).map((a) => ( // x axis ticks.
             <text key={a} x={x(a)} y={H - PAD + 16} fill="#aaa599" fontSize="11" textAnchor="middle">{a}</text>
@@ -47,7 +53,7 @@ export default function Degradation() { // The page.
             <line key={f.compound} x1={x(0)} y1={y(f.intercept)} x2={x(f.maxAge)} y2={y(f.intercept + f.slope * f.maxAge)} // A tyre's wear line, from new to its oldest lap.
                   stroke={COMPOUND_COLOUR[f.compound] ?? '#aaa599'} strokeWidth="3" />
           ))}
-        </svg>
+        </Chart>
       </section>
       <section className="border-t border-ink/60 pt-4">{/* The table box. */}
         <table className="w-full text-right text-sm">{/* The table. */}

@@ -96,6 +96,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 |---|---|
 | [`web/src/App.tsx`](../web/src/App.tsx) | the site frame: top bar and every page. HashRouter puts the page in the URL after "#", e.g. /#/replay/9590 |
 | [`web/src/components/TrackMap.tsx`](../web/src/components/TrackMap.tsx) | draws the circuit and every car on a <canvas>. Cars sit at their lap progress along the outline (an estimate). |
+| [`web/src/components/Chart.tsx`](../web/src/components/Chart.tsx) | the frame around every SVG chart: shows the exact values of the nearest point on hover, touch or arrow keys |
 | [`web/src/components/ui.tsx`](../web/src/components/ui.tsx) | the small building blocks every page shares: page header, panel, headline number, footnote, loading/error line. |
 | [`web/src/main.tsx`](../web/src/main.tsx) | the entry point. Puts the App on the page inside the <div id="root"> of index.html. |
 | [`web/src/pages/Anomalies.tsx`](../web/src/pages/Anomalies.tsx) | Lap anomaly finder page (Phase 18). A dot chart (lap across, driver down; red = more unusual) and a table of the |
@@ -105,9 +106,10 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/pages/CoreResult.tsx`](../web/src/pages/CoreResult.tsx) | the core ML result (Phase 6 report): how well each model predicts next-lap time, and whether adding |
 | [`web/src/pages/Corners.tsx`](../web/src/pages/Corners.tsx) | Corner analysis (Phase 11). Pick a driver; the map colours each corner by how much apex speed they lost |
 | [`web/src/pages/Degradation.tsx`](../web/src/pages/Degradation.tsx) | Tyre degradation page (Phase 13). Every clean lap as a dot: tyre age (x) vs fuel-corrected time against the |
-| [`web/src/pages/Home.tsx`](../web/src/pages/Home.tsx) | the home page. A live replay of the season's latest race plays at the top (white track, cars as dots on black) |
+| [`web/src/pages/Home.tsx`](../web/src/pages/Home.tsx) | the home page. The latest race plays at real speed from a random moment, with its circuit name, running order and round tabs on one screen |
 | [`web/src/pages/Ideal.tsx`](../web/src/pages/Ideal.tsx) | Ideal lap builder (Phase 12). Each driver's best sector 1 + best sector 2 + best sector 3 is the lap they |
-| [`web/src/pages/PitWhatIf.tsx`](../web/src/pages/PitWhatIf.tsx) | Pit what-if page (Phase 19). Pick a driver and one of their stops; the chart shows, for every lap they could |
+| [`web/src/pages/PitWhatIf.tsx`](../web/src/pages/PitWhatIf.tsx) | Pit what-if page (Phase 19). Choose the pit lap and the tyre; it estimates the race time and finishing place |
+| [`web/src/pages/NotFound.tsx`](../web/src/pages/NotFound.tsx) | the 404 page for any address that is not a page |
 | [`web/src/pages/Recap.tsx`](../web/src/pages/Recap.tsx) | AI race recap page (Phase 20). Shows the recap a local LLM wrote from computed facts, with every number |
 | [`web/src/pages/Replay.tsx`](../web/src/pages/Replay.tsx) | one race replay: track map on black, timing tower, play/pause/speed/seek controls, and links to every analysis. |
 | [`web/src/pages/Season.tsx`](../web/src/pages/Season.tsx) | Season dashboard (Phase 17). Team pace trend (one line per team, race by race), driver form table |
@@ -159,6 +161,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/degradation.test.ts`](../web/src/lib/degradation.test.ts) | tests for degradation.ts (fuel-corrected lap times and wear lines). |
 | [`web/src/lib/ideal.test.ts`](../web/src/lib/ideal.test.ts) | tests for ideal.ts (best sectors added up). |
 | [`web/src/lib/pitwhatif.test.ts`](../web/src/lib/pitwhatif.test.ts) | Tests for the pit what-if maths. |
+| [`web/src/components/Chart.test.ts`](../web/src/components/Chart.test.ts) | Tests for finding the chart point nearest to the mouse. |
 | [`web/src/lib/recap.test.ts`](../web/src/lib/recap.test.ts) | Tests for the recap and ask helpers. |
 | [`web/src/lib/replay.test.ts`](../web/src/lib/replay.test.ts) | tests for the browser replay. Same made-up race as tests/test_api.py, so Python and TypeScript must agree. |
 | [`web/src/lib/season.test.ts`](../web/src/lib/season.test.ts) | Tests for the Season dashboard maths with a tiny made-up season. |

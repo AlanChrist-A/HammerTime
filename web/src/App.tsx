@@ -15,6 +15,7 @@ import Anomalies from './pages/Anomalies' // Phase 18: lap anomaly finder.
 import PitWhatIf from './pages/PitWhatIf' // Phase 19: pit what-if.
 import Recap from './pages/Recap' // Phase 20: AI race recap.
 import Ask from './pages/Ask' // Phase 21: ask the data.
+import NotFound from './pages/NotFound' // Any address that is not a page.
 import { Folio } from './components/ui' // The page number in the margin.
 
 const NAV = [['/', 'Races'], ['/season', 'Season'], ['/results', 'The result'], ['/ask', 'Ask']] // Masthead links.
@@ -55,6 +56,7 @@ export default function App() { // The whole site.
           <Route path="/pit/:key" element={<PitWhatIf />} />{/* Moving a pit stop. */}
           <Route path="/recap/:key" element={<Recap />} />{/* The AI race recap. */}
           <Route path="/ask" element={<Ask />} />{/* Questions in plain English (local only). */}
+          <Route path="*" element={<NotFound />} />{/* Anything else: the 404 page. */}
         </Routes>
       </main>
       <Folio />{/* Page number in the right margin. */}
