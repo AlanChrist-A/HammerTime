@@ -1,0 +1,15 @@
+# WHAT: Dependabot opens a pull request each week when a library we use has a new version or a security fix.
+# WHY: keeps Python, website and CI libraries patched without checking by hand. CI tests every pull request it opens.
+version: 2  # The config format version GitHub expects.
+updates:  # One block per package manager.
+  - package-ecosystem: uv  # Python libraries (pyproject.toml + uv.lock).
+    directory: /  # Where pyproject.toml is.
+    schedule: {interval: weekly}  # Check once a week.
+    open-pull-requests-limit: 5  # At most 5 open update pull requests at a time.
+  - package-ecosystem: npm  # Website libraries (web/package.json).
+    directory: /web  # Where package.json is.
+    schedule: {interval: weekly}  # Check once a week.
+    open-pull-requests-limit: 5  # At most 5 at a time.
+  - package-ecosystem: github-actions  # The actions used in .github/workflows/ci.yml.
+    directory: /  # GitHub finds the workflows from the repo root.
+    schedule: {interval: monthly}  # Actions change less often.

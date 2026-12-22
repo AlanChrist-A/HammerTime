@@ -136,7 +136,7 @@ def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, 
 
 @app.command()  # The command `hammer tracks` (Phase 8).
 def tracks(force: bool = typer.Option(False, help="Fetch every circuit again, not only missing ones.")) -> None:  # --force.
-    """Download one circuit outline per track with FastF1 into data/lake/tracks/ (slow the first time)."""  # Help text.
+    """Download one circuit outline per track from OpenF1 positions into data/lake/tracks/ (about 2 minutes the first time)."""  # Help text.
     from hammer.api.queries import connect  # Imported inside for speed.
     from hammer.api.track import fetch_all  # Imported inside for speed.
 
@@ -154,7 +154,8 @@ def export() -> None:  # No arguments: exports every race session.
 @app.command()  # The command `hammer recaps` (Phase 20).
 def recaps(force: bool = typer.Option(False, help="Write every recap again, not only missing ones.")) -> None:  # --force.
     """Write an AI race recap for every race with local Ollama; every number is checked against the race facts."""
-    from hammer.api import queries as Q, recap as R  # Imported inside for speed.
+    from hammer.api import queries as Q  # Imported inside for speed.
+    from hammer.api import recap as R  # The recap writer.
     from hammer.api.export import EXPORT_DIR, write  # Same folder and file format as `hammer export`.
 
     con = Q.connect()  # The gold database.
@@ -171,6 +172,7 @@ def recaps(force: bool = typer.Option(False, help="Write every recap again, not 
 def update(deploy: bool = typer.Option(True, help="Upload the website at the end.")) -> None:  # --no-deploy skips the upload.
     """Add new races: download this season and last season, rebuild, export, write recaps, deploy the site, back up the lake."""
     import subprocess  # Runs `npm run deploy` in the web folder.
+
     from hammer.config import PROJECT_ROOT, SEASONS  # Project folder; seasons up to this year.
     from hammer.ingest.bronze import ingest as run_ingest  # Same download as `hammer ingest`.
 

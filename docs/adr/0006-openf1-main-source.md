@@ -11,3 +11,5 @@
 - Licence: OpenF1 data is **CC BY-NC-SA 4.0**. Use must be non-commercial, and derived data we publish must keep the same licence. Credit is appreciated, though not required.
 - Car data arrives at about 3.7 Hz, the same underlying feed FastF1 used.
 - One fewer season of training data.
+
+**Update 2026-12-22:** circuit outlines (Phase 8) no longer use FastF1. `hammer tracks` traces the race's fastest clean lap from OpenF1's `location` endpoint (same x/y system as F1's own timing), and takes the official map rotation and corner numbers from MultiViewer's public circuit API (`api.multiviewer.app`). If that service is down, the map still draws, without corner numbers. FastF1 is removed from the dependencies.

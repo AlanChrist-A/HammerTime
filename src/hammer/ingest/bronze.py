@@ -11,7 +11,7 @@ SAFE TO CHANGE: SESSION_TABLES (add or remove an OpenF1 table). Do not add "loca
 
 import json  # Writes the small manifest files.
 import tomllib  # Reads the locked races file. tomllib is built into Python 3.11+.
-from datetime import datetime, timezone  # To skip sessions that have not finished yet.
+from datetime import UTC, datetime  # To skip sessions that have not finished yet.
 
 import polars as pl  # Fast table library; writes Parquet.
 
@@ -31,7 +31,7 @@ def locked_rounds() -> set[tuple[int, int]]:  # The (season, round) pairs locked
 
 def has_finished(session: dict) -> bool:  # True if the session's end time is in the past.
     end = datetime.fromisoformat(session["date_end"])  # OpenF1 dates are ISO text with a time zone, e.g. 2024-09-01T15:00:00+00:00.
-    return end < datetime.now(timezone.utc)  # Compare with "now" in UTC so time zones cannot confuse it.
+    return end < datetime.now(UTC)  # Compare with "now" in UTC so time zones cannot confuse it.
 
 
 def season_sessions(season: int) -> list[dict]:  # Every R, Q and S session of a season, with its round number.

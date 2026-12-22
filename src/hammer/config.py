@@ -5,7 +5,6 @@ USED BY: sources/openf1.py, locked.py, ingest/bronze.py, clean/*.py, build.py, e
 SAFE TO CHANGE: the values marked CHANGE ME. Do not rename the constants without updating every file that imports them.
 """
 from datetime import date  # Today's date, to know the current season.
-
 from pathlib import Path  # Path is Python's tool for building file paths that work on Windows and Linux.
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # This file is src/hammer/config.py, so two folders up is the repo root.

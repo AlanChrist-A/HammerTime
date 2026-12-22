@@ -38,7 +38,7 @@ def clean(value):  # Turns one database value into something JSON can hold.
 def rows(con, sql: str, params: list | None = None) -> list[dict]:  # Runs SQL and returns a list of {column: value} dicts.
     cur = con.execute(sql, params or [])  # params fill the ? marks safely (never paste user input into SQL text).
     cols = [d[0] for d in cur.description]  # The column names of the result.
-    return [{c: clean(v) for c, v in zip(cols, r)} for r in cur.fetchall()]  # One dict per row, every value cleaned.
+    return [{c: clean(v) for c, v in zip(cols, r, strict=True)} for r in cur.fetchall()]  # One dict per row, every value cleaned.
 
 
 def session_exists(con, session_key: int) -> bool:  # True if this session is in the gold tables.

@@ -26,6 +26,10 @@ COPY docs/results ./docs/results
 RUN uv sync --frozen --no-dev
 # Now install our own code too.
 
+RUN useradd --create-home --uid 10001 hammer && chown -R hammer /app
+USER hammer
+# Run as a normal user, not root: if the API were ever broken into, the attacker gets no admin rights in the container.
+
 EXPOSE 8000
 # The API listens on port 8000 inside the container.
 

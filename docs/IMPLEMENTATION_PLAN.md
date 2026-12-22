@@ -99,7 +99,7 @@
 
 **✅ Done when:** a full race replays smoothly in the browser, the core result page works, and it is readable on a phone.
 
-**As built:** React 19 + Vite + TypeScript + Tailwind in `web/`; pages Home, Replay, Core result (hash routes). Replay runs in the browser from the exported files, or over the local WebSocket when `hammer serve` runs. Circuit outlines come from FastF1 (`hammer tracks`, needs an F1 account login); until then the map is a labelled schematic oval. Car places are estimated from lap timing. 9 Vitest tests mirror the Python replay tests. Checked in the browser at desktop and phone width.
+**As built:** React 19 + Vite + TypeScript + Tailwind in `web/`; pages Home, Replay, Core result (hash routes). Replay runs in the browser from the exported files, or over the local WebSocket when `hammer serve` runs. Circuit outlines come from OpenF1 car positions (`hammer tracks`, no login; changed from FastF1 on 2026-12-22), with the official map turn and corner numbers from MultiViewer's public circuit info; a circuit with no outline falls back to a labelled schematic oval. Car places are estimated from lap timing. 9 Vitest tests mirror the Python replay tests. Checked in the browser at desktop and phone width.
 
 ## Phase 9: Hardening and first public release
 **Tasks:** GitHub Actions runs pytest, dbt tests, Pandera and Vitest. Docker packaging for the API with one compose file. `hammer sync` pushes the lake to R2, and `hammer backup` copies it to Google Drive. Check Cloudflare Pages limits, then deploy the site.
@@ -139,6 +139,12 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - Less code: one `useData` hook and shared `ui.tsx` parts replace each page's own loading and header code; the API's per-race routes are made in one loop.
 - Look: pitch-black, white track with cars as dots, Hammer red as the only accent (60-30-10), Archivo font. See `DESIGN.md`.
 - Navigation: `docs/CODE_MAP.md` links every file in data-flow order.
+
+## Second audit (2026-12-22)
+- Real circuit outlines for all 26 circuits without any login: OpenF1 positions of the fastest clean lap, MultiViewer map turn and corners. FastF1 removed from the project.
+- Lint in CI: ruff (Python) and oxlint (website); CI runs with read-only permissions; Dependabot checks Python, npm and Actions libraries.
+- Docker runs as a normal user, not root.
+- Checked and clean: no secrets in git history, npm audit 0, all SQL text built only from fixed constants. Two Python advisories (lightgbm 4.7.0, pillow 13.0.0) have no fixed version yet; Dependabot will raise them when one ships.
 
 ## Weekly update (after the core)
 - `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (if Ollama runs), deploys the site and backs up the lake. Does nothing when nothing is new.

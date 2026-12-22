@@ -155,6 +155,7 @@ def test_season_pace(client, monkeypatch):  # Phase 17: equal 100 s laps = both 
 def test_anomaly_finder():  # Phase 18: one lap with a lost sector 2 among 300 normal laps is flagged first, with the right reason.
     import numpy as np  # Fake lap data is built with numpy...
     import pandas as pd  # ...and pandas.
+
     from hammer.api.anomaly import flag_laps  # The function under test.
     rng = np.random.default_rng(0)  # Fixed random numbers.
     n = 300  # 3 drivers x 100 laps.
@@ -188,6 +189,27 @@ def test_track_outline():  # A square "circuit" becomes evenly spaced points in 
     assert out["points"][0] == [0.0, 0.0] and max(max(p) for p in out["points"]) == 1.0  # Starts at the line, fits 0-1.
     assert [c["progress"] for c in out["corners"]] == [0.25, 0.5]  # A quarter and half way round.
     assert TR.build_outline(x, y, rotation=90, corners=[])["aspect"] == 1.0  # Rotating a square keeps it square.
+
+
+def test_track_from_openf1_positions(monkeypatch):  # Positions -> outline; works when the circuit-info site is down.
+    import httpx  # To fake a network failure.
+
+    from hammer.sources import openf1  # The client we replace with a fake.
+
+    square = [{"x": x, "y": y} for x, y in zip([0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0, 0, 0] * 4,  # 64 points round a square...
+                                                [0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 3, 2, 1] * 4, strict=True)]  # ...(four laps of it).
+    answers = {"sessions": [{"circuit_key": 7}], "location": square}  # What the fake OpenF1 returns per endpoint.
+    monkeypatch.setattr(openf1, "get", lambda endpoint, **params: answers[endpoint])  # No real network.
+
+    def offline(*a, **k):  # Pretends the circuit-info site cannot be reached.
+        raise httpx.ConnectError("offline")  # The same error a real outage gives.
+
+    monkeypatch.setattr(httpx, "get", offline)  # Every httpx.get now fails.
+    out = TR.fetch_outline(100, 2026, 1, "2026-01-01T12:00:00", "2026-01-01T12:01:30")  # Build from the fake positions.
+    assert len(out["points"]) == TR.N_POINTS and out["corners"] == [] and out["aspect"] == 1.0  # Outline still made, no corners.
+    answers["location"] = square[:10]  # Too few points to draw a circuit.
+    with pytest.raises(ValueError, match="position points"):  # Refused with a clear reason.
+        TR.fetch_outline(100, 2026, 1, "a", "b")  # Same call, too little data.
 
 
 def test_race_recap(db):  # Phase 20: a draft with a made-up number is rejected; the facts are the fallback.

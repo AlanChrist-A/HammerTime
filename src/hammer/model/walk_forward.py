@@ -201,7 +201,7 @@ def run_phase5(retune: bool = False, log=print) -> dict:  # `hammer train`: tune
         with mlflow.start_run(run_name=f"walk_forward_{m}"):  # Start the run.
             mlflow.log_params({"model": m, "features": ",".join(MODEL_FEATURES.get(m, [])) or "none", **(params if m.startswith("M") else {})})  # What it was.
             mlflow.log_metrics({"mae_all": s["mae"][m], **{f"mae_{season}": v[m] for season, v in s["mae_by_season"].items()}})  # Its errors.
-            for i, (wk, g) in enumerate(sorted(pred.group_by("meeting_key"), key=lambda x: x[1]["season"][0] * 100 + x[1]["round"][0])):  # Each weekend in order...
+            for i, (_week, g) in enumerate(sorted(pred.group_by("meeting_key"), key=lambda x: x[1]["season"][0] * 100 + x[1]["round"][0])):  # Each weekend in order...
                 mlflow.log_metric("mae_weekend", mae(g, m), step=i)  # ...as a line over time.
             mlflow.set_tags({"stage": "walk_forward", "code": s["code"], "data": s["data"]})  # Versions.
     return s  # For the caller.

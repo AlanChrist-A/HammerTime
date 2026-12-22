@@ -197,7 +197,7 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 | File | Purpose | Uses | Used by |
 |---|---|---|---|
-| `src/hammer/api/track.py` | Downloads one circuit outline per track with **FastF1** (fastest lap's x/y), makes 400 evenly spaced points in a 0-1 box, finds where each corner is as a lap fraction. Saved to `data/lake/tracks/` | FastF1 (needs your F1 login), dim_session | `hammer tracks`, queries.track |
+| `src/hammer/api/track.py` | Builds one circuit outline per track from **OpenF1** car positions (the race's fastest clean lap), adds the official map turn and corner numbers from MultiViewer, makes 400 evenly spaced points in a 0-1 box, finds where each corner is as a lap fraction. Saved to `data/lake/tracks/` | OpenF1 `location`, MultiViewer circuit info, dim_session, fct_lap | `hammer tracks`, queries.track |
 | `web/vite.config.ts` | Dev server + builder settings. `/api/...` is forwarded to `hammer serve` (also the WebSocket) | Vite, Tailwind, Vitest | `npm run dev/build/test` |
 | `web/src/index.css` | Tailwind + our colours (`hammer` red, `pit` dark panel) | Tailwind | every page |
 | `web/src/lib/types.ts` | Shapes of the data (same field names as Python) | – | all of `web/src` |
@@ -412,7 +412,7 @@ uv run hammer locked-test       # Phase 6 FINAL, ONCE: only after 2026-12-06 (Ab
 uv run hammer serve             # Phase 7: local API at http://127.0.0.1:8000/docs (Ctrl+C to stop)
 uv run hammer export            # Phase 7: gzip JSON for every race into web/public/data/
 uv run hammer recaps            # Phase 20: AI race recap per race with local Ollama (~20 s each; skips ones already written)
-uv run hammer tracks            # Phase 8: circuit outlines via FastF1 (first time asks for your F1 account email + password in YOUR terminal; the token is saved)
+uv run hammer tracks            # Phase 8: real circuit outlines from OpenF1 positions (no login; about 2 minutes the first time)
 cd web; npm install             # Phase 8: install the website's tools (once)
 npm run dev                     # website at http://localhost:5173 (run `hammer export` first; `hammer serve` too for live mode)
 npm test                        # website tests (Vitest)

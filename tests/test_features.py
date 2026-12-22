@@ -6,7 +6,7 @@ HOW THE NO-FUTURE TEST WORKS: build the features, then change everything that ha
 RUN: `uv run pytest tests/test_features.py`.
 """
 
-from datetime import datetime, timedelta, timezone  # Test times.
+from datetime import UTC, datetime, timedelta  # Test times.
 
 import numpy as np  # Random numbers.
 import polars as pl  # Tables.
@@ -14,7 +14,7 @@ import pytest  # Test runner.
 
 from hammer.model import features as F  # The code under test.
 
-T0 = datetime(2024, 3, 2, 15, 0, tzinfo=timezone.utc)  # Start of the first made-up session.
+T0 = datetime(2024, 3, 2, 15, 0, tzinfo=UTC)  # Start of the first made-up session.
 LAP = 90.0  # Every made-up lap lasts about 90 s.
 
 
@@ -58,7 +58,7 @@ def after_cutoff(inputs: dict[str, pl.DataFrame], cut: datetime) -> dict[str, pl
 
 def test_pairs_same_stint_only():  # Pairs skip non-clean laps but never cross a pit stop.
     rows = F.pairs(make_inputs()["laps"]).filter((pl.col("session_key") == 1) & (pl.col("driver_number") == 1))  # One driver, one session.
-    got = list(zip(rows["last_lap_number"].to_list(), rows["lap_number"].to_list()))  # (L, N) pairs.
+    got = list(zip(rows["last_lap_number"].to_list(), rows["lap_number"].to_list(), strict=True))  # (L, N) pairs.
     assert got == [(2, 3), (3, 4), (8, 9), (9, 10)]  # 4 -> 8 is NOT a pair: lap 8 is on new tyres (stint 2). Lap 5 is skipped.
     assert rows["laps_since_last_clean"].to_list() == [1, 1, 1, 1]  # All back-to-back here.
     assert rows["prev_change_1"][0] is None and rows["prev_change_1"][1] == pytest.approx(rows["target"][0])  # The previous change in the stint.

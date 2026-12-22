@@ -4,15 +4,16 @@ WHY: every gold table and the clean-lap flag depend on these rules being right.
 RUN: `uv run pytest`.
 """
 
-from datetime import datetime, timedelta, timezone  # To build test timestamps.
+from datetime import UTC, datetime, timedelta  # To build test timestamps.
 
 import numpy as np  # Arrays.
+import pandera.polars as pa  # Pandera, the rules library: its error type is checked below.
 import polars as pl  # Tables.
 import pytest  # Test runner; pytest.raises checks that an error happens.
 
 from hammer.clean import checks, rules  # The code under test.
 
-T0 = datetime(2024, 9, 1, 13, 0, tzinfo=timezone.utc)  # A fixed start time for made-up data.
+T0 = datetime(2024, 9, 1, 13, 0, tzinfo=UTC)  # A fixed start time for made-up data.
 
 
 def iso(seconds: float) -> str:  # Time T0 + seconds, written the way OpenF1 writes it.
@@ -77,5 +78,5 @@ def test_corners_found_and_measured():  # One slow corner at 500 m; braking from
 def test_pandera_stops_duplicate_laps():  # A silver table that breaks a rule stops the build.
     laps = pl.DataFrame({"driver_number": [1, 1], "lap_number": [2, 2], "lap_duration": [90.0, 90.0],  # The same lap twice.
                          "is_pit_in_lap": [False, False], "has_glitch": [False, False]})  # Other required columns.
-    with pytest.raises(Exception):  # "with pytest.raises" passes only if the code inside raises an error.
+    with pytest.raises(pa.errors.SchemaErrors):  # Passes only if the code inside raises Pandera's "rules failed" error.
         checks.validate("laps", laps)  # Should fail the unique rule.

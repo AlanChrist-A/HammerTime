@@ -69,7 +69,7 @@ def decide(track_results: dict) -> str:  # Final K4 verdict from the per-track v
 def draw_chart(laps: pd.DataFrame, results: dict):  # One histogram panel per track, with the 2024 bar.
     fig, axes = plt.subplots(1, len(TRACKS), figsize=(15, 4.5))  # Panels side by side.
     colours = {CHECK_YEAR: "#2ca02c", BAR_YEAR: "#1f77b4", TEST_YEAR: "#d62728"}  # 2023 green, 2024 blue, 2026 red.
-    for ax, track in zip(axes, TRACKS):  # One panel per track. zip pairs each panel with a track.
+    for ax, track in zip(axes, TRACKS, strict=True):  # One panel per track. zip pairs each panel with a track.
         for year, colour in colours.items():  # Each year.
             values = laps.loc[(laps["track"] == track) & (laps["year"] == year), "lost_kmh"]  # That year's speed losses.
             ax.hist(values, bins=40, range=(0, 100), color=colour, alpha=0.5, label=str(year))  # Histogram, same range for all.

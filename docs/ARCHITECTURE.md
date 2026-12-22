@@ -29,7 +29,7 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 | Data lake on Cloudflare R2, backup on Google Drive [Decided] | Paid storage |
 | Replay clock + WebSocket for race replay [Decided] | Kafka, which can plug in later behind the same interface [Decided] |
 | FastAPI locally + static JSON export for the public site [Decided] | Always-on public backend |
-| React + Vite + TypeScript site on Cloudflare Pages [Decided] | Mobile app, 3D |
+| React + Vite + TypeScript site on Cloudflare Workers [Decided] | Mobile app, 3D |
 | 12 extra features, built after the core [Decided] | Safety-car predictor, digital twin |
 | One short AWS run at the end: S3 + Athena + Terraform [Decided] | Anything left running on AWS |
 
@@ -50,7 +50,7 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 ## 3. High-level architecture
 
 ```
-                 OpenF1 (main source, free)   FastF1 (optional, needs paid F1TV) [ADR 0006]
+                 OpenF1 (main source, free)   MultiViewer circuit info (map turn, corners) [ADR 0006]
                           │
                           ▼
    ┌──────────── PIPELINE (Python 3.12, uv, run by Dagster) ───────────────┐
@@ -74,7 +74,7 @@ We never claim real battery level, exact energy use or team strategy. Public dat
                                                    ▼             ▼
                                        React + Vite + TypeScript website
                                        (Canvas track map, ECharts charts)
-                                       public on Cloudflare Pages
+                                       public on Cloudflare Workers
 
    Around it all: `hammer` CLI · pytest · dbt tests · Pandera · Vitest ·
                   GitHub Actions · Docker (packaging only)
@@ -96,7 +96,7 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 |---|---|---|---|
 | Language | Python 3.12 + uv | Pipeline, ML, API. uv installs packages and locks versions | [Decided] |
 | Data source | OpenF1 (free, 2023+) | Laps, car data, positions, stints, pits, weather, race control | [Decided, ADR 0006] |
-| Data source | FastF1 | Optional second source, only with a paid F1TV login | [Decided, ADR 0006] |
+| Data source | FastF1 | Removed 2026-12-22: needs a paid F1TV login; circuit outlines now come from OpenF1 positions | [Decided, ADR 0006] |
 | DataFrames | pandas → Polars | pandas for small tables and quick checks, Polars for heavy cleaning | [Decided] |
 | File format | Parquet | Compressed column-based tables | [Decided] |
 | SQL engine | DuckDB | SQL directly on Parquet files, locally or on R2/S3 | [Decided] |
@@ -112,7 +112,7 @@ We never claim real battery level, exact energy use or team strategy. Public dat
 | Frontend | React + Vite + TypeScript | Website | [Decided] |
 | Charts | Apache ECharts | Telemetry traces, heatmaps, dashboards | [Decided] |
 | Track map | HTML Canvas | 20 moving cars at 60 frames per second | [Decided] |
-| Hosting | Cloudflare Pages | Free static hosting from GitHub | [Decided] |
+| Hosting | Cloudflare Workers static assets | Free static hosting, uploaded with `npm run deploy` (was Pages; the exported data is git-ignored, so Cloudflare cannot build it from GitHub) | [Decided] |
 | LLM | Provider-agnostic adapter: Ollama, Gemini, OpenRouter… | AI recap and "Ask the data". Provider chosen when we build those phases | [Decided: choose later] |
 | CLI | `hammer` (Typer) | Short commands that call Dagster, dbt and the API | [Decided CLI; Typer is Default] |
 | Tests | pytest, dbt tests, Pandera, Vitest | Python, SQL, data and frontend tests | [Decided] |

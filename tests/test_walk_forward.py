@@ -4,7 +4,7 @@ WHAT: tests for model/walk_forward.py on tiny made-up tables: the B1 baseline, t
 RUN: `uv run pytest tests/test_walk_forward.py`.
 """
 
-from datetime import datetime, timedelta, timezone  # Test times.
+from datetime import UTC, datetime, timedelta  # Test times.
 
 import polars as pl  # Tables.
 import pytest  # Test runner.
@@ -28,7 +28,7 @@ def test_bootstrap_gain_sign_and_range():  # If M1 is always closer than M0, the
 
 
 def test_walk_never_trains_on_test_weekend(monkeypatch):  # Every training row must come from a weekend that started earlier.
-    t0 = datetime(2024, 3, 1, tzinfo=timezone.utc)  # First weekend.
+    t0 = datetime(2024, 3, 1, tzinfo=UTC)  # First weekend.
     df = pl.DataFrame({"meeting_key": [1, 1, 2, 2, 3, 3], "season": 2024, "round": [1, 1, 2, 2, 3, 3],  # Three weekends...
                        "session_start": [t0 + timedelta(days=7 * (k - 1)) for k in (1, 1, 2, 2, 3, 3)],  # ...a week apart.
                        "session": "R", "session_key": [1, 1, 2, 2, 3, 3], "driver_number": 1, "lap_number": [2, 3] * 3,  # Session, driver and lap numbers for the fake laps.

@@ -86,7 +86,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`src/hammer/api/queries.py`](../src/hammer/api/queries.py) | every read the API and the exporter make on the gold tables. Each function takes a DuckDB connection and returns |
 | [`src/hammer/api/recap.py`](../src/hammer/api/recap.py) | "AI race recap" (Phase 20). We compute the facts of a race with SQL, a local LLM writes a short recap from those |
 | [`src/hammer/api/replay.py`](../src/hammer/api/replay.py) | the race replay. FileReplaySource turns a race's timeline (laps, position changes, flags) into "frames": where every |
-| [`src/hammer/api/track.py`](../src/hammer/api/track.py) | circuit outlines for the website's track map. FastF1 downloads the x/y position data of one fast lap per circuit; |
+| [`src/hammer/api/track.py`](../src/hammer/api/track.py) | circuit outlines for the website's track map. OpenF1 gives the x/y position of one car on the race's fastest clean lap; |
 | [`src/hammer/sync.py`](../src/hammer/sync.py) | `hammer sync` copies the data lake (data/lake: bronze, silver, gold, tracks) to your Google Drive with rclone. |
 
 ## 6. The website: pages (what you see)
