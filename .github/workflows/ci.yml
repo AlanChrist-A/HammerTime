@@ -15,7 +15,7 @@ jobs:  # The three jobs below run side by side.
   python:  # Job 1: Python tests.
     runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
     steps:  # Its steps, in order:
-      - uses: actions/checkout@v4  # Download our code.
+      - uses: actions/checkout@v7  # Download our code.
       - uses: astral-sh/setup-uv@v6  # Install uv.
       - run: uv sync --frozen  # Install the exact versions in uv.lock (Python 3.12 comes with it).
       - run: uv run ruff check src tests  # Lint: likely bugs, unused names, import order (rules in pyproject.toml).
@@ -28,7 +28,7 @@ jobs:  # The three jobs below run side by side.
       run:  # for each command...
         working-directory: web  # Every command below runs inside web/.
     steps:  # Its steps, in order:
-      - uses: actions/checkout@v4  # Download our code.
+      - uses: actions/checkout@v7  # Download our code.
       - uses: actions/setup-node@v4  # Install Node.js.
         with:  # Its settings:
           node-version: 22  # The Node.js version.
@@ -42,5 +42,5 @@ jobs:  # The three jobs below run side by side.
   docker:  # Job 3: the Docker image.
     runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
     steps:  # Its steps, in order:
-      - uses: actions/checkout@v4  # Download our code.
+      - uses: actions/checkout@v7  # Download our code.
       - run: docker build -t hammer-api .  # Proves the Dockerfile still builds.
