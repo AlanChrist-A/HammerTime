@@ -28,22 +28,14 @@ export function Page({ title, back, tools, children }: { title: string; back?: n
   )
 }
 
-export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { // A ruled block (no box).
-  return <section className={`border-t border-ink/60 pt-4 ${className}`}>{children}</section> // A rule above, then the content.
-}
-
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string }) { // One headline number.
   return ( // One headline number:
-    <Panel>{/* under a rule, */}
+    <section className="border-t border-ink/60 pt-4">{/* under a rule, */}
       <div className="label">{label}</div>{/* its name, */}
       <div className="display mt-2 text-4xl">{value}</div>{/* the value in headline caps, */}
       {note && <div className="mt-1 text-xs text-neutral-500">{note}</div>}{/* and an optional note. */}
-    </Panel>
+    </section>
   )
-}
-
-export function Note({ children }: { children: ReactNode }) { // The small "how this works / limits" text under a chart.
-  return <p className="max-w-[75ch] text-xs leading-relaxed text-neutral-500">{children}</p> // Small grey footnote text.
 }
 
 export function Status({ error, what = 'data' }: { error: string; what?: string }) { // Shown while loading or after a failure.

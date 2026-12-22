@@ -363,7 +363,7 @@ Every code line has a comment saying what it does. Use them like a textbook.
 - **`web/src/pages/Home.tsx`** (redesigned): the cover. Circuit name set down the left edge, the fold-out map replaying the newest race, the running order on the right, then one tab per round (click to put that race on the cover), the race index (winner, Grand Prix, laps), the sealed-race result and "How it is made".
 - **`web/public/_headers`**: security headers for the public site (content security policy, no framing, no sniffing).
 - **`src/hammer/api/ask.py`**: the AI's SQL now runs on a connection that cannot read files or change settings (`lock`), and file-reading functions are blocked by name too.
-- **`src/hammer/api/app.py`**: only answers requests addressed to `localhost` (stops "DNS rebinding", where a web page tricks your browser into calling your local API). The ten per-race routes are made in one loop.
+- **`src/hammer/api/app.py`**: only answers requests addressed to `localhost` (stops "DNS rebinding", where a web page tricks your browser into calling your local API). It also refuses the replay WebSocket and `/ask` when the browser says the caller is a page from another site (`from_local_page` reads the `Origin` header), so a site you visit cannot use your local API through your browser ("cross-site WebSocket hijacking"). The ten per-race routes are made in one loop.
 - **[`docs/CODE_MAP.md`](CODE_MAP.md)**: every file, grouped in the order the data flows, each linked.
 
 ### How they connect

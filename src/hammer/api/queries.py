@@ -96,14 +96,19 @@ def compare(con, session_key: int, d1: str, d2: str, lap: int | None = None) -> 
     out = {"session_key": session_key, "traces": []}  # One trace per driver.
     for drv in (d1, d2):  # The two drivers, e.g. VER and NOR.
         lap_no = lap if lap is not None else fastest_lap(con, session_key, drv)  # The asked lap, or the fastest clean one.
-        trace = rows(con, """select t.distance_m, t.speed, t.throttle, t.brake, t.n_gear
-                             from fct_telemetry_dist t
-                             join dim_session s on s.session_key = t.session_key
-                             join dim_driver d on d.season = s.season and d.driver_number = t.driver_number
-                             where t.session_key = ? and d.name_acronym = ? and t.lap_number = ?
-                             order by t.distance_m""", [session_key, drv.upper(), lap_no])  # Every 10 m of that lap.
+        trace = telemetry(con, session_key, drv.upper(), lap_no, gear=True)  # Every 10 m of that lap, with gear.
         out["traces"].append({"driver": drv.upper(), "lap_number": lap_no, "points": trace})  # Aligned by distance_m.
     return out  # Both traces share the same 10 m distance grid, so they line up.
+
+
+def telemetry(con, session_key: int, driver: str, lap: int, gear: bool = False) -> list[dict]:  # One lap's trace, a point every 10 m.
+    cols = "t.distance_m, t.speed, t.throttle, t.brake" + (", t.n_gear" if gear else "")  # Gear only when asked (keeps export files small).
+    return rows(con, f"""select {cols}
+                         from fct_telemetry_dist t
+                         join dim_session s on s.session_key = t.session_key
+                         join dim_driver d on d.season = s.season and d.driver_number = t.driver_number
+                         where t.session_key = ? and d.name_acronym = ? and t.lap_number = ?
+                         order by t.distance_m""", [session_key, driver, lap])  # Values go in as ? parameters.
 
 
 def fastest_laps(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/fastest-laps: every driver's best clean lap trace.
@@ -114,12 +119,7 @@ def fastest_laps(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/fas
                         qualify row_number() over (partition by l.driver_number order by l.lap_duration, l.lap_number) = 1
                         order by l.lap_duration, d.name_acronym""", [session_key])  # One row per driver (shortest clean lap), fastest first.
     for b in best:  # Add each driver's speed trace (one point every 10 m).
-        b["points"] = rows(con, """select t.distance_m, t.speed, t.throttle, t.brake
-                                   from fct_telemetry_dist t
-                                   join dim_session s on s.session_key = t.session_key
-                                   join dim_driver d on d.season = s.season and d.driver_number = t.driver_number
-                                   where t.session_key = ? and d.name_acronym = ? and t.lap_number = ?
-                                   order by t.distance_m""", [session_key, b["driver"], b["lap_number"]])  # Gear left out to keep files small.
+        b["points"] = telemetry(con, session_key, b["driver"], b["lap_number"])  # Gear left out to keep files small.
     return best  # The website picks any two of these and draws the gap between them.
 
 

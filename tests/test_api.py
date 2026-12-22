@@ -9,6 +9,7 @@ import json  # Builds WebSocket messages.
 import duckdb  # Builds the tiny test database.
 import pytest  # Test runner: fixtures and "expect an error" checks.
 from fastapi.testclient import TestClient  # Calls the API in-process, without a real server.
+from starlette.websockets import WebSocketDisconnect  # Raised when the server refuses a WebSocket.
 
 from hammer.api import ask as A  # The /ask guard.
 from hammer.api import export as E  # The exporter.
@@ -130,6 +131,16 @@ def test_websocket_replay_at_8x(client):  # The Phase 7 "done when": a WebSocket
                 break  # Got the error message: done.
         else:  # Loop ended without finding it.
             pytest.fail("no error message")  # Loop ended without an error message: fail.
+
+
+def test_other_sites_are_refused(client):  # Security: a page from another site cannot use the local API through your browser.
+    evil = {"origin": "https://evil.example"}  # What a browser sends when another site's page calls us.
+    with pytest.raises(WebSocketDisconnect):  # The replay refuses the connection...
+        with client.websocket_connect("/sessions/100/replay", headers=evil):  # ...from that page.
+            pass  # Never reached.
+    assert client.post("/ask", json={"question": "Which drivers?"}, headers=evil).status_code == 403  # /ask refuses too.
+    with client.websocket_connect("/sessions/100/replay", headers={"origin": "http://localhost:5173"}) as ws:  # Our own dev site...
+        assert ws.receive_json()["type"] == "meta"  # ...still works.
 
 
 def test_ask_guard():  # Unsafe SQL is rejected; safe SQL gets a row limit.

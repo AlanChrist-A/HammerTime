@@ -23,7 +23,7 @@ _last_call_at = 0.0  # When we last called the API. The leading "_" means "priva
 
 def _cache_file(endpoint: str, params: dict):  # Works out where the cached answer for this request lives.
     key = json.dumps(params, sort_keys=True)  # Turn the parameters into text, in a fixed order, so the same request gives the same text.
-    digest = hashlib.sha1(key.encode()).hexdigest()[:16]  # A 16-character fingerprint of that text. Same request -> same name.
+    digest = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:16]  # A 16-character fingerprint of that text. Same request -> same name.
     return CACHE_DIR / "openf1" / endpoint / f"{digest}.json"  # For example data/cache/openf1/car_data/3f2a....json.
 
 

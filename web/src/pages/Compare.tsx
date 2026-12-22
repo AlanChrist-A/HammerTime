@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react' // State, loading, cached values.
 import { useParams } from 'react-router-dom' // Race key from the URL; link back to the replay.
 import { fastestLaps } from '../lib/data' // Data loader.
 import { timeDelta } from '../lib/compare' // Gap maths.
+import { lapTime } from '../lib/ideal' // 83.456 -> "1:23.456".
 
 const W = 800, H = 200 // Chart size in SVG units (it stretches to the screen width).
 const COL_A = '#e10600', COL_B = '#38bdf8' // Driver A red, driver B blue.
@@ -14,7 +15,6 @@ function path(xs: number[], ys: number[], xMax: number, yMin: number, yMax: numb
   return xs.map((x, i) => `${i ? 'L' : 'M'}${((x / xMax) * W).toFixed(1)},${sy(ys[i]).toFixed(1)}`).join('') // M = start, L = line to.
 }
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, '0')}` // 83.456 -> "1:23.456".
 
 export default function Compare() { // The page.
   const key = Number(useParams().key) // Race session key from /compare/:key.
@@ -31,7 +31,7 @@ export default function Compare() { // The page.
   const dMax = Math.max(0.1, ...delta.map((p) => Math.abs(p.delta))) // Biggest gap, for a scale centred on 0.
   const pick = (v: string, set: (s: string) => void, col: string) => ( // One driver menu.
     <select value={v} onChange={(e) => set(e.target.value)} className="btn" style={{ color: col }}>{/* A driver menu in that driver's colour. */}
-      {laps.map((l) => <option key={l.driver} value={l.driver}>{l.driver} · {fmt(l.lap_time)}</option>)}{/* One option per driver, with lap time. */}
+      {laps.map((l) => <option key={l.driver} value={l.driver}>{l.driver} · {lapTime(l.lap_time)}</option>)}{/* One option per driver, with lap time. */}
     </select>
   )
 

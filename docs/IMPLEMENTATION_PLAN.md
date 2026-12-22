@@ -151,6 +151,13 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - Home is a cover: a live replay on a fold-out map, the running order beside it, one tab per round to change the race, and a race index with each winner (`events()` now returns `winner`, `winner_colour`, `race_laps`).
 - Maps show the official corner numbers; the sealed 2026 test score is now on the site (`/results/core` includes `locked`).
 
+## Lean and security review (2026-12-22)
+
+- Ran the ponytail / ponytail-review rules and the security-bounty-hunter / security-review checklists over the whole repo, by hand.
+- Security fix: the replay WebSocket and `/ask` now refuse calls from pages on other sites (`Origin` check, `app.from_local_page`), with a test (`test_other_sites_are_refused`).
+- Lean: one shared `queries.telemetry()` for the lap trace (was copied in `compare` and `fastest_laps`); removed the unused `Note` and one-use `Panel` UI helpers; Compare page reuses `lapTime`.
+- Checked and fine: parameterised SQL everywhere, locked read-only `/ask` connection, TrustedHost guard, CSP headers, no secrets in git history, CI on least privilege, Docker runs as a non-root user.
+
 ## Weekly update (after the core)
 - `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (if Ollama runs), deploys the site and backs up the lake. Does nothing when nothing is new.
 - `SEASONS` in `config.py` now runs up to the current year, so 2027 is picked up without a code change.

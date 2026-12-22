@@ -8,6 +8,7 @@ SAFE TO CHANGE: a new per-race URL = add its query function to export.SESSION_FI
 
 import asyncio  # Lets the replay wait and listen at the same time.
 import json  # Reads control messages from the browser.
+from urllib.parse import urlsplit  # Reads the host name out of a web address.
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect  # The web framework pieces.
 from fastapi.middleware.trustedhost import TrustedHostMiddleware  # Rejects requests addressed to other host names.
@@ -19,6 +20,11 @@ from hammer.api import queries as Q  # Every data read.
 from hammer.api.replay import TICK_SECONDS, FileReplaySource, ReplayClock  # The replay.
 
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost", "testclient"}  # Who may call /ask ("testclient" = the test runner).
+
+
+def from_local_page(headers) -> bool:  # False when a web page from another site is calling (browsers always send Origin).
+    origin = headers.get("origin")  # e.g. "http://localhost:5173" for our own dev site; missing for curl and scripts.
+    return origin is None or urlsplit(origin).hostname in LOCAL_HOSTS  # Stops "cross-site WebSocket hijacking" and CSRF.
 
 
 def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -> FastAPI:  # Builds the app.
@@ -85,7 +91,7 @@ def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -
 
     @app.post("/ask")  # Ask the data (local only).
     def ask(body: AskBody, request: Request):  # Answer a question about the data with SQL.
-        if request.client is None or request.client.host not in LOCAL_HOSTS:  # Called from another machine.
+        if request.client is None or request.client.host not in LOCAL_HOSTS or not from_local_page(request.headers):  # Another machine, or another site's page.
             raise HTTPException(403, "/ask is local only")  # HTTP 403 = forbidden.
         with con() as c:  # Open the database for this request.
             try:  # The guard may reject the SQL.
@@ -95,6 +101,9 @@ def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -
 
     @app.websocket("/sessions/{session_key}/replay")  # The live replay stream.
     async def replay(ws: WebSocket, session_key: int):  # Streams a race replay over a WebSocket.
+        if not from_local_page(ws.headers):  # A page from another site, open in your browser, is trying to connect.
+            await ws.close(code=4403)  # Refuse before accepting (the browser sees HTTP 403).
+            return  # Stop.
         await ws.accept()  # Open the connection.
         with con() as c:  # Load the race once.
             if not Q.session_exists(c, session_key):  # Unknown session.
