@@ -16,7 +16,7 @@ jobs:  # The three jobs below run side by side.
     runs-on: ubuntu-latest  # A fresh Linux computer from GitHub.
     steps:  # Its steps, in order:
       - uses: actions/checkout@v4  # Download our code.
-      - uses: astral-sh/setup-uv@v6  # Install uv.
+      - uses: astral-sh/setup-uv@v7  # Install uv.
       - run: uv sync --frozen  # Install the exact versions in uv.lock (Python 3.12 comes with it).
       - run: uv run ruff check src tests  # Lint: likely bugs, unused names, import order (rules in pyproject.toml).
       - run: uv run pytest -q  # All Python tests, including the Pandera rule tests.
