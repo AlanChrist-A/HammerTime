@@ -35,6 +35,7 @@ export default function Replay() { // The page.
   if (!source.duration) return <p className="text-neutral-400">No timed laps for this race.</p> // Empty race.
   const [, , stintRows, live] = data.data! // Loaded extras.
   const leaderLap = f?.cars.find((c) => c.status === 'running')?.lap ?? 0 // Lap of the leader, for the header.
+  const full = data.data![0].full !== false // False = only lap times survive (most races before 2018).
   const extra = f ? towerRows(source, stintRows, f.cars, f.t) : [] // Gap, interval, tyre age, stops; same order as f.cars.
 
   return ( // The page:
@@ -45,16 +46,16 @@ export default function Replay() { // The page.
         {f && f.flag !== 'GREEN' && <span className={`display px-2 py-1 text-xl ${FLAG[f.flag] ?? 'bg-neutral-700'}`}>{f.flag}</span>}{/* Flag, unless green. */}
       </header>
       <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
-        {TOOLS.filter(([path]) => (data.data![0].full !== false || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
-        {data.data![0].full === false && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
+        {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
+        {!full && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
       </nav>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">{/* Phones: stacked. Large screens: map left, timing right. */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">{/* Phones: stacked. Large screens: map left, timing right. */}
         <section className="min-w-0 space-y-4">{/* min-w-0: lets the map column shrink below the canvas size. */}
           <div key={key} className="fold unfold border-y border-line">{/* The fold-out map; re-unfolds for each race. */}
             <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} corners={data.data?.[1]?.corners} />{/* The race. */}
           </div>
           <div className="flex flex-wrap items-center gap-2">{/* Controls. */}
-            <button onClick={p.toggle} className="btn btn-red w-28 py-2">{p.playing ? 'Pause' : 'Play'}</button>{/* Play / pause. */}
+            <button onClick={p.toggle} className="btn btn-red w-20 py-2 sm:w-28">{p.playing ? 'Pause' : 'Play'}</button>{/* Play / pause. */}
             {SPEEDS.map((s) => <button key={s} onClick={() => p.setSpeed(s)} className={`btn ${s === p.speed ? 'btn-on' : ''}`}>{s}x</button>)}{/* One button per speed. */}
             {live && ( // Mode switch, only when the local API is up.
               <select value={mode} onChange={(e) => setMode(e.target.value as Mode)} className="ml-auto px-2 py-1.5 text-[13px]">{/* Mode menu. */}
@@ -77,7 +78,8 @@ export default function Replay() { // The page.
           <div className="label flex gap-2 border-b-2 border-ink pb-2">{/* Column heads. */}
             <span className="w-5 text-right">P</span><span className="ml-1 w-7 text-right">No</span><span className="ml-5">Driver</span>{/* Place, number, driver... */}
             <span className="est ml-auto w-14 text-right">Gap</span><span className="est w-12 text-right">Int</span>{/* ...gap, interval (estimated)... */}
-            <span className="w-8 text-right">Lap</span><span className="w-12 text-right">Tyre</span><span className="w-6 text-right">Pit</span>{/* ...lap, tyre, stops. */}
+            <span className="hidden w-8 text-right sm:block">Lap</span>{/* ...lap (no room on phones)... */}
+            {full && <><span className="w-12 text-right">Tyre</span><span className="w-6 text-right">Pit</span></>}{/* ...tyre and stops, if this race has them. */}
           </div>
           <ol className="text-sm">{/* One row per car. */}
             {f?.cars.map((c, i) => ( // Each car.
@@ -90,12 +92,12 @@ export default function Replay() { // The page.
                   <span className="font-semibold">{c.driver}</span>{/* Driver code. */}
                   <span className="ml-auto w-14 text-right text-xs">{extra[i]?.gap}</span>{/* Gap to the leader. */}
                   <span className="w-12 text-right text-xs opacity-70">{extra[i]?.interval}</span>{/* To the car ahead. */}
-                  <span className="w-8 text-right text-xs opacity-70">L{c.lap}</span>{/* Lap. */}
-                  <span className="flex w-12 items-center justify-end gap-1 text-xs opacity-80">{/* Tyre and its age in laps. */}
+                  <span className="hidden w-8 text-right text-xs opacity-70 sm:block">L{c.lap}</span>{/* Lap. */}
+                  {full && <><span className="flex w-12 items-center justify-end gap-1 text-xs opacity-80">{/* Tyre and its age in laps. */}
                     {extra[i]?.tyreAge ?? ''}{/* Tyre age. */}
                     <span className={`h-3 w-3 rounded-full ring-1 ring-black ${TYRE[c.tyre ?? ''] ?? 'bg-neutral-600'}`} title={c.tyre ?? 'unknown'} />{/* Tyre colour. */}
                   </span>
-                  <span className="w-6 text-right text-xs opacity-70">{extra[i]?.stops ?? ''}</span>{/* Pit stops so far. */}
+                  <span className="w-6 text-right text-xs opacity-70">{extra[i]?.stops ?? ''}</span></>}{/* Pit stops so far. */}
                 </button>
               </li>
             ))}

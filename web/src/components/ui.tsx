@@ -48,6 +48,9 @@ export function Stat({ label, value, note }: { label: string; value: ReactNode; 
 
 export function Status({ error, what = 'data' }: { error: string; what?: string }) { // Shown while loading or after a failure.
   return error // An error, if there is one...
-    ? <p className="text-hammer-ink">Could not load the {what}: {error}</p> // ...in red...
+    ? <p className="text-hammer-ink">{/* ...in red, in plain words... */}
+        {error.includes('HTTP 404') ? `There is no data here for the ${what}.` : `Could not load the ${what}. Check your connection.`}{/* Missing, or a lost connection. */}
+        <button onClick={() => location.reload()} className="btn ml-4">Try again</button>{/* Loads the page again. */}
+      </p>
     : <p className="text-neutral-500">Loading the {what}…</p> // ...otherwise a quiet "Loading" line.
 }

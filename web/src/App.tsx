@@ -28,7 +28,7 @@ export default function App() { // The whole site.
           <Link to="/" className="display shrink-0 whitespace-nowrap text-[1.9rem] leading-none"> {/* Wordmark, links home. */}
             Hammer<span className="text-hammer">·</span>Time{/* The name with a red spot between the words. */}
           </Link>
-          <span className="label hidden lg:block">Unofficial race programme · Formula 1 · 2000 to now</span>{/* The issue line. */}
+          <span className="label hidden xl:block">Unofficial race programme · Formula 1 · 2000 to now</span>{/* The issue line; hidden on small laptops so the masthead stays on one row. */}
           <nav className="flex w-full gap-5 text-[13px] font-medium uppercase tracking-[0.12em] sm:ml-auto sm:w-auto sm:gap-7"> {/* Page links. */}
             {NAV.map(([to, name]) => ( // One link per page in NAV.
               <NavLink key={to} to={to} end={to === '/'} // A link that knows when its page is open.

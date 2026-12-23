@@ -1,7 +1,7 @@
 // WHAT: Season dashboard (Phase 17). Team pace trend (one line per team, race by race), driver form table,
 //       and a 2025 vs 2026 comparison of team pace to see what the 2026 rule change did to the field.
 import Chart, { type Mark } from '../components/Chart' // Chart frame that shows exact values on hover.
-import { Stat, Status, YearPicker } from '../components/ui' // Headline number, loading line, season menu.
+import { Page, Stat, Status, YearPicker } from '../components/ui' // Page frame, headline number, loading line, season menu.
 import { useEffect, useMemo, useState } from 'react' // State, loading, cached values.
 import { Link, useNavigate, useParams } from 'react-router-dom' // Year from the URL; season buttons.
 import { seasonPace, seasons as loadSeasons } from '../lib/data' // Data loaders.
@@ -53,11 +53,7 @@ export default function Season() { // The page.
     rows: [{ colour: hex(t.colour), y: y(p.pace), text: `${t.team}: ${p.pace.toFixed(3)} % slower than the quickest` }] }))) // and the exact pace.
 
   return ( // The page:
-    <div className="space-y-4">{/* Space between the blocks. */}
-      <div className="flex flex-wrap items-center gap-2"> {/* Title and season menu. */}
-        <h1 className="display mr-2 text-3xl">Season</h1>{/* The title. */}
-        <YearPicker years={years} year={year} onYear={(y) => nav(`/season/${y}`)} />{/* Opens that season. */}
-      </div>
+    <Page title="Season" tools={<YearPicker years={years} year={year} onYear={(y) => nav(`/season/${y}`)} />}>{/* The menu opens another season. */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{/* Headline numbers. */}
         {card('Races with data', String(rounds.length))}{/* Races. */}
         {card('Quickest car', teams[0]?.team ?? '—')}{/* Quickest team. */}
@@ -109,7 +105,7 @@ export default function Season() { // The page.
                 <td className="text-right">{pct(d.recent)}</td>{/* Recent pace. */}
                 <td className={`text-right ${d.change < -0.05 ? 'text-green-400' : d.change > 0.05 ? 'text-hammer-ink' : 'text-neutral-400'}`}>{/* Change: green = quicker lately, red = slower. */}
                   {d.change > 0 ? '+' : ''}{d.change.toFixed(2)}{/* Below -0.05 = quicker lately; above +0.05 = slower. */}</td>
-                <td className="text-right">{d.finish ?? '—'}</td>{/* Average finish. */}
+                <td className="text-right">{d.finish?.toFixed(1) ?? '—'}</td>{/* Average finish. */}
               </tr>
             ))}
           </tbody>
@@ -151,6 +147,6 @@ export default function Season() { // The page.
         race counts like a dry one, and a renamed team (for example Sauber to Audi) shows as gone + new in the rule-change table.
         {' '}<Link to="/" className="underline hover:text-white">Pick a race</Link> to see any round in detail.
       </p>
-    </div>
+    </Page>
   )
 }

@@ -34,6 +34,11 @@ describe('weather', () => { // Group of tests for the weather maths.
     expect(s.trackMin).toBe(30); expect(s.trackMax).toBe(40) // Track temperature range.
   })
 
+  it('ignores a sensor dropout of exactly 0 °C', () => { // Test: one broken reading in the middle.
+    const rows = lapWeather([w(0, 30), w(150, 0), w(260, 31)], [tl(1), tl(2)], []) // The 150 s minute is broken.
+    expect(rows.map((r) => r.track)).toEqual([30, 31]) // The next good reading is used instead.
+  })
+
   it('correlation is +1 for a perfect rise and 0 with no spread', () => { // Test: correlation.
     expect(correlation([1, 2, 3], [2, 4, 6])).toBeCloseTo(1) // Perfect rise: +1.
     expect(correlation([1, 1, 1], [2, 4, 6])).toBe(0) // No spread: 0.

@@ -134,6 +134,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/replay.ts`](../web/src/lib/replay.ts) | the race replay in the browser. A TypeScript copy of api/replay.py: ReplaySource says where every car is at |
 | [`web/src/lib/season.ts`](../web/src/lib/season.ts) | the maths of the Season dashboard (Phase 17). Input = one row per driver per race (from /seasons/{y}/pace). |
 | [`web/src/lib/tower.ts`](../web/src/lib/tower.ts) | the extra timing-tower columns of the replay (Phase 14): gap to the leader, interval to the car ahead |
+| [`web/src/lib/labels.ts`](../web/src/lib/labels.ts) | decides where each driver's name sits beside their dot on the map. |
 | [`web/src/lib/track.ts`](../web/src/lib/track.ts) | turns a car's lap progress (0-1) into an x/y point on the circuit outline. |
 | [`web/src/lib/types.ts`](../web/src/lib/types.ts) | the shapes of the data the API and the exported files send. Names match the Python side (api/queries.py). |
 | [`web/src/lib/useData.ts`](../web/src/lib/useData.ts) | one hook every page uses to load its data: const { data, error } = useData(() => laps(key), [key]). |
@@ -169,5 +170,6 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/replay.test.ts`](../web/src/lib/replay.test.ts) | tests for the browser replay. Same made-up race as tests/test_api.py, so Python and TypeScript must agree. |
 | [`web/src/lib/season.test.ts`](../web/src/lib/season.test.ts) | Tests for the Season dashboard maths with a tiny made-up season. |
 | [`web/src/lib/tower.test.ts`](../web/src/lib/tower.test.ts) | tests for tower.ts (gaps, tyre age and pit stops in the timing tower). |
+| [`web/src/lib/labels.test.ts`](../web/src/lib/labels.test.ts) | tests for the names beside the dots: they must not flicker, jump or cover each other. |
 | [`web/src/lib/track.test.ts`](../web/src/lib/track.test.ts) | tests for track.ts (progress -> map point) and data.ts's file reader. |
 | [`web/src/lib/weather.test.ts`](../web/src/lib/weather.test.ts) | Tests for weather & track evolution with a tiny fake race. |

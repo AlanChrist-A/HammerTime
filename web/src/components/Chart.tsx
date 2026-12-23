@@ -52,9 +52,12 @@ export default function Chart({ box: [left, top, w, h], label, marks, by = 'x', 
     if (e.key === 'Escape') set(null) // Hide the note.
   }
 
+  const wide = !stretch && w >= 700 // A big chart with printed labels, which would shrink too much on a phone.
+
   return ( // The chart with its guide on top:
+    <div className={wide ? 'max-sm:overflow-x-auto' : ''}>{/* Phones: a wide chart scrolls sideways, so its labels stay readable. */}
     <div ref={ref} tabIndex={0} role="group" aria-label={`${label}. Use the left and right arrow keys to read values.`} // Reachable by keyboard.
-      className={`relative touch-pan-y ${onPick ? 'cursor-pointer' : 'cursor-crosshair'}`} // Up/down swipes still scroll the page on phones.
+      className={`relative ${wide ? 'max-sm:min-w-[40rem]' : 'touch-pan-y'} ${onPick ? 'cursor-pointer' : 'cursor-crosshair'}`} // Up/down swipes still scroll the page on phones.
       onPointerMove={point} onPointerDown={point} onClick={(e) => { if (onPick && e.detail) { const n = point(e as unknown as PointerEvent); if (n >= 0) onPick(n) } }} // Point and click.
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') set(null) }} onBlur={() => set(null)} onKeyDown={keys}>{/* On touch the note stays after the finger lifts. */}
       <svg viewBox={`${left} ${top} ${w} ${h}`} className={`block ${className}`} preserveAspectRatio={stretch ? 'none' : undefined}>{children}</svg>{/* The drawing. */}
@@ -78,6 +81,7 @@ export default function Chart({ box: [left, top, w, h], label, marks, by = 'x', 
         </div>
       )}
       <span className="sr-only" aria-live="polite">{mark && [mark.title, ...mark.rows.map((r) => r.text)].join(', ')}</span>{/* Read aloud by screen readers. */}
+    </div>
     </div>
   )
 }

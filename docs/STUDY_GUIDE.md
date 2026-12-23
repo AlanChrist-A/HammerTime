@@ -219,6 +219,7 @@ Every code line has a comment saying what it does. Use them like a textbook.
 | `web/src/lib/replay.ts` | **TypeScript copy of `api/replay.py`**: `ReplaySource.frame(t)` and `ReplayClock` | types | usePlayer, tests |
 | `web/src/lib/track.ts` | Lap progress (0-1) → x/y on the outline; a plain oval if no outline yet | types | TrackMap |
 | `web/src/lib/usePlayer.ts` | Runs the replay: **browser** mode (every screen refresh, smooth, public site) or **live** mode (API WebSocket, 4 frames/s) | replay, WebSocket | Replay page |
+| `web/src/lib/labels.ts` | Keeps each driver's name steady beside its dot: it remembers its side, moves only to make way for another name, and glides instead of jumping | – | TrackMap |
 | `web/src/components/TrackMap.tsx` | Draws track and cars on a `<canvas>`; redraws when the size changes (phones) | track | Replay page |
 | `web/src/components/Chart.tsx` | The frame around every SVG chart: finds the point nearest to the mouse, finger or arrow keys (`nearest()`) and shows its exact values | none | Every chart page |
 | `web/src/pages/Home.tsx` | Season buttons + race cards | data | App |

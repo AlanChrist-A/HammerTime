@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react' // State and the API check.
 import { askData, columns, EXAMPLES, type AskResult } from '../lib/ask' // API call and helpers.
 import { hasApi } from '../lib/data' // Is `hammer serve` running?
+import { Page } from '../components/ui' // The page frame.
 
 export default function Ask() { // The page.
   const [api, setApi] = useState<boolean | null>(null) // null = still checking.
@@ -21,8 +22,7 @@ export default function Ask() { // The page.
   const cols = result ? columns(result.rows) : [] // Table header.
 
   return ( // The page:
-    <div className="space-y-4">{/* Space between the blocks. */}
-      <h1 className="display text-3xl">Ask the data</h1>{/* The title. */}
+    <Page title="Ask the data">{/* The same frame as every other page. */}
       {api === false && ( // The public site: explain how to run it locally.
         <section className="border-t border-ink/60 pt-4 text-sm text-neutral-300">{/* Shown on the public site (no API there): */}
           This page runs only on your own computer, because it needs the database and an AI model. Clone the repo, then run
@@ -67,6 +67,6 @@ export default function Ask() { // The page.
         questions but often writes SQL that runs yet answers a different question (wrong join, wrong filter). Read the SQL
         before trusting the rows. A bigger model (OLLAMA_MODEL in .env) or an OpenRouter key gives much better SQL.
       </p>
-    </div>
+    </Page>
   )
 }

@@ -40,8 +40,8 @@ export default function Weather() { // The page.
   const sign = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}` // +0.12 / -0.30.
 
   const tempMarks: Mark[] = rows.map((r) => ({ x: x(r.lap), title: `Lap ${r.lap}${r.rain ? ', rain' : ''}`, rows: [ // Each lap's temperatures:
-    ...(r.track != null ? [{ colour: '#fb923c', y: yT(r.track), text: `Track ${r.track.toFixed(1)} °C` }] : []), // track,
-    ...(r.air != null ? [{ colour: '#7dd3fc', y: yT(r.air), text: `Air ${r.air.toFixed(1)} °C` }] : [])] })) // and air.
+    ...(r.track != null ? [{ colour: '#fb923c', y: yT(r.track), text: `Track ${r.track.toFixed(1)}\u00a0°C` }] : []), // track,
+    ...(r.air != null ? [{ colour: '#7dd3fc', y: yT(r.air), text: `Air ${r.air.toFixed(1)}\u00a0°C` }] : [])] })) // and air.
   const paceMarks: Mark[] = paced.map((r) => ({ x: x(r.lap), title: `Lap ${r.lap}${r.rain ? ', rain' : ''}`, rows: [ // Each lap's pace:
     { colour: '#e2ded4', y: yP(r.pace!), text: `Field pace ${r.pace! >= 0 ? '+' : ''}${r.pace!.toFixed(3)} s` }, // the dot,
     ...(fit ? [{ colour: '#e10600', y: yP(fit.intercept + fit.slope * r.lap), text: `Trend ${sign(fit.intercept + fit.slope * r.lap)} s` }] : [])] })) // and the trend line.
@@ -49,7 +49,7 @@ export default function Weather() { // The page.
   return ( // The page:
     <Page title="Weather & track evolution" back={key}>{/* Frame. */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{/* Headline numbers. */}
-        {card('Track temperature', s.trackMin != null ? `${s.trackMin.toFixed(1)}–${s.trackMax!.toFixed(1)} °C` : '—')}{/* Track temperature range. */}
+        {card('Track temperature', s.trackMin != null ? `${s.trackMin.toFixed(1)}–${s.trackMax!.toFixed(1)}\u00a0°C` : '—')}{/* Track temperature range. */}
         {card('Track evolution per 10 laps', s.evoPerLap != null ? `${sign(s.evoPerLap * 10)} s` : '—')}{/* Track gain per 10 laps. */}
         {card('Track temp vs pace (r)', s.tempPaceR != null ? sign(s.tempPaceR) : '—')}{/* Temperature link. */}
         {card('Rain laps', String(s.rainLaps))}{/* Rain laps. */}

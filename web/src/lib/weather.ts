@@ -37,12 +37,13 @@ export function weatherAt(rows: WeatherRow[], t: number): WeatherRow | null { //
 }
 
 export function lapWeather(weather: WeatherRow[], timeline: TimelineLap[], laps: LapRow[]): LapWeather[] { // Everything per lap.
+  const good = weather.filter((r) => r.track_temperature !== 0) // Exactly 0 °C is a sensor dropout (nine races of 2026 have one), not a cold track.
   const points = degPoints(laps) // Clean laps, fuel-corrected, vs each driver's normal pace.
   const wear = new Map(degFits(points).map((f) => [f.compound, f.slope])) // Seconds lost per lap of tyre age, per compound.
   const paceByLap = new Map<number, number[]>() // Lap -> each car's time with tyre wear taken out too.
   for (const p of points) paceByLap.set(p.lap, [...(paceByLap.get(p.lap) ?? []), p.delta - (wear.get(p.compound) ?? 0) * p.age]) // Each lap's pace numbers, with tyre wear taken out.
   return [...lapMidTimes(timeline)].sort((a, b) => a[0] - b[0]).map(([lap, t]) => { // Every lap in order.
-    const w = weatherAt(weather, t) // Weather then.
+    const w = weatherAt(good, t) // Weather then.
     const ps = paceByLap.get(lap) ?? [] // Clean laps on this lap.
     return { lap, track: w?.track_temperature ?? null, air: w?.air_temperature ?? null, rain: !!w?.rainfall, // One row per lap: temperatures, rain...
              pace: ps.length >= MIN_CARS ? median(ps) : null } // ...and the middle pace (only with enough cars).

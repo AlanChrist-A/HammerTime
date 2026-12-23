@@ -43,7 +43,7 @@ def race_facts(con, session_key: int) -> list[str]:  # The facts of one race as 
                          where t.session_key = ? group by all""", [session_key])  # Stops per driver.
     status = {r["status"]: r["n"] for r in rows(con, "select status, count(*) as n from fct_track_status where session_key = ? "  # How many safety cars, VSCs and red flags...
                                                      "group by status", [session_key])}  # SC, VSC, RED periods.
-    w = rows(con, """select bool_or(rainfall > 0) as rain, round(min(track_temperature), 1) as lo,
+    w = rows(con, """select bool_or(rainfall > 0) as rain, round(min(nullif(track_temperature, 0)), 1) as lo,  -- 0 = a sensor dropout
                      round(max(track_temperature), 1) as hi from fct_weather where session_key = ?""", [session_key])[0]
 
     facts = [f"Race: the {s['season']} {s['meeting_name']} at {s['circuit_short_name']}, round {s['round']}, {s['laps']} laps."]  # Fact 1: which race.

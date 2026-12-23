@@ -30,7 +30,7 @@ export async function readJson(bytes: ArrayBuffer): Promise<unknown> { // Bytes 
 
 export async function load<T>(apiPath: string, filePath: string): Promise<T> { // Generic loader used below.
   const url = (await hasApi()) ? `/api${apiPath}` : `${import.meta.env.BASE_URL}data/${filePath}.json.gz` // Pick the source.
-  const r = await fetch(url) // Download.
+  const r = await fetch(url).catch(() => new Promise((ok) => setTimeout(ok, 800)).then(() => fetch(url))) // Download; if the connection drops, try once more after a moment.
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`) // Missing file or unknown race: show an error.
   return (await readJson(await r.arrayBuffer())) as T // Parse it.
 }

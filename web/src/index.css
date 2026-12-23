@@ -60,4 +60,10 @@ input, select, textarea { caret-color: var(--color-hammer); accent-color: var(--
 select, input[type="text"], textarea { @apply border border-neutral-700 bg-black text-ink; border-radius: 0; } /* Form fields as ruled boxes. */
 a { text-underline-offset: 4px; } /* Underlines sit clear of the letters. */
 
+@media (max-width: 639px) { /* Phones: */
+  section:not(.grid):has(> table) { overflow-x: auto; } /* a table too wide for the screen scrolls sideways, */
+  section:not(.grid) > table :is(th, td) { white-space: nowrap; } /* its values stay on one line, */
+  th + th, td + td { padding-left: 0.75rem; } /* and its columns never touch. */
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } } /* Respect "reduce motion". */

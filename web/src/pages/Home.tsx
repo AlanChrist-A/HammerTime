@@ -40,6 +40,19 @@ export default function Home() { // The page.
   )
 }
 
+const NAME_FONT = '800 100px "Big Shoulders Variable"' // The headline type, at a size that is easy to measure.
+
+function useNameWidth(name: string) { // How long a name is in headline capitals, in type sizes (7.6 = 7.6 times the type size).
+  const [ready, setReady] = useState(() => document.fonts.check(NAME_FONT)) // Has the headline font arrived?
+  useEffect(() => { document.fonts.load(NAME_FONT).then(() => setReady(true)) }, []) // Measure again once it has.
+  return useMemo(() => { // Measured once per name.
+    if (!ready) return name.length * 0.56 // Not yet: assume wide letters, so the name cannot overflow.
+    const ctx = document.createElement('canvas').getContext('2d')! // A hidden canvas can measure text.
+    ctx.font = NAME_FONT // In the headline type...
+    return ctx.measureText(name.toUpperCase()).width / 100 // ...the real length, because an I is far narrower than an M.
+  }, [ready, name]) // Again when the font arrives or the race changes.
+}
+
 function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first screen: one race, playing by itself.
   const key = raceKey(ev)! // Its race session.
   const data = useData(() => Promise.all([timeline(key), track(key).catch(() => null), stints(key).catch(() => [])]), [key]) // Replay, outline, tyres.
@@ -60,7 +73,8 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
   const wide = matchMedia('(min-width: 1024px)').matches // Large screen: the map fills a fixed height beside the running order.
   const mapHeight = wide ? Math.min(560, Math.max(360, innerHeight - 290)) : undefined // As tall as the first screen allows; phones: as tall as the width needs.
   const name = ev.circuit_short_name // Set huge down the left edge.
-  const size = `min(9rem, calc((100svh - 10rem) / ${(name.length * 0.5).toFixed(1)}))` // As big as the screen height allows (a capital is about half as wide as the type size), so the whole name shows without scrolling.
+  const ems = useNameWidth(name) // Its printed length, in type sizes.
+  const size = `min(9rem, calc((100svh - 7.25rem) / ${ems.toFixed(2)}))` // As big as fits between the masthead and the bottom of the screen, so the whole name shows without scrolling.
 
   return ( // The cover:
     <section className="grid gap-x-10 gap-y-6 lg:min-h-[calc(100svh-14rem)] lg:grid-cols-[auto_minmax(0,1fr)_300px]">{/* Name | map | running order. */}
