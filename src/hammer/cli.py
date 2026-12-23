@@ -163,6 +163,18 @@ def export() -> None:  # No arguments: exports every race session.
     typer.echo(json.dumps(run_export(), indent=2))  # Write the files and print the summary.
 
 
+@app.command()  # The command `hammer askdb`: the data behind the Ask page.
+def askdb(refresh: bool = typer.Option(True, help="Download this season's official results again.")) -> None:  # --no-refresh uses the saved copy.
+    """Write web/public/data/ask.db.gz: every race, official results, laps and tyres in one small SQLite file."""
+    from hammer.api import askdb as D  # Imported inside for speed.
+    from hammer.api.queries import connect  # Opens the gold database.
+    from hammer.config import SEASONS  # Our seasons.
+
+    if refresh:  # New races, or penalties given after a race.
+        D.official(SEASONS[-1], refresh=True)  # Only the current season still changes.
+    typer.echo(json.dumps(D.build(connect()), indent=2))  # Write the file and print the row counts.
+
+
 @app.command()  # The command `hammer recaps` (Phase 20).
 def recaps(force: bool = typer.Option(False, help="Write every recap again, not only missing ones.")) -> None:  # --force.
     """Write an AI race recap for every race since 2023 with local Ollama; every number is checked against the race facts."""
@@ -197,6 +209,10 @@ def update(deploy: bool = typer.Option(True, help="Upload the website at the end
     typer.echo(f"{new} new sessions")  # Progress.
     build(force=False)  # Bronze -> silver -> gold, new sessions only. Pass the value: a Typer default is not a plain False.
     export()  # Gold -> website files.
+    try:  # The results website can be down; the old Ask data then stays in place.
+        askdb(refresh=True)  # The Ask page's data, with the newest official results.
+    except Exception as e:  # No connection, or an unexpected answer.
+        typer.echo(f"ask data skipped: {e}")  # Say why, and carry on.
     try:  # Recaps need Ollama running; the rest of the update must not fail without it.
         recaps(force=False)  # Only races without a recap.
     except Exception as e:  # Ollama not running, or the model not pulled.

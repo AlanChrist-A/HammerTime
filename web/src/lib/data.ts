@@ -19,13 +19,14 @@ export function hasApi(): Promise<boolean> { // True if the local API answers wi
   return apiUp // The same promise for every caller.
 }
 
-export async function readJson(bytes: ArrayBuffer): Promise<unknown> { // Bytes of a .json or .json.gz file -> data.
+export async function unzip(bytes: ArrayBuffer): Promise<ArrayBuffer> { // Unzips a .gz file; anything else comes back as it was.
   const head = new Uint8Array(bytes, 0, 2) // The first two bytes.
-  if (head[0] === 0x1f && head[1] === 0x8b) { // 1f 8b = the gzip "magic number": the file is still compressed.
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) // Unzip in the browser.
-    bytes = await new Response(stream).arrayBuffer() // Collect the unzipped bytes.
-  } // Otherwise the server already unzipped it for us.
-  return JSON.parse(new TextDecoder().decode(bytes)) // Bytes -> text -> data.
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return bytes // No gzip "magic number" (1f 8b): the server already unzipped it for us.
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() // Unzip in the browser.
+}
+
+export async function readJson(bytes: ArrayBuffer): Promise<unknown> { // Bytes of a .json or .json.gz file -> data.
+  return JSON.parse(new TextDecoder().decode(await unzip(bytes))) // Bytes -> text -> data.
 }
 
 export async function load<T>(apiPath: string, filePath: string): Promise<T> { // Generic loader used below.

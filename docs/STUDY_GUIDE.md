@@ -340,14 +340,30 @@ Every code line has a comment saying what it does. Use them like a textbook.
 
 **Why this design:** LLMs write good sentences but invent numbers. So the numbers come only from our SQL, and a plain program (not another LLM) checks every number the model wrote. **Why Ollama:** a free model that runs on the laptop (`qwen3.5:2b`), no key, nothing leaves the computer; the recaps are written once and shipped as files, so the public site needs no AI at all. **Honest limits:** the checker only asks "is this number somewhere in the facts?"; a real number used for the wrong thing ("1 pit stop in total" when 1 was the winner's count) or a wrong claim with no number ("led from the start") can slip through. That is why the page shows the facts next to the recap. **Study order:** `test_race_recap` in `tests/test_api.py` → `recap.py` (`bad_numbers`, then `write_recap`) → `Recap.tsx`.
 
-**Phase 21: Ask the data**
+**Ask the data on the public website (2026-12-23)**
+
+The website's Ask page no longer needs Ollama. This is the trip of one question:
+
+1. The browser sends the question to `POST /ask`, handled by `web/worker/index.ts`. This is the only server code of the site. It checks the request (our own site only, 300 letters at most, a limit per minute) and calls Google Gemini with the secret key.
+2. Gemini gets `web/worker/prompt.ts` (our tables and rules) and answers with one SQL query and a short note. It never sees our data and never gives numbers.
+3. The browser runs that SQL on `ask.db.gz` (`web/src/lib/askdb.worker.ts`, `sql.ts`): SQLite compiled for browsers, about 9 MB of data. If the SQL fails, the error goes back to Gemini once.
+
+**Why this design:** the numbers come from our tables, so they cannot be invented. There is no database server to pay for or attack: the SQL runs on the visitor's own copy.
+
+**Why official results:** our `fct_position` is the order on the road. Penalties and disqualifications come later (Spa 2024: Russell first on the road, Hamilton the winner). `src/hammer/api/askdb.py` therefore takes results, points and championship tables from Jolpica.
+
+**Set it up:** get a key at aistudio.google.com, put `GEMINI_API_KEY=...` in `web/.dev.vars` (git-ignored) for your own computer, and run `npx wrangler secret put GEMINI_API_KEY` in `web/` for the live site. Change the model with `GEMINI_MODEL` in `web/wrangler.jsonc`. Then `npm run dev` and `npm run check-ask`: 14 questions with known answers.
+
+**Honest limits:** no qualifying, sprint results, telemetry or gaps. Gemini can still misread a question, so the note and the SQL are shown.
+
+**Phase 21: Ask the data (the local API's own version)**
 
 | File | What it does | Uses | Used by |
 |---|---|---|---|
 | `src/hammer/api/ask.py` | Now picks the LLM by itself (`default_complete`): OpenRouter if `OPENROUTER_API_KEY` is set, otherwise local Ollama. The prompt has join hints and two worked examples (small models copy examples well). If the SQL is unsafe or fails in DuckDB, the error goes back to the model for one more try (`TRIES` = 2); if that fails too, the API answers 400 with the reason and the SQL | Ollama or OpenRouter, DuckDB | app |
-| `web/src/lib/ask.ts`, `web/src/pages/Ask.tsx` | A question box with example questions; shows the SQL, then the rows. `/#/ask`, "Ask" in the top bar. On the public site it explains how to run it locally | `POST /api/ask` | App |
+| `web/src/lib/ask.ts`, `web/src/pages/Ask.tsx` | Now use Gemini, see the section above. The local API's `/ask` can still be called directly (docs at `http://127.0.0.1:8000/docs`) | `POST /ask` | App |
 
-**Honest limits:** works only on your computer (`hammer serve` + `npm run dev` + Ollama). The default 2B model gets simple questions right but often writes SQL that runs yet answers a different question (wrong join or filter), so the SQL is always shown; set `OLLAMA_MODEL` in `.env` to a bigger model, or an OpenRouter key, for better SQL. The guard (read-only database, one SELECT, gold tables only, 500-row limit) is what keeps it safe, not the model. **Study order:** `test_ask_retries_broken_sql` → `ask.py` (`ask`, then `guard`) → `Ask.tsx`.
+**Honest limits:** the local version needs `hammer serve` and Ollama. The default 2B model gets simple questions right but often writes SQL that answers a different question, so the SQL is always returned; set `OLLAMA_MODEL` or an OpenRouter key in `.env` for better SQL.
 
 **New words:** **React component** (a function that returns a piece of page), **hook** (a React function starting with `use` that keeps state between redraws), **state** (a value that redraws the page when it changes), **canvas** (a drawing surface for pixels), **Tailwind class** (a short CSS name in the markup, e.g. `bg-pit` = dark background, `lg:` = only on large screens), **requestAnimationFrame** (the browser calls us before each screen refresh), **proxy** (the dev server forwards `/api` calls to Python).
 

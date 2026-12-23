@@ -3,11 +3,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json", // Lets the editor check this file.
   "name": "hammertime", // The project name on Cloudflare (part of the web address).
+  "main": "worker/index.ts", // The small server code behind the Ask page.
+  "vars": { "GEMINI_MODEL": "gemini-3.5-flash-lite" }, // CHANGE ME: which Gemini model writes the SQL. The key itself is a secret, never written here.
+  "ratelimits": [ // At most this many questions a minute, so nobody can use up the free quota.
+    { "name": "PER_VISITOR", "namespace_id": "4001", "simple": { "limit": 6, "period": 60 } }, // Each visitor.
+    { "name": "EVERYONE", "namespace_id": "4002", "simple": { "limit": 12, "period": 60 } } // All visitors together.
+  ],
   "compatibility_date": "2026-12-07", // Cloudflare behaves as it did on this date, so later changes cannot break the site.
   "observability": {
     "enabled": true // Keeps request logs in the Cloudflare dashboard.
   },
   "assets": {
+    "run_worker_first": ["/ask"], // Only this address runs server code; every other one is a plain file.
     "not_found_handling": "404-page" // Any unknown path serves 404.html (a copy of index.html made by the build) with a real "404 not found" status.
   }
 }

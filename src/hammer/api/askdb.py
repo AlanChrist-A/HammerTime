@@ -1,0 +1,131 @@
+"""
+WHAT: makes web/public/data/ask.db.gz, the small SQLite database behind the website's Ask page (races only).
+WHY: on the public site Gemini only writes the SQL; the visitor's own browser runs it on this file, so no database server is needed.
+     Results and points are the OFFICIAL ones (Jolpica). Our own fct_position is the order on the road, which misses later
+     penalties: Russell crossed the line first at Spa 2024 but was disqualified, so Hamilton won.
+USED BY: cli.py (`hammer askdb`, and `hammer update`), tests/test_askdb.py. Read by web/src/lib/askdb.worker.ts.
+SAFE TO CHANGE: adding a column. CAREFUL: also describe it in web/worker/prompt.ts, or Gemini will not know it exists.
+"""
+
+import gzip  # Makes the file small enough to download.
+import json  # Reads Jolpica's answers.
+import sqlite3  # Writes the database file.
+import tempfile  # A place for the unzipped file.
+import time  # Waits between requests.
+from pathlib import Path  # File paths.
+
+import httpx  # Downloads the official results.
+
+from hammer.api.export import EXPORT_DIR  # The website's data folder.
+from hammer.config import BRONZE_DIR  # Where raw data lives.
+
+API = "https://api.jolpi.ca/ergast/f1"  # Jolpica: free, CC BY-NC-SA 4.0, at most 500 requests an hour.
+RAW = BRONZE_DIR / "official"  # One saved file per season.
+PAGE = 100  # Rows per request (their maximum).
+
+SCHEMA = """
+create table races(race_id integer primary key, season int, round int, grand_prix text, circuit text, country text, date text);
+create table results(race_id int, season int, round int, grand_prix text, driver text, driver_name text, team text, car_number int,
+                     grid int, position int, points real, laps int, status text);
+create table driver_standings(season int, position int, driver text, driver_name text, team text, points real, wins int);
+create table team_standings(season int, position int, team text, points real, wins int);
+create table laps(race_id int, driver text, lap int, lap_time real, sector_1 real, sector_2 real, sector_3 real, compound text,
+                  tyre_age int, is_clean int, is_pit_in int, primary key(race_id, driver, lap)) without rowid;
+create table stints(race_id int, driver text, stint int, compound text, first_lap int, last_lap int, laps int);
+create table weather(race_id int, air_temp real, track_temp real, rain int);
+create table track_status(race_id int, status text, seconds real);
+"""
+
+
+def get(path: str, offset: int = 0) -> dict:  # One request to Jolpica.
+    for _ in range(5):  # A few tries.
+        r = httpx.get(f"{API}/{path}.json", params={"limit": PAGE, "offset": offset}, timeout=60, headers={"User-Agent": "hammer-time"})  # Ask.
+        time.sleep(1)  # Be polite: one request a second.
+        if r.status_code != 429:  # 429 = "slow down".
+            break  # Any other answer: carry on.
+        time.sleep(int(r.headers.get("Retry-After", 30)))  # Wait as long as they ask, then try again.
+    r.raise_for_status()  # Stop on an error page.
+    return r.json()["MRData"]  # The useful part.
+
+
+def official(season: int, refresh: bool = False) -> dict:  # One season's results and final tables, downloaded once.
+    path = RAW / f"{season}.json"  # Where it is kept.
+    if path.exists() and not refresh:  # Downloaded before.
+        return json.loads(path.read_text(encoding="utf-8"))  # Use it.
+    races, offset, total = {}, 0, 1  # Races by round; where we are; how many rows there are.
+    while offset < total:  # Page by page.
+        page = get(f"{season}/results", offset)  # Up to 100 cars.
+        for race in page["RaceTable"]["Races"]:  # A race can be split over two pages...
+            races.setdefault(race["round"], {**race, "Results": []})["Results"] += race["Results"]  # ...so join its parts.
+        total, offset = int(page["total"]), offset + PAGE  # Next page.
+    lists = {k: get(f"{season}/{k}standings")["StandingsTable"]["StandingsLists"] for k in ("driver", "constructor")}  # The two championship tables.
+    data = {"races": list(races.values()), "drivers": lists["driver"][0]["DriverStandings"], "teams": lists["constructor"][0]["ConstructorStandings"]}  # Together.
+    path.parent.mkdir(parents=True, exist_ok=True)  # Make the folder.
+    path.write_text(json.dumps(data), encoding="utf-8")  # Keep it.
+    return data  # Hand it back.
+
+
+def code(driver: dict) -> str:  # A driver's three letters: VER.
+    if (driver["givenName"], driver["familyName"]) == ("Giorgio", "Pantano"):  # In 2004 he raced against Olivier Panis, and both are PAN.
+        return "GPA"  # The only two drivers since 2000 who share a code in one race.
+    return driver.get("code") or driver["familyName"][:3].upper()  # A few old drivers have none: use their surname.
+
+
+def name(driver: dict) -> str:  # Max Verstappen.
+    return f"{driver['givenName']} {driver['familyName']}"
+
+
+def number(text) -> int | None:  # "3" -> 3; "R" (retired) or nothing -> None.
+    return int(text) if text and str(text).isdigit() else None
+
+
+def build(con, out: Path = EXPORT_DIR / "ask.db.gz", load=official) -> dict:  # Writes the file; returns the row counts. Tests pass their own `load`.
+    races = con.execute("""select s.session_key, s.season, s.round, e.meeting_name, s.circuit_short_name, s.country_name, strftime(s.date_start, '%Y-%m-%d')
+                           from dim_session s join dim_event e using (meeting_key) where s.session = 'R' order by s.date_start""").fetchall()  # Every race we have.
+    ids = {(r[1], r[2]): r for r in races}  # (season, round) -> race.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:  # Removed afterwards. Ignoring clean-up errors keeps the real error visible on Windows.
+        path = Path(folder) / "ask.db"  # The unzipped database.
+        db = sqlite3.connect(path)  # Make it.
+        db.executescript(SCHEMA)  # Its empty tables.
+
+        def fill(table: str, rows: list) -> None:  # Adds rows to one table.
+            if rows:  # Nothing to add otherwise.
+                db.executemany(f"insert into {table} values ({','.join('?' * len(rows[0]))})", rows)  # One ? per column.
+
+        fill("races", races)  # The race list.
+        who = {}  # (race, car number) -> driver code.
+        for season in sorted({r[1] for r in races}):  # Each season.
+            data = load(season)  # Its official results.
+            for race in data["races"]:  # Each race.
+                ours = ids.get((season, int(race["round"])))  # The same race in our data.
+                if not ours:  # We have no laps of it: still keep its result, under an id of its own (minus season and round).
+                    ours = (-(season * 100 + int(race["round"])), season, int(race["round"]), race["raceName"], race["Circuit"]["circuitName"],
+                            race["Circuit"]["Location"]["country"], race["date"])  # So "how many wins" counts every race.
+                    fill("races", [ours])  # Add it to the race list.
+                rows = [(ours[0], season, ours[2], ours[3], code(x["Driver"]), name(x["Driver"]), x["Constructor"]["name"], number(x["number"]), number(x["grid"]),
+                         number(x["positionText"]), float(x["points"]), number(x["laps"]), x["status"]) for x in race["Results"]]  # One row per car.
+                fill("results", rows)  # Save them.
+                who.update({(r[0], r[7]): r[4] for r in rows})  # Who drove which car.
+            fill("driver_standings", [(season, number(x.get("position")), code(x["Driver"]), name(x["Driver"]), x["Constructors"][-1]["name"] if x["Constructors"] else None,
+                                       float(x["points"]), int(x["wins"])) for x in data["drivers"]])  # The drivers' championship (with the last team of the year).
+            fill("team_standings", [(season, number(x.get("position")), x["Constructor"]["name"], float(x["points"]), int(x["wins"])) for x in data["teams"]])  # The teams' championship.
+
+        def cars(sql: str) -> list:  # Runs a query that starts with (race, car number) and swaps the number for the driver's code.
+            return [(k, who[k, n], *rest) for k, n, *rest in con.execute(sql).fetchall() if (k, n) in who]  # A car that is not in the official results is left out.
+
+        fill("laps", cars("""select session_key, driver_number, lap_number, round(lap_duration, 3), round(duration_sector_1, 3), round(duration_sector_2, 3),
+                             round(duration_sector_3, 3), nullif(compound, 'UNKNOWN'), tyre_age_laps, is_clean::int, is_pit_in_lap::int
+                             from fct_lap where session = 'R' order by all"""))  # Every race lap.
+        fill("stints", cars("""select session_key, driver_number, stint_number, nullif(compound, 'UNKNOWN'), lap_start, lap_end, stint_laps
+                               from fct_stint where session = 'R' order by all"""))  # Every tyre stint.
+        fill("weather", con.execute("""select session_key, round(avg(air_temperature), 1), round(avg(nullif(track_temperature, 0)), 1), max(rainfall > 0)::int
+                                       from fct_weather join dim_session s using (session_key) where s.session = 'R' group by 1 order by 1""").fetchall())  # One row per race; 0 degrees track = broken sensor.
+        fill("track_status", con.execute("""select session_key, status, round(duration_s) from fct_track_status join dim_session s using (session_key)
+                                            where s.session = 'R' and sector is null and status in ('SC', 'VSC', 'RED') order by session_key, period_start""").fetchall())  # Safety cars and red flags.
+        db.commit()  # Save.
+        counts = {t: db.execute(f"select count(*) from {t}").fetchone()[0] for (t,) in db.execute("select name from sqlite_master where type = 'table'").fetchall()}  # Rows per table.
+        db.execute("vacuum")  # Pack it tightly.
+        db.close()  # Let go of the file (Windows cannot delete an open one).
+        out.parent.mkdir(parents=True, exist_ok=True)  # Make the folder.
+        out.write_bytes(gzip.compress(path.read_bytes(), mtime=0))  # Zip it; mtime=0: same data -> identical bytes.
+    return {**counts, "megabytes": round(out.stat().st_size / 1e6, 1)}  # Summary.

@@ -199,3 +199,5 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 5. **RAM.** One session at a time, Docker only for packaging.
 6. **Free tiers change** (R2, Cloudflare Pages, LLM APIs). Re-check before each phase that uses them.
 7. **Direct F1 entry from India is hard.** Treat this as a passion and data project, and do not make your job search depend on it.
+
+**Ask with Gemini (2026-12-23):** the public Ask page works without Ollama. A small Worker function holds the Gemini key and returns SQL; the browser runs it with SQLite on `ask.db.gz` (`hammer askdb`, also part of `hammer update`), which uses Jolpica's official results.

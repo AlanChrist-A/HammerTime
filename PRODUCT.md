@@ -18,7 +18,7 @@ Hammer Time turns free public F1 timing data (OpenF1, 2023 onwards) into race re
 Every number on the site traces back to a tested pipeline (bronze → silver → gold, Pandera + dbt tests, walk-forward ML, sealed test races). It is an unofficial fan project, not a broadcast or official timing product, and it says what it cannot prove (car positions are estimated from lap timing).
 
 ## Operating Context
-Static site on Cloudflare Workers, read from exported gzip JSON; a local FastAPI adds live replay over WebSocket and "Ask the data" (local only). New races arrive weekly via `hammer update`. Visitors arrive from a resume link or GitHub, often on a laptop, sometimes on a phone.
+Static site on Cloudflare Workers, read from exported gzip JSON; a local FastAPI adds live replay over WebSocket; "Ask the data" uses one small Worker function that calls Google Gemini. New races arrive weekly via `hammer update`. Visitors arrive from a resume link or GitHub, often on a laptop, sometimes on a phone.
 
 ## Capabilities and Constraints
 - Routes: home, season list, replay (timing tower, track status), compare, corners, ideal lap, tyres, battles, weather, season dashboard, anomalies, pit what-if, recap, ask, core result.

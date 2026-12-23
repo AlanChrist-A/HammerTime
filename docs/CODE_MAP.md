@@ -84,7 +84,8 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 |---|---|
 | [`src/hammer/api/anomaly.py`](../src/hammer/api/anomaly.py) | the lap anomaly finder (Phase 18). An Isolation Forest looks at every racing lap of one race and flags the few |
 | [`src/hammer/api/app.py`](../src/hammer/api/app.py) | the local web API. Each function below is one URL; FastAPI turns its return value into JSON. |
-| [`src/hammer/api/ask.py`](../src/hammer/api/ask.py) | "Ask the data". A question in plain English goes to an LLM (local Ollama, or OpenRouter), the LLM writes one SQL query |
+| [`src/hammer/api/ask.py`](../src/hammer/api/ask.py) | "Ask the data" of the local API (Ollama or OpenRouter). The website uses `web/worker/` instead. |
+| [`src/hammer/api/askdb.py`](../src/hammer/api/askdb.py) | makes `ask.db.gz`, the small database behind the Ask page, with the official results (`hammer askdb`). |
 | [`src/hammer/api/export.py`](../src/hammer/api/export.py) | writes the static JSON files for the public website, gzip-compressed (.json.gz), for every RACE session. |
 | [`src/hammer/api/queries.py`](../src/hammer/api/queries.py) | every read the API and the exporter make on the gold tables. Each function takes a DuckDB connection and returns |
 | [`src/hammer/api/recap.py`](../src/hammer/api/recap.py) | "AI race recap" (Phase 20). We compute the facts of a race with SQL, a local LLM writes a short recap from those |
@@ -102,7 +103,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/components/ui.tsx`](../web/src/components/ui.tsx) | the small building blocks every page shares: page header, panel, headline number, footnote, loading/error line. |
 | [`web/src/main.tsx`](../web/src/main.tsx) | the entry point. Puts the App on the page inside the <div id="root"> of index.html. |
 | [`web/src/pages/Anomalies.tsx`](../web/src/pages/Anomalies.tsx) | Lap anomaly finder page (Phase 18). A dot chart (lap across, driver down; red = more unusual) and a table of the |
-| [`web/src/pages/Ask.tsx`](../web/src/pages/Ask.tsx) | Ask the data page (Phase 21). Type a question; an LLM writes one SQL query, a guard checks it is a safe |
+| [`web/src/pages/Ask.tsx`](../web/src/pages/Ask.tsx) | Ask the data page. Type a question; Gemini writes one SQL query, this browser runs it on our own race data. |
 | [`web/src/pages/Battles.tsx`](../web/src/pages/Battles.tsx) | Battle detector page (Phase 15). A timeline with one row per battle (two cars within 1 s at the line for several |
 | [`web/src/pages/Compare.tsx`](../web/src/pages/Compare.tsx) | Driver compare (Phase 10). Pick two drivers; see both fastest laps' speed, and the time gap along the lap. |
 | [`web/src/pages/CoreResult.tsx`](../web/src/pages/CoreResult.tsx) | the core ML result (Phase 6 report): how well each model predicts next-lap time, and whether adding |
@@ -122,7 +123,12 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | File | What it does |
 |---|---|
 | [`web/src/lib/anomalies.ts`](../web/src/lib/anomalies.ts) | the row shape of the lap anomaly finder (Phase 18) and two small helpers for the page. |
-| [`web/src/lib/ask.ts`](../web/src/lib/ask.ts) | talks to POST /ask (Phase 21, "Ask the data"): a question in English -> SQL written by an LLM -> rows. |
+| [`web/src/lib/ask.ts`](../web/src/lib/ask.ts) | the Ask page's logic: question -> SQL (through the Worker) -> rows, with one retry if the SQL fails. |
+| [`web/src/lib/askdb.worker.ts`](../web/src/lib/askdb.worker.ts) | downloads the Ask database and runs the SQL in a second browser thread, so the page never freezes. |
+| [`web/src/lib/sql.ts`](../web/src/lib/sql.ts) | runs one read-only query, at most 500 rows (tests: `sql.test.ts`). |
+| [`web/worker/index.ts`](../web/worker/index.ts) | the only server code of the site: POST /ask, which calls Gemini with the secret key (tests: `index.test.ts`). |
+| [`web/worker/prompt.ts`](../web/worker/prompt.ts) | the instructions Gemini gets: the tables, the rules and two examples. |
+| [`web/scripts/check-ask.ts`](../web/scripts/check-ask.ts) | asks the real Gemini 14 questions with known answers and checks each one (`npm run check-ask`). |
 | [`web/src/lib/battles.ts`](../web/src/lib/battles.ts) | Battle detector (Phase 15). Turns the per-lap "close pair" rows (car crossed the line < 1 s behind the car ahead) |
 | [`web/src/lib/compare.ts`](../web/src/lib/compare.ts) | the maths for the Driver compare page (Phase 10): where along the lap one driver gains or loses time. |
 | [`web/src/lib/corners.ts`](../web/src/lib/corners.ts) | the maths for the Corner analysis page (Phase 11): how one driver compares with the best driver at each corner. |

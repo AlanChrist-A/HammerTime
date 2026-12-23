@@ -246,7 +246,7 @@ The API is **read-only** on the data. The exporter calls the same functions, so 
 | Anomalies | Unusual laps, with a jump into the replay |
 | Pit what-if | Monte Carlo estimate, clearly labelled |
 | AI recap | Race story, where every number links to its source fact |
-| Ask the data | Local only. The public site shows recorded example Q&As [Default] |
+| Ask the data | Public. One Worker function (`web/worker/index.ts`) holds the Gemini key and returns SQL; the SQL runs in the visitor's browser (SQLite) on `data/ask.db.gz` [Decided 2026-12-23] |
 | About / Method | Data sources, credits, how leakage was prevented, limitations |
 
 ---
@@ -255,7 +255,7 @@ The API is **read-only** on the data. The exporter calls the same functions, so 
 
 - **Adapter.** One small interface, `complete(prompt) -> text`. Ollama, Gemini, OpenRouter and others plug in behind it, and the provider is chosen when we build the phase.
 - **AI recap.** The LLM receives only a JSON list of computed facts, each with an ID. A checker confirms every number in the output exists in those facts. Recaps are generated once and saved, so public visitors cost nothing.
-- **Ask the data.** Question → SQL on a **read-only** DuckDB connection. Only gold tables are allowed, a row limit is forced, and the SQL is always shown to the user. It runs locally with your own key.
+- **Ask the data.** On the website: question → Worker → Gemini → SQL → SQLite in the visitor's own browser, read-only, 500 rows at most, SQL always available to read. The key is a Cloudflare secret; questions are limited per minute. The local API still has its own `/ask`: a read-only DuckDB connection, gold tables only, a forced row limit.
 
 ---
 

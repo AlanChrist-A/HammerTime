@@ -32,3 +32,6 @@ web/public/data/
 !.env.example
 # The published dbt docs. Rebuilt with `hammer build`.
 web/public/tables/
+# The Gemini key for `npm run dev` (web/.dev.vars) and Wrangler's temporary files.
+.dev.vars*
+.wrangler/
