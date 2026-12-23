@@ -352,7 +352,21 @@ The website's Ask page no longer needs Ollama. This is the trip of one question:
 
 **Why official results:** our `fct_position` is the order on the road. Penalties and disqualifications come later (Spa 2024: Russell first on the road, Hamilton the winner). `src/hammer/api/askdb.py` therefore takes results, points and championship tables from Jolpica.
 
-**Set it up:** get a key at aistudio.google.com, put `GEMINI_API_KEY=...` in `web/.dev.vars` (git-ignored) for your own computer, and run `npx wrangler secret put GEMINI_API_KEY` in `web/` for the live site. Change the model with `GEMINI_MODEL` in `web/wrangler.jsonc`. Then `npm run dev` and `npm run check-ask`: 14 questions with known answers.
+**Set it up:** get a key at aistudio.google.com, put `GEMINI_API_KEY=...` in `web/.dev.vars` (git-ignored) for your own computer, and run `npx wrangler secret put GEMINI_API_KEY` in `web/` for the live site. Change the models with `GEMINI_MODELS` (the second one steps in when the first is too busy) in `web/wrangler.jsonc`. Then `npm run dev` and `npm run check-ask`: 20 questions: known answers and tricks it must refuse.
+
+**How it is protected:**
+
+| Danger | Protection |
+|---|---|
+| Someone steals the key | It exists only as a Cloudflare secret and in the git-ignored `web/.dev.vars`. The browser only ever talks to our own `/ask`; Google's error texts stay in our private log |
+| Someone uses up our quota | Only our own page may ask, 6 questions a minute per visitor, about 12 for everyone per Cloudflare location, 300 letters at most |
+| Prompt injection (a "question" that gives the AI new orders) | Gemini has no key, no tools and no private data in its prompt. `check()` in `web/worker/index.ts` refuses any answer that is not one SELECT on our tables, and refusals use our own fixed text |
+| Harmful SQL | It runs on the visitor's own copy, read-only, 500 rows and 20 seconds at most |
+| Scripts in an answer | React shows every value as plain text, and the site's CSP header blocks foreign and inline scripts |
+
+An answer is only ever shown to the person who asked, so a trick can never reach another visitor. No AI filter is perfect: a stubborn person may still get an odd table, but only on their own screen.
+
+**Europe:** Google allows only paid keys for apps offered in the EU/EEA, UK and Switzerland. So Ask is switched off there until you turn on billing for the key and set `PAID_KEY` to `true` in `web/wrangler.jsonc`.
 
 **Honest limits:** no qualifying, sprint results, telemetry or gaps. Gemini can still misread a question, so the note and the SQL are shown.
 

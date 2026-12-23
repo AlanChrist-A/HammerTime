@@ -128,7 +128,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/sql.ts`](../web/src/lib/sql.ts) | runs one read-only query, at most 500 rows (tests: `sql.test.ts`). |
 | [`web/worker/index.ts`](../web/worker/index.ts) | the only server code of the site: POST /ask, which calls Gemini with the secret key (tests: `index.test.ts`). |
 | [`web/worker/prompt.ts`](../web/worker/prompt.ts) | the instructions Gemini gets: the tables, the rules and two examples. |
-| [`web/scripts/check-ask.ts`](../web/scripts/check-ask.ts) | asks the real Gemini 14 questions with known answers and checks each one (`npm run check-ask`). |
+| [`web/scripts/check-ask.ts`](../web/scripts/check-ask.ts) | asks the real Gemini 20 questions: known answers and tricks it must refuse and checks each one (`npm run check-ask`). |
 | [`web/src/lib/battles.ts`](../web/src/lib/battles.ts) | Battle detector (Phase 15). Turns the per-lap "close pair" rows (car crossed the line < 1 s behind the car ahead) |
 | [`web/src/lib/compare.ts`](../web/src/lib/compare.ts) | the maths for the Driver compare page (Phase 10): where along the lap one driver gains or loses time. |
 | [`web/src/lib/corners.ts`](../web/src/lib/corners.ts) | the maths for the Corner analysis page (Phase 11): how one driver compares with the best driver at each corner. |

@@ -4,7 +4,7 @@
   "$schema": "node_modules/wrangler/config-schema.json", // Lets the editor check this file.
   "name": "hammertime", // The project name on Cloudflare (part of the web address).
   "main": "worker/index.ts", // The small server code behind the Ask page.
-  "vars": { "GEMINI_MODEL": "gemini-3.5-flash-lite" }, // CHANGE ME: which Gemini model writes the SQL. The key itself is a secret, never written here.
+  "vars": { "GEMINI_MODELS": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"], "PAID_KEY": false }, // CHANGE ME: which Gemini models write the SQL; the second is used when the first is too busy. PAID_KEY: set to true after turning on billing for the key; until then Ask is off in the EU, UK, Norway, Iceland, Liechtenstein and Switzerland (Google's terms). The key itself is a secret, never written here.
   "ratelimits": [ // At most this many questions a minute, so nobody can use up the free quota.
     { "name": "PER_VISITOR", "namespace_id": "4001", "simple": { "limit": 6, "period": 60 } }, // Each visitor.
     { "name": "EVERYONE", "namespace_id": "4002", "simple": { "limit": 12, "period": 60 } } // All visitors together.
