@@ -32,8 +32,9 @@ const TABLES = /\b(?:from|join)\s+(?:races|results|driver_standings|team_standin
 export function check(answer: { kind?: unknown; sql?: unknown; note?: unknown }): { sql: string; note: string } { // Never trust the AI's answer: a trick question may have changed it.
   if (answer.kind === 'no_data') return { sql: '', note: REFUSE.no_data } // We do not have it.
   const sql = text(answer.sql, 5000).replace(/;\s*$/, ''), note = text(answer.note, 200) // The query and its note.
+  const quoted = sql.match(/'(?:[^']|'')*'/g) ?? [] // Every text in quotes, such as '%Hamilton%'.
   const clean = answer.kind === 'answer' && /^(select|with)\b/i.test(sql) && TABLES.test(sql) // One read-only query on our data...
-    && !sql.includes(';') && !/'[^']{61,}'/.test(sql) // ...with no second command and no long text hidden inside it.
+    && !sql.includes(';') && quoted.every((q) => q.length <= 62) // ...with no second command and no long text hidden inside it.
   if (!clean) return { sql: '', note: REFUSE.off_topic } // Anything else is refused.
   return { sql, note: /[<>`{}]|https?:|www\./i.test(note) ? '' : note } // A note with code or a link is dropped.
 }

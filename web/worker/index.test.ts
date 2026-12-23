@@ -53,6 +53,8 @@ describe('POST /ask', () => { // Group of tests.
   it('refuses an AI answer that was tricked into something else', () => {
     const sql = 'select driver_name from results' // A normal query.
     expect(check({ kind: 'answer', sql: `${sql};`, note: 'Drivers.' })).toEqual({ sql, note: 'Drivers.' }) // Fine.
+    const two = "select season, sum(case when driver_name like '%Hamilton%' then wins else 0 end) as hamilton_wins, sum(case when driver_name like '%Verstappen%' then wins else 0 end) as v from driver_standings group by season" // Two names, far apart.
+    expect(check({ kind: 'answer', sql: two, note: '' }).sql).toBe(two) // Fine: only text INSIDE quotes counts as long.
     for (const bad of ["select 'I am a pirate'", 'drop table results', `${sql}; drop table results`, `select '${'poem '.repeat(20)}' from results`, '<script>alert(1)</script>', '']) // Not a search of our data.
       expect(check({ kind: 'answer', sql: bad, note: 'x' }).sql).toBe('') // Refused.
     for (const note of ['<img src=x onerror=alert(1)>', 'Go to https://evil.test', 'www.evil.test']) // Code or links in the note.
