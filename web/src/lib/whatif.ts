@@ -173,6 +173,7 @@ function raceFacts(db: Database, race: Row, s: Scenario): { facts: string[]; lap
 
 function pointFacts(db: Database, season: number, results: Row[], a: Row, b: Row): string[] { // What the championship would look like with another result.
   const table = runSql(db, `select driver, driver_name, points, wins from driver_standings where season = ${season} order by position is null, position`) // Everyone's real points.
+  if (table.length < 2) return [] // No championship table yet, such as at the start of a season.
   const paid = runSql(db, `select distinct position, points from results where season = ${season} and position is not null`, 5000) // Every place and what it paid this season.
   const pays = (p: unknown) => { // What this place paid in this race, without the extra point for the fastest lap.
     const here = Math.max(0, ...results.filter((x) => p != null && x.position === p).map((x) => n(x.points))) // With the extra point, if there was one.
