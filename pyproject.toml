@@ -28,7 +28,7 @@ dependencies = [  # Libraries the project needs to run.
     "psutil>=7.2.2",  # psutil: reads memory use, for the RAM measurements.
     "scikit-learn>=1.9.1",  # scikit-learn: classic machine learning; its Isolation Forest finds the unusual laps.
     "typer>=0.29.3",  # typer: turns Python functions into `hammer` terminal commands.
-    "uvicorn>=0.55.0",  # uvicorn: the web server that runs the FastAPI app (`hammer serve`).
+    "uvicorn>=0.58.0",  # uvicorn: the web server that runs the FastAPI app (`hammer serve`).
 ]  # Libraries the code needs; `uv add` fills this list for us.
 
 [project.scripts]  # Section: command names that get installed.
