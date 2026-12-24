@@ -1,4 +1,4 @@
-// WHAT: AI race recap page (Phase 20). Shows the recap a local LLM wrote from computed facts, with every number
+// WHAT: AI race recap page (Phase 20). Shows the recap an AI model wrote from computed facts, with every number
 //       highlighted, and the facts themselves beside it so a reader can check each number.
 import { Page, Status } from '../components/ui' // Shared page frame and loading line.
 import { useData } from '../lib/useData' // Shared loader hook.
@@ -13,7 +13,7 @@ export default function Recap() { // The page.
 
   return ( // The page:
     <Page title="Race recap" back={key} tools={<><span className="label"> {/* Who wrote it. */}
-          {data.source === 'llm' ? `written by a local AI model · passed the number check (draft ${data.tries})` : 'facts only · every AI draft failed the number check'}{/* Who wrote it. */}
+          {data.source === 'llm' ? `written by AI · passed the number and name check (draft ${data.tries})` : 'facts only · every AI draft failed the check'}{/* Who wrote it. */}
         </span></>}>{/* End of the frame's controls. */}
       <section className="max-w-[70ch] text-xl leading-relaxed text-neutral-200"> {/* The recap, numbers highlighted. */}
         {splitNumbers(data.text).map((p, i) => (p.num ? <span key={i} className="font-semibold text-white underline decoration-hammer decoration-2">{p.text}</span> : p.text))}{/* Numbers underlined in red. */}
@@ -25,10 +25,10 @@ export default function Recap() { // The page.
         </ul>
       </section>
       <p className="text-xs text-neutral-500">{/* How it works, and its limits: */}
-        How it works: SQL computes the facts; a small AI model running on our own laptop (Ollama) turns them into sentences;
-        a checker then rejects any draft holding a number (in digits or words up to "twenty") that is not in the facts, and
+        How it works: SQL computes the facts; Google Gemini turns them into sentences;
+        a checker then rejects any draft holding a number (in digits or words up to "twenty") or a name that is not in the facts, and
         asks again, up to 3 times. If every draft fails, the facts are shown instead. Limits: the checker only asks "is this
-        number in the facts?", so a real number used for the wrong thing, or a wrong claim with no number, can slip through.
+        number in the facts?", so a real number used for the wrong thing, or a wrong claim without a number, can slip through.
         Check the highlighted numbers against the facts.
       </p>
     </Page>

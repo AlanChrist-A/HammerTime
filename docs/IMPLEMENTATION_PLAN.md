@@ -129,7 +129,7 @@ Each extra ships with its own pipeline step, tests, API endpoint, export, site p
 | 20 ✅ | AI race recap | LLM writes from computed facts only; a checker rejects any number not in the facts (built 2026-12-11: `recap.py` + `hammer recaps`; local Ollama `qwen3.5:2b`; checker reads digits and number words up to twenty, 3 drafts then facts-only fallback; file `sessions/{key}/recap.json.gz`; page `/#/recap/<key>` with facts beside the text) |
 | 21 ✅ | Ask the data | Text → SQL on read-only DuckDB, gold tables only, row limit, SQL shown; runs locally (built 2026-12-11: Phase 7 `/ask` + Ollama by default, join hints + 2 worked examples, one retry with the DuckDB error; page `/#/ask`, local only; the 2B model is weak on multi-table questions, so the SQL is always shown) |
 
-The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Phase 20 because it is free, needs no key and keeps data on the laptop; OpenRouter still works for /ask if a key is set.
+(Since 2026-12-24 the recaps are written by Gemini, with Ollama as fallback.) The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Phase 20 because it is free, needs no key and keeps data on the laptop; OpenRouter still works for /ask if a key is set.
 
 ---
 
@@ -164,7 +164,7 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 - Bug fixed: the current season's calendar was downloaded once and then read from the saved copy forever, so a changed calendar (or 2027's, if the job ran before it was published) would never have been seen. It is now downloaded again on every ingest.
 
 ## Weekly update (after the core)
-- `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (if Ollama runs), deploys the site and backs up the lake. Does nothing when nothing is new.
+- `hammer update`: downloads finished sessions of this and last season, rebuilds gold, exports, writes recaps (with Gemini or Ollama), deploys the site and backs up the lake. Does nothing when nothing is new.
 - `SEASONS` in `config.py` now runs up to the current year, so 2027 is picked up without a code change.
 - Windows Task Scheduler runs `scripts/weekly_update.ps1` every Monday 09:00 (task "HammerTime weekly update"); logs in `data/logs/`.
 - The model is not retrained by the update: the core result stays frozen after the locked test.
@@ -203,3 +203,5 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 **Ask with Gemini (2026-12-23):** the public Ask page works without Ollama. A small Worker function holds the Gemini key and returns SQL; the browser runs it with SQLite on `ask.db.gz` (`hammer askdb`, also part of `hammer update`), which uses Jolpica's official results.
 
 **What-if questions (2026-12-24):** Ask also answers "what could have happened" for any race since 2000. Gemini names the race, drivers and lap; `web/src/lib/whatif.ts` works out the numbers in the browser; Gemini writes a verdict from them, and sentences with unknown numbers are removed. `ask.db.gz` gained race times, places, safety car laps and overtaking odds.
+
+**Corrections (2026-12-24):** winners, average finishes, race lengths and recaps now use the official results, so later penalties and disqualifications count. The recap checker also rejects names that are not in the facts. The replay's gaps always add up, and cars that finished no longer show OUT.

@@ -17,6 +17,7 @@ from pathlib import Path  # File paths.
 import httpx  # Downloads the official results.
 
 from hammer.api.export import EXPORT_DIR  # The website's data folder.
+from hammer.api.queries import official_place  # A car's official finishing place.
 from hammer.config import BRONZE_DIR  # Where raw data lives.
 
 API = "https://api.jolpi.ca/ergast/f1"  # Jolpica: free, CC BY-NC-SA 4.0, at most 500 requests an hour.
@@ -94,7 +95,7 @@ def build(con, out: Path = EXPORT_DIR / "ask.db.gz", load=official) -> dict:  # 
                 db.executemany(f"insert into {table} values ({','.join('?' * len(rows[0]))})", rows)  # One ? per column.
 
         fill("races", races)  # The race list.
-        who = {}  # (race, car number) -> driver code.
+        who, length = {}, {}  # (race, car number) -> driver code; race -> official number of laps.
         for season in sorted({r[1] for r in races}):  # Each season.
             data = load(season)  # Its official results.
             for race in data["races"]:  # Each race.
@@ -104,8 +105,9 @@ def build(con, out: Path = EXPORT_DIR / "ask.db.gz", load=official) -> dict:  # 
                             race["Circuit"]["Location"]["country"], race["date"])  # So "how many wins" counts every race.
                     fill("races", [ours])  # Add it to the race list.
                 rows = [(ours[0], season, ours[2], ours[3], code(x["Driver"]), name(x["Driver"]), x["Constructor"]["name"], number(x["number"]), number(x["grid"]),
-                         number(x["positionText"]), float(x["points"]), number(x["laps"]), x["status"]) for x in race["Results"]]  # One row per car.
+                         official_place(x), float(x["points"]), number(x["laps"]), x["status"]) for x in race["Results"]]  # One row per car.
                 fill("results", rows)  # Save them.
+                length[ours[0]] = max(r[11] for r in rows)  # The winner's laps.
                 who.update({(r[0], r[7]): r[4] for r in rows})  # Who drove which car.
             fill("driver_standings", [(season, number(x.get("position")), code(x["Driver"]), name(x["Driver"]), x["Constructors"][-1]["name"] if x["Constructors"] else None,
                                        float(x["points"]), int(x["wins"])) for x in data["drivers"]])  # The drivers' championship (with the last team of the year).
@@ -120,21 +122,21 @@ def build(con, out: Path = EXPORT_DIR / "ask.db.gz", load=official) -> dict:  # 
                               case when lap_end is not null then rank() over (partition by session_key, lap_number order by lap_end nulls last) end as place  -- order on the road
                        from fct_lap where session = 'R'""")  # Used by the next three tables.
 
-        fill("laps", cars("""select l.session_key, l.driver_number, l.lap_number, round(lap_duration, 3), round(duration_sector_1, 3), round(duration_sector_2, 3),
+        fill("laps", [r for r in cars("""select l.session_key, l.driver_number, l.lap_number, round(lap_duration, 3), round(duration_sector_1, 3), round(duration_sector_2, 3),
                              round(duration_sector_3, 3), nullif(compound, 'UNKNOWN'), l.tyre_age_laps, l.is_clean::int, l.is_pit_in_lap::int, round(t, 1), place
-                             from fct_lap l join line using (session_key, driver_number, lap_number) where l.session = 'R' order by 1, 2, 3"""))  # Every race lap.
+                             from fct_lap l join line using (session_key, driver_number, lap_number) where l.session = 'R' order by 1, 2, 3""") if r[2] <= length[r[0]] or r[3]])  # Every race lap. Some races also hold the slow lap back to the pits, without a time: left out.
         fill("stints", cars("""select session_key, driver_number, stint_number, nullif(compound, 'UNKNOWN'), lap_start, lap_end, stint_laps
                                from fct_stint where session = 'R' order by all"""))  # Every tyre stint.
         fill("weather", con.execute("""select session_key, round(avg(air_temperature), 1), round(avg(nullif(track_temperature, 0)), 1), max(rainfall > 0)::int
                                        from fct_weather join dim_session s using (session_key) where s.session = 'R' group by 1 order by 1""").fetchall())  # One row per race; 0 degrees track = broken sensor.
-        fill("track_status", con.execute("""with lead as (select session_key, lap_number, min(t) as t from line where t is not null group by all),  -- when the leader ended each lap
+        fill("track_status", [r for r in con.execute("""with lead as (select session_key, lap_number, min(t) as t from line where t is not null group by all),  -- when the leader ended each lap
                                                  start as (select session_key, min(epoch(lap_start)) as t0 from fct_lap where session = 'R' group by all)
                                             select f.session_key, status, round(duration_s),  -- the lap the leader was on when it began and ended
                                                    (select count(*) + 1 from lead where lead.session_key = f.session_key and lead.t <= epoch(period_start) - t0),
                                                    (select least(count(*) + 1, (select max(lap_number) from lead m where m.session_key = f.session_key))
                                                     from lead where lead.session_key = f.session_key and lead.t <= epoch(period_end) - t0)
                                             from fct_track_status f join start using (session_key)
-                                            where sector is null and status in ('SC', 'VSC', 'RED') order by f.session_key, period_start""").fetchall())  # Safety cars and red flags.
+                                            where sector is null and status in ('SC', 'VSC', 'RED') order by f.session_key, period_start""").fetchall() if r[3] <= length.get(r[0], r[3])])  # Safety cars and red flags; not the ones after the finish.
         fill("overtake_odds", con.execute("""with pair as (  -- Two cars less than a second apart at the end of a lap.
                                                  select b.session_key, b.lap_number, a.driver_number as ahead, b.driver_number as behind, a.tyre_age_laps - b.tyre_age_laps as edge, b.tyre_age_laps <= 8 as fresh
                                                  from line a join line b on b.session_key = a.session_key and b.lap_number = a.lap_number and b.place = a.place + 1

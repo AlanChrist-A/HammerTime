@@ -25,4 +25,4 @@ def test_update_runs_every_step_when_a_race_is_new(monkeypatch):  # One new sess
     for step in ("build", "export", "askdb", "recaps", "sync"):  # Swap each step for a recorder.
         monkeypatch.setattr(cli, step, lambda step=step, **k: calls.append(step))  # step=step keeps each name.
     cli.update(deploy=False)  # Run it without uploading.
-    assert calls == ["build", "export", "askdb", "recaps", "sync"]  # All steps, in order.
+    assert calls == ["build", "askdb", "export", "recaps", "sync"]  # All steps, in order: official results before the pages that show them.

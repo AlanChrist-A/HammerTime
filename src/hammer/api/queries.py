@@ -12,10 +12,11 @@ import json  # Reads the saved Phase 6 report.
 import math  # math.isnan spots "not a number" floats, which JSON cannot store.
 from datetime import date, datetime  # Date and time types that JSON cannot store directly.
 from decimal import Decimal  # Exact decimal numbers (DuckDB returns them for some sums); JSON cannot store them.
+from pathlib import Path  # File paths.
 
 import duckdb  # The database that holds the gold tables.
 
-from hammer.config import LAKE_DIR, RESULTS_DIR, WAREHOUSE_FILE  # Where the Phase 6 report and the gold database live.
+from hammer.config import BRONZE_DIR, LAKE_DIR, RESULTS_DIR, WAREHOUSE_FILE  # Where the official results, the Phase 6 report and the gold database live.
 
 MIN_PACE_LAPS = 10  # CHANGE ME: a driver needs at least this many clean laps in a race to get a season-pace value (Phase 17).
 BATTLE_GAP_S = 1.0  # CHANGE ME: two cars count as "in a battle" on a lap when they cross the line less than this many seconds apart.
@@ -55,20 +56,42 @@ def events(con, season: int) -> list[dict]:  # GET /seasons/{y}/events: the cale
                        from dim_event where season = ? order by round""", [season])  # One row per race weekend.
     sess = rows(con, """select meeting_key, session_key, session, session_name
                         from dim_session where season = ? order by date_start""", [season])  # Every session of the season.
-    won = {r["meeting_key"]: r for r in rows(con, """select s.meeting_key, d.name_acronym as winner, d.team_colour as winner_colour,
-                                                  (select max(lap_number) from fct_lap l where l.session_key = s.session_key) as race_laps
-                                           from dim_session s  -- each race of the season
-                                           join (select session_key, driver_number, arg_max(position, changed_at) as finish
-                                                 from fct_position group by all) p  -- every car's last position
-                                             on p.session_key = s.session_key and p.finish = 1  -- the car that finished first
-                                           left join dim_driver d on d.season = s.season and d.driver_number = p.driver_number  -- their code and colour
-                                           where s.season = ? and s.session = 'R'""", [season])}  # Winner and race length per weekend.
+    road = {r["session_key"]: r["driver_number"] for r in rows(con, """select session_key, driver_number
+                                           from (select session_key, driver_number, arg_max(position, changed_at) as finish from fct_position group by all)
+                                           where finish = 1""")}  # The car that crossed the line first, in every race.
+    first = {rnd: car for (rnd, car), r in official_places(season).items() if r["position"] == 1}  # The official winner of each round.
+    cars = {r["driver_number"]: r for r in rows(con, "select driver_number, name_acronym, team_colour from dim_driver where season = ?", [season])}  # Their codes and colours.
+    won = {}  # Winner and race length per weekend.
+    for r in rows(con, """select s.meeting_key, s.session_key, s.round
+                          from dim_session s where s.season = ? and s.session = 'R'""", [season]):  # Each race of the season.
+        d = cars.get(first.get(r["round"], road.get(r["session_key"])), {})  # The official winner; the first car home until the official result is in.
+        won[r["meeting_key"]] = {"winner": d.get("name_acronym"), "winner_colour": d.get("team_colour"), "race_laps": race_length(con, r["session_key"], season, r["round"])}
     for ev in evs:  # Attach each weekend's sessions to it.
         ev["sessions"] = [{k: s[k] for k in ("session_key", "session", "session_name")}  # Only the useful fields.
                           for s in sess if s["meeting_key"] == ev["meeting_key"]]  # Sessions of this weekend only.
         w = won.get(ev["meeting_key"], {})  # This weekend's winner, if its race is in the data.
         ev.update(winner=w.get("winner"), winner_colour=w.get("winner_colour"), race_laps=w.get("race_laps"))  # Empty when unknown.
     return [ev for ev in evs if ev["sessions"]]  # Drop weekends with no data (the locked races were never downloaded).
+
+
+def official_place(x: dict) -> int | None:  # One line of an official result -> the finishing place; None = retired, or disqualified (the source still numbers some of those).
+    return int(x["positionText"]) if x["positionText"].isdigit() and x["status"] != "Disqualified" else None
+
+
+def official_places(season: int, folder: Path = BRONZE_DIR / "official") -> dict:  # (round, car number) -> official result, from the files `hammer askdb` downloads.
+    path = folder / f"{season}.json"  # Results after all penalties and disqualifications.
+    if not path.exists():  # Never downloaded: the callers then use the order on the road.
+        return {}  # Nothing known.
+    return {(int(race["round"]), int(x["number"])): {"position": official_place(x), "status": x["status"], "grid": int(x["grid"]), "laps": int(x["laps"]),
+                                                     "name": f"{x['Driver']['givenName']} {x['Driver']['familyName']}", "team": x["Constructor"]["name"]}
+            for race in json.loads(path.read_text(encoding="utf-8"))["races"] for x in race["Results"]}  # position None = retired or disqualified.
+
+
+def race_length(con, session_key: int, season: int, rnd: int) -> int | None:  # How many laps the race had.
+    official = [r["laps"] for (n, _), r in official_places(season).items() if n == rnd]  # What each car completed, officially.
+    if official:  # Best source: our data also holds the slow lap back to the pits in some races.
+        return max(official)  # The winner's laps.
+    return rows(con, "select max(lap_number) as n from fct_lap where session_key = ? and lap_end is not null", [session_key])[0]["n"]  # Otherwise the last lap that was timed.
 
 
 def race_sessions(con) -> list[int]:  # Every race session key; the exporter writes one folder per race.
@@ -200,7 +223,7 @@ def anomalies(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/anomal
 
 
 def season_pace(con, season: int) -> list[dict]:  # GET /seasons/{y}/pace: every driver's race pace and finish place, race by race (Phase 17).
-    return rows(con, f"""with med as (  -- Each driver's median clean lap in each race.
+    out = rows(con, f"""with med as (  -- Each driver's median clean lap in each race.
                             select session_key, round, driver_number, any_value(team_name) as team_name,
                                    median(lap_duration) as med, count(*) as laps
                             from fct_lap where season = ? and session = 'R' and is_clean
@@ -211,12 +234,19 @@ def season_pace(con, season: int) -> list[dict]:  # GET /seasons/{y}/pace: every
                             from fct_position group by session_key, driver_number)
                          select m.round, m.session_key, s.circuit_short_name as circuit, d.name_acronym as driver,
                                 m.team_name as team, d.team_colour as colour, round(100 * (m.med / b.best - 1), 3) as pace_pct,
-                                m.laps, f.finish
+                                m.laps, f.finish, m.driver_number
                          from med m join best b using (session_key)
                          join dim_session s on s.session_key = m.session_key
                          left join dim_driver d on d.season = ? and d.driver_number = m.driver_number
                          left join fin f on f.session_key = m.session_key and f.driver_number = m.driver_number
-                         order by m.round, pace_pct""", [season, season])  # pace_pct = % slower than the quickest driver that race (0 = quickest).
+                         order by m.round, pace_pct, m.driver_number""", [season, season])  # pace_pct = % slower than the quickest driver that race (0 = quickest).
+    places = official_places(season)  # After penalties.
+    known = {rnd for rnd, _ in places}  # Rounds with an official result.
+    for r in out:  # Use the official place where there is one.
+        car = r.pop("driver_number")  # Only needed here.
+        if r["round"] in known:  # The official result is in...
+            r["finish"] = places.get((r["round"], car), {}).get("position")  # ...so use it (None = not classified).
+    return out
 
 
 def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /results/core: the Phase 6 ML result.

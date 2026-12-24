@@ -177,7 +177,7 @@ def askdb(refresh: bool = typer.Option(True, help="Download this season's offici
 
 @app.command()  # The command `hammer recaps` (Phase 20).
 def recaps(force: bool = typer.Option(False, help="Write every recap again, not only missing ones.")) -> None:  # --force.
-    """Write an AI race recap for every race since 2023 with local Ollama; every number is checked against the race facts."""
+    """Write an AI race recap for every race since 2023 with Gemini (or local Ollama); every number and name is checked against the race facts."""
     from hammer.api import queries as Q  # Imported inside for speed.
     from hammer.api import recap as R  # The recap writer.
     from hammer.api.export import EXPORT_DIR, write  # Same folder and file format as `hammer export`.
@@ -208,14 +208,14 @@ def update(deploy: bool = typer.Option(True, help="Upload the website at the end
         return  # ...and stop.
     typer.echo(f"{new} new sessions")  # Progress.
     build(force=False)  # Bronze -> silver -> gold, new sessions only. Pass the value: a Typer default is not a plain False.
-    export()  # Gold -> website files.
     try:  # The results website can be down; the old Ask data then stays in place.
-        askdb(refresh=True)  # The Ask page's data, with the newest official results.
+        askdb(refresh=True)  # The Ask page's data. First, because it downloads the official results that the next steps show.
     except Exception as e:  # No connection, or an unexpected answer.
         typer.echo(f"ask data skipped: {e}")  # Say why, and carry on.
-    try:  # Recaps need Ollama running; the rest of the update must not fail without it.
+    export()  # Gold -> website files.
+    try:  # Recaps need Gemini or Ollama; the rest of the update must not fail without it.
         recaps(force=False)  # Only races without a recap.
-    except Exception as e:  # Ollama not running, or the model not pulled.
+    except Exception as e:  # No connection, or Ollama not running.
         typer.echo(f"recaps skipped: {e}")
     if deploy:  # Upload the website to Cloudflare.
         subprocess.run("npm run deploy", shell=True, cwd=PROJECT_ROOT / "web", check=True)  # check=True: stop with an error if the upload fails.

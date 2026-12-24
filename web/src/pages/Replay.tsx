@@ -34,7 +34,7 @@ export default function Replay() { // The page.
   if (!source) return <Status error={data.error} what="race" /> // Not loaded yet: show loading or the error.
   if (!source.duration) return <p className="text-neutral-400">No timed laps for this race.</p> // Empty race.
   const [, , stintRows, live] = data.data! // Loaded extras.
-  const leaderLap = f?.cars.find((c) => c.status === 'running')?.lap ?? 0 // Lap of the leader, for the header.
+  const leaderLap = Math.max(0, ...(f?.cars.map((c) => c.lap) ?? [])) // Lap of the leader, for the header. The highest lap, so it does not jump back after the flag.
   const full = data.data![0].full !== false // False = only lap times survive (most races before 2018).
   const extra = f ? towerRows(source, stintRows, f.cars, f.t) : [] // Gap, interval, tyre age, stops; same order as f.cars.
 
@@ -85,7 +85,7 @@ export default function Replay() { // The page.
             {f?.cars.map((c, i) => ( // Each car.
               <li key={c.number} className="border-b border-line">{/* Ruled row. */}
                 <button onClick={() => setPick(pick === c.driver ? undefined : c.driver)} aria-pressed={c.driver === pick} // Tap to pick on the map.
-                  className={`flex w-full items-center gap-2 py-1.5 text-left transition-colors ${c.driver === pick ? 'bg-ink text-black' : 'hover:bg-neutral-950'} ${c.status === 'stopped' ? 'opacity-40' : ''}`}>{/* Picked: printed solid. */}
+                  className={`flex w-full items-center gap-2 py-1.5 text-left transition-colors ${c.driver === pick ? 'bg-ink text-black' : 'hover:bg-neutral-950'} ${extra[i]?.gap === 'OUT' ? 'opacity-40' : ''}`}>{/* Picked: printed solid. */}
                   <span className="w-5 text-right text-xs opacity-60">{c.position ?? i + 1}</span>{/* Position. */}
                   <span className="display w-7 text-right text-xl leading-none">{c.number % 100}</span>{/* Car number (% 100: a stand-in in car 3 is stored as 103). */}
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: source.colours.get(c.driver) ?? '#aaa599' }} />{/* Team dot, as on the map. */}

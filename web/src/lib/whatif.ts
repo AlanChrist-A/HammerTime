@@ -54,7 +54,7 @@ function raceFacts(db: Database, race: Row, s: Scenario): { facts: string[]; lap
   const results = runSql(db, `select * from results where race_id = ${id} order by position is null, position, laps desc`) // Official order; retired cars last.
   const [a, b] = pickDrivers(results, s.drivers) // The two cars.
   if (!a || !b) return { facts, laps: [] } // No result: nothing to say.
-  const total = n(runSql(db, `select max(lap) as m from laps where race_id = ${id}`)[0].m) // Race length.
+  const total = Math.max(...results.map((r) => n(r.laps))) // Official race length.
   const all = runSql(db, `select driver, lap, lap_time, race_time, position, compound, tyre_age, is_clean, is_pit_in from laps where race_id = ${id}`, 5000) // Every lap of every car.
   const of = new Map<string, Map<number, Row>>() // Driver -> lap number -> lap.
   for (const l of all) { const d = String(l.driver); if (!of.has(d)) of.set(d, new Map()); of.get(d)!.set(n(l.lap), l) } // Sort them in.

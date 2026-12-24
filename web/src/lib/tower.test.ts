@@ -31,6 +31,14 @@ describe('towerRows', () => { // Group of tests for the timing tower.
   it('shows lapped cars in laps', () => { // Test: lapped cars.
     expect(rows(250)[2].gap).toBe('+1 L') // CCC has done 1.25 laps, AAA 2.5.
   })
+  it('never gives a car behind a smaller gap than the car ahead', () => { // Test: the order can change a moment before the estimated places do.
+    const swapped = [...src.frame(250).cars].reverse().map((c) => (c.number === 3 ? { ...c, lap: 3, progress: 0.4 } : c)) // Pretend order: CCC, BBB, AAA. AAA is really in front.
+    expect(towerRows(src, stints, swapped, 250).map((r) => [r.gap, r.interval])).toEqual([['Leader', ''], ['+0.0', '+0.0'], ['+0.0', '+0.0']]) // Nothing negative, nothing out of step.
+  })
+  it('keeps the final gaps after the flag and marks only retired cars OUT', () => { // Test: the end of the race.
+    const early = new ReplaySource({ ...tl, laps: tl.laps.filter((l) => l.driver_number !== 3 || l.lap_number === 1) }) // CCC stops after one lap, at 200 s; the winner finishes at 300 s.
+    expect(towerRows(early, stints, early.frame(700).cars, 700).map((r) => r.gap)).toEqual(['Leader', '+6.0', 'OUT']) // BBB took 306 s.
+  })
   it('counts pit stops and tyre age from the stints', () => { // Test: pit stops and tyre age.
     const r = rows(250) // Rows at 250 s.
     expect(r[0].stops).toBe(1) // AAA is on its second stint.

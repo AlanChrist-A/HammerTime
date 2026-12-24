@@ -14,11 +14,18 @@ from starlette.websockets import WebSocketDisconnect  # Raised when the server r
 from hammer.api import ask as A  # The /ask guard.
 from hammer.api import export as E  # The exporter.
 from hammer.api import queries as Q  # The shared reads.
+from hammer.api import recap as R  # The race recap.
 from hammer.api import track as TR  # Circuit outlines.
 from hammer.api.app import create_app  # The app factory.
 from hammer.api.replay import FileReplaySource, ReplayClock  # The replay.
 
 T0 = "2026-01-01 12:00:00+00"  # Made-up race start time.
+
+
+@pytest.fixture(autouse=True)  # Used by every test here.
+def no_official_results(monkeypatch):  # The tiny race is made up, so the real official results on this computer must not be read.
+    for module in (Q, R):  # Both use it.
+        monkeypatch.setattr(module, "official_places", lambda season: {})  # Nothing known: the order on the road counts.
 
 
 @pytest.fixture()  # A fresh tiny warehouse for each test.
@@ -234,8 +241,6 @@ def test_track_from_openf1_positions(monkeypatch):  # Positions -> outline; work
 
 
 def test_race_recap(db):  # Phase 20: a draft with a made-up number is rejected; the facts are the fallback.
-    from hammer.api import recap as R  # Code under test.
-
     assert R.bad_numbers("Won by 3.0 s after three stops on lap 12", ["lap 12, gap 3"]) == []  # "3.0", "three" = 3.
     assert R.bad_numbers("finished tenth", ["P1"]) == ["10.0"]  # Ordinal words are checked too.
     con = Q.connect(db)  # The tiny race.
@@ -246,6 +251,25 @@ def test_race_recap(db):  # Phase 20: a draft with a made-up number is rejected;
     assert (r["source"], r["tries"], r["text"]) == ("llm", 2, "A clean race.")  # Second draft accepted.
     r = R.write_recap(con, 100, complete=lambda p: "It took 999 laps.", tries=2)  # Always wrong.
     assert r["source"] == "facts" and r["text"] == " ".join(facts)  # Falls back to the facts alone.
+
+
+def test_recap_rejects_made_up_names():  # The small local model once wrote "Kimi Alesi" and "Haajar".
+    facts = ["Finished P3: Kimi Antonelli (Mercedes).", "Biggest climb: Isack Hadjar."]  # The only names it may use.
+    assert R.bad_names("Kimi Antonelli's Mercedes was third. The track was dry. Hadjar climbed to P9 at 30 Celsius.", facts) == []  # All fine.
+    assert R.bad_names("The podium went to Kimi Alesi. Haadjar climbed.", facts) == ["Alesi", "Haadjar"]  # Made up; misspelt, also as the first word.
+
+
+def test_official_result_beats_the_road(db, monkeypatch):  # BBB crossed the line first but was disqualified, like Russell at Spa 2024.
+    row = {"status": "Finished", "team": "Team", "laps": 1}  # Shared parts.
+    official = {(1, 1): {**row, "position": 1, "grid": 0, "name": "Ann Lee"}, (1, 2): {**row, "status": "Disqualified", "position": None, "grid": 2, "name": "Bob Ray"}}  # The official result.
+    for module in (Q, R):  # Both read it.
+        monkeypatch.setattr(module, "official_places", lambda season: official)  # Use it.
+    monkeypatch.setattr(Q, "MIN_PACE_LAPS", 1)  # The tiny race has only 2 laps per driver.
+    con = Q.connect(db)  # The tiny race.
+    assert (Q.events(con, 2026)[0]["winner"], Q.events(con, 2026)[0]["race_laps"]) == ("AAA", 1)  # The race list: official winner and length.
+    assert {p["driver"]: p["finish"] for p in Q.season_pace(con, 2026)} == {"AAA": 1, "BBB": None}  # The season page.
+    facts = " ".join(R.race_facts(con, 100))  # The recap.
+    assert "Finished P1 (winner): Ann Lee (Team), started from the pit lane." in facts and "Disqualified after the race: Bob Ray (Team), who had crossed the line P1." in facts
 
 
 def test_ask_retries_broken_sql(db):  # Phase 21: SQL that fails is sent back to the LLM once with the error.

@@ -88,7 +88,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`src/hammer/api/askdb.py`](../src/hammer/api/askdb.py) | makes `ask.db.gz`, the small database behind the Ask page, with the official results (`hammer askdb`). |
 | [`src/hammer/api/export.py`](../src/hammer/api/export.py) | writes the static JSON files for the public website, gzip-compressed (.json.gz), for every RACE session. |
 | [`src/hammer/api/queries.py`](../src/hammer/api/queries.py) | every read the API and the exporter make on the gold tables. Each function takes a DuckDB connection and returns |
-| [`src/hammer/api/recap.py`](../src/hammer/api/recap.py) | "AI race recap" (Phase 20). We compute the facts of a race with SQL, a local LLM writes a short recap from those |
+| [`src/hammer/api/recap.py`](../src/hammer/api/recap.py) | "AI race recap" (Phase 20). We compute the facts of a race with SQL, an LLM (Gemini, or local Ollama without a key) writes a short recap from those |
 | [`src/hammer/api/replay.py`](../src/hammer/api/replay.py) | the race replay. FileReplaySource turns a race's timeline (laps, position changes, flags) into "frames": where every |
 | [`src/hammer/api/track.py`](../src/hammer/api/track.py) | circuit outlines for the website's track map. OpenF1 gives the x/y position of one car on the race's fastest clean lap; |
 | [`src/hammer/sync.py`](../src/hammer/sync.py) | `hammer sync` copies the data lake (data/lake: bronze, silver, gold, tracks) to your Google Drive with rclone. |
@@ -113,7 +113,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/pages/Ideal.tsx`](../web/src/pages/Ideal.tsx) | Ideal lap builder (Phase 12). Each driver's best sector 1 + best sector 2 + best sector 3 is the lap they |
 | [`web/src/pages/PitWhatIf.tsx`](../web/src/pages/PitWhatIf.tsx) | Pit what-if page (Phase 19). Choose the pit lap and the tyre; it estimates the race time and finishing place |
 | [`web/src/pages/NotFound.tsx`](../web/src/pages/NotFound.tsx) | the 404 page for any address that is not a page |
-| [`web/src/pages/Recap.tsx`](../web/src/pages/Recap.tsx) | AI race recap page (Phase 20). Shows the recap a local LLM wrote from computed facts, with every number |
+| [`web/src/pages/Recap.tsx`](../web/src/pages/Recap.tsx) | AI race recap page (Phase 20). Shows the recap an AI model wrote from computed facts, with every number |
 | [`web/src/pages/Replay.tsx`](../web/src/pages/Replay.tsx) | one race replay: track map on black, timing tower, play/pause/speed/seek controls, and links to every analysis. |
 | [`web/src/pages/Season.tsx`](../web/src/pages/Season.tsx) | Season dashboard (Phase 17). Team pace trend (one line per team, race by race), driver form table |
 | [`web/src/pages/Weather.tsx`](../web/src/pages/Weather.tsx) | Weather & track evolution page (Phase 16). Top chart: track and air temperature lap by lap, rain laps shaded blue. |
