@@ -42,7 +42,8 @@ const isName = (v: unknown): v is string => typeof v === 'string' && /^[\p{L}\p{
 function cleanSql(v: unknown): string { // One read-only query on our data, or ''.
   const sql = text(v, 5000).replace(/;\s*$/, '') // The query.
   const quoted = sql.match(/'(?:[^']|'')*'/g) ?? [] // Every text in quotes, such as '%Hamilton%'.
-  return /^(select|with)\b/i.test(sql) && TABLES.test(sql) && !sql.includes(';') && quoted.every((q) => q.length <= 62) ? sql : '' // No second command, and no long text hidden inside it.
+  const ownText = /(?:\bselect|,)\s*'(?:[^']|'')*'\s+as\b/i.test(sql) || quoted.some((q) => UNSAFE.test(q) || /\w\.[a-z]{2,}/i.test(q)) // A column of made-up text (select 'visit my site' as x), code or a web address.
+  return !ownText && /^(select|with)\b/i.test(sql) && TABLES.test(sql) && !sql.includes(';') && quoted.every((q) => q.length <= 62) ? sql : '' // No second command, and no long text hidden inside it.
 }
 
 export interface Scenario { season: number; race: string; drivers: string[]; lap: number; searches: { title: string; sql: string }[] } // What a "what if" is about.
