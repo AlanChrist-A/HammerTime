@@ -145,6 +145,7 @@ def from_lab(s: dict, entries: pl.DataFrame) -> tuple[dict[str, pl.DataFrame], d
         ("wind_speed_ms", "wind_speed"))], pl.col("wind_dir_deg").cast(pl.Int64).alias("wind_direction"), pl.col("rainfall").cast(pl.Int64))  # wind and rain.
     if raw["race_control"].height:  # Steward messages -> safety car, VSC, yellow and red periods, by the same rule as modern races.
         tables["track_status"] = rules.track_status_periods(raw["race_control"].rename({"date_utc": "date"}), laps["end"].max())  # Same text times.
+        tables["race_event"] = rules.race_events(raw["race_control"].rename({"date_utc": "date"}))  # Blue flags, black and white flags, restarts.
     tables["drivers"] = raw["drivers"].select(pl.col("driver_number").cast(pl.Int64), pl.col("driver").alias("name_acronym"), "full_name", "team_name", "team_colour")  # Who drove.
     return tables, dropped  # Everything.
 
@@ -159,5 +160,5 @@ def build_tables(s: dict) -> tuple[dict[str, pl.DataFrame], dict]:  # Every silv
             "driver_number", "name_acronym", (pl.col("first") + " " + pl.col("last")).alias("full_name"), pl.col("team").alias("team_name"),  # ...for which team...
             pl.col("team").replace_strict(TEAM_COLOURS, default=None, return_dtype=pl.String).alias("team_colour"))  # ...in which colour.
     ids = [pl.lit(s["session_key"]).cast(pl.Int64).alias("session_key"), pl.lit(H.keys(s["season"], s["round"])[0]).cast(pl.Int64).alias("meeting_key")]  # Our ids.
-    keyless = ("telemetry_dist", "corners", "track_status")  # These tables find their session by folder name, like modern ones.
+    keyless = ("telemetry_dist", "corners", "track_status", "race_event")  # These tables find their session by folder name, like modern ones.
     return {n: t if n in keyless else t.with_columns(ids) for n, t in tables.items()}, dropped  # Labelled and ready to check.

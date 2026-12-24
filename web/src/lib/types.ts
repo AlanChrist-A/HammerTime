@@ -31,7 +31,9 @@ export interface Timeline { // GET /sessions/{id}/replay-timeline.
   full?: boolean // false = lap times only (most races before 2018): no tyres, weather or car data.
   laps: TimelineLap[] // Every timed lap.
   positions: { driver_number: number; t: number; position: number }[] // Position changes over time.
-  status: { status: string; t_start: number; t_end: number | null }[] // SC, VSC and red-flag periods.
+  status: { status: string; t_start: number; t_end: number | null; t_in?: number | null }[] // SC, VSC and red-flag periods. t_in = when race control announced the end.
+  yellow?: { sector: number; double: boolean; t_start: number; t_end: number | null }[] // Yellow flags, each in one marshal sector.
+  events?: { kind: 'BLUE' | 'BLACK AND WHITE' | 'RESTART'; driver_number: number | null; t: number; t_end: number | null; detail: string | null }[] // Flags for one car, and restarts.
 }
 
 export interface Car { // One car in a frame. Same keys as the Python FileReplaySource.
@@ -44,12 +46,23 @@ export interface Car { // One car in a frame. Same keys as the Python FileReplay
   status: 'running' | 'stopped' // Stopped = finished or retired.
 }
 
-export interface Frame { t: number; flag: string; cars: Car[] } // Everything drawn at race time t.
+export type Flag = 'GREEN' | 'SC' | 'SC_IN' | 'VSC' | 'VSC_END' | 'RED' | 'STANDING' | 'ROLLING' | 'RESTART' | 'CHEQUERED' // SC_IN = "safety car in this lap", VSC_END = "VSC ending"; STANDING and ROLLING = the kind of restart (RESTART = not known).
+export type CarFlag = 'BLUE' | 'BLACK AND WHITE' // Flags shown to one driver.
+
+export interface Frame { // Everything drawn at race time t.
+  t: number // Race time in seconds.
+  flag: Flag // The track-wide flag.
+  safety_car: number | null // Where the safety car is on the lap, 0 to 1 (an estimate), or null if it is not on track.
+  yellow: { sector: number; double: boolean }[] // Marshal sectors under a yellow flag now.
+  car_flags: Record<number, { kind: CarFlag; detail: string | null }> // Car number -> the flag shown to that driver now.
+  cars: Car[] // Every car, leader first.
+}
 
 export interface Track { // GET /sessions/{id}/track (empty object until `hammer tracks` has run).
   aspect?: number // Height / width of the outline.
   points?: [number, number][] // Evenly spaced x/y points, 0-1, starting at the finish line.
   corners?: { number: number; progress: number }[] // Numbered corners, as a fraction of the lap.
+  sectors?: number[] // Where each marshal sector starts, as a fraction of the lap (sector 1 first). Empty = not known.
 }
 
 export interface TracePoint { distance_m: number; speed: number; throttle: number; brake: number } // One point every 10 m.

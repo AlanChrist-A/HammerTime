@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react' // State, side effects, cached values; a style type.
 import { Link } from 'react-router-dom' // Links to other pages.
 import TrackMap from '../components/TrackMap' // The canvas map.
-import { Status, YearPicker } from '../components/ui' // Loading / error line, season menu.
+import { RaceMessage, Status, YearPicker } from '../components/ui' // Race control message, loading / error line, season menu.
 import { coreResult, events, seasons, stints, timeline, track } from '../lib/data' // Data loaders.
 import { randomMoment, ReplaySource } from '../lib/replay' // Browser replay, and where to join it.
 import { towerRows } from '../lib/tower' // Gaps between cars.
@@ -82,10 +82,13 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
         {name}
       </h1>
       <div className="flex min-w-0 flex-col">{/* The map column. */}
-        <p className="pageno">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4">{/* Issue line on the left, race control on the right. */}
+          <p className="pageno">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
+          <RaceMessage frame={f} track={data.data?.[1] ?? null} className="text-xl" />{/* "Safety car deployed", "Yellow flag: Turn 4" and so on. */}
+        </div>
         <div key={key} className="fold unfold my-4 flex flex-1 flex-col justify-center border-y border-line">{/* The fold-out map; key = re-unfold per race. */}
           {source // Loaded?
-            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} maxHeight={mapHeight}
+            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors} maxHeight={mapHeight}
                 action={<Link to={`/replay/${key}`} className="btn btn-red w-full whitespace-nowrap py-3">Watch this race</Link>} /> // The race, playing, with the one main action in an empty corner.
             : <div className="grid min-h-[320px] place-items-center" style={{ height: mapHeight }}><Status error={data.error} what="race" /></div>}{/* Loading. */}
         </div>

@@ -37,6 +37,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`dbt/models/gold/fct_position.sql`](../dbt/models/gold/fct_position.sql) | one row per change of race position (OpenF1 sends a row only when a car's position changes). |
 | [`dbt/models/gold/fct_stint.sql`](../dbt/models/gold/fct_stint.sql) | one row per session x driver x tyre stint. |
 | [`dbt/models/gold/fct_telemetry_dist.sql`](../dbt/models/gold/fct_telemetry_dist.sql) | telemetry every 10 m of every timed lap (aligned by distance, see clean/rules.py). Tens of millions of rows. |
+| [`dbt/models/gold/fct_race_event.sql`](../dbt/models/gold/fct_race_event.sql) | one row per blue flag, black and white flag, or restart after a red flag, from race control's messages. |
 | [`dbt/models/gold/fct_track_status.sql`](../dbt/models/gold/fct_track_status.sql) | one row per yellow, double yellow, safety car (SC), virtual safety car (VSC) or red-flag period. |
 | [`dbt/models/gold/fct_weather.sql`](../dbt/models/gold/fct_weather.sql) | one row per session x minute, averaged from the weather readings in that minute. |
 | [`dbt/tests/no_missing_sessions.sql`](../dbt/tests/no_missing_sessions.sql) | the freshness check: finished sessions in the season calendar that are not in our data. |
@@ -52,6 +53,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`dbt/models/staging/stg_sessions.sql`](../dbt/models/staging/stg_sessions.sql) | the silver season calendar "sessions" (one file per season). The hive "season" column duplicates "year", so it is dropped. |
 | [`dbt/models/staging/stg_stints.sql`](../dbt/models/staging/stg_stints.sql) | the silver "stints" table, as dbt sees it. Gold models use ref('stg_stints') instead of reading files directly |
 | [`dbt/models/staging/stg_telemetry_dist.sql`](../dbt/models/staging/stg_telemetry_dist.sql) | the silver "telemetry_dist" table, as dbt sees it. Gold models use ref('stg_telemetry_dist') instead of reading files directly |
+| [`dbt/models/staging/stg_race_event.sql`](../dbt/models/staging/stg_race_event.sql) | silver race events (blue flags, black and white flags, restarts), as dbt sees them. |
 | [`dbt/models/staging/stg_track_status.sql`](../dbt/models/staging/stg_track_status.sql) | silver track-status periods. "start" and "end" are renamed because END is a reserved SQL word. |
 | [`dbt/models/staging/stg_weather.sql`](../dbt/models/staging/stg_weather.sql) | the silver "weather" table, as dbt sees it. Gold models use ref('stg_weather') instead of reading files directly |
 | [`src/hammer/build.py`](../src/hammer/build.py) | `hammer build` in one function: bronze -> silver (Polars + Pandera), then silver -> gold (dbt + DuckDB) |
@@ -135,6 +137,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/corners.ts`](../web/src/lib/corners.ts) | the maths for the Corner analysis page (Phase 11): how one driver compares with the best driver at each corner. |
 | [`web/src/lib/data.ts`](../web/src/lib/data.ts) | loads data for the pages. If the local API (`hammer serve`) is running it asks the API; |
 | [`web/src/lib/degradation.ts`](../web/src/lib/degradation.ts) | the maths for the Tyre degradation page (Phase 13): fuel-corrected lap times vs tyre age |
+| [`web/src/lib/flags.ts`](../web/src/lib/flags.ts) | turns marshal sectors into turns: which part of the lap a yellow flag covers, and the words for each flag. |
 | [`web/src/lib/ideal.ts`](../web/src/lib/ideal.ts) | the maths for the Ideal lap page (Phase 12): best sectors added up, per driver and for the whole field. |
 | [`web/src/lib/pitwhatif.ts`](../web/src/lib/pitwhatif.ts) | the maths for the Pit what-if page (Phase 19): "what if this driver had pitted on a different lap?" |
 | [`web/src/lib/recap.ts`](../web/src/lib/recap.ts) | the row shape and a small helper for the AI race recap page (Phase 20). |
@@ -163,6 +166,8 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`tests/test_noise_test.py`](../tests/test_noise_test.py) | tests for explore/noise_test.py, using small made-up telemetry so no internet is needed. |
 | [`tests/test_report.py`](../tests/test_report.py) | tests for Phase 6: the ablation groups, the failure-cause rules, and the locked-test guard |
 | [`tests/test_rules.py`](../tests/test_rules.py) | tests for clean/rules.py and clean/checks.py on tiny made-up tables with answers we can work out by hand. |
+| [`tests/test_askdb.py`](../tests/test_askdb.py) | tests for the small database behind the Ask page (api/askdb.py). |
+| [`tests/test_update.py`](../tests/test_update.py) | tests for the weekly `hammer update` command: the order of its steps, and what happens when one fails. |
 | [`tests/test_sync.py`](../tests/test_sync.py) | tests for `hammer sync` (Phase 9): the rclone command is safe (copy, never sync/delete) and --dry-run is passed on. |
 | [`tests/test_walk_forward.py`](../tests/test_walk_forward.py) | tests for model/walk_forward.py on tiny made-up tables: the B1 baseline, the bootstrap gain, and that training |
 | [`web/src/lib/anomalies.test.ts`](../web/src/lib/anomalies.test.ts) | Tests for the lap anomaly helpers. |
@@ -170,6 +175,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/compare.test.ts`](../web/src/lib/compare.test.ts) | tests for compare.ts (the time gap between two drivers along a lap). |
 | [`web/src/lib/corners.test.ts`](../web/src/lib/corners.test.ts) | tests for corners.ts (one driver vs the best driver at each corner). |
 | [`web/src/lib/degradation.test.ts`](../web/src/lib/degradation.test.ts) | tests for degradation.ts (fuel-corrected lap times and wear lines). |
+| [`web/src/lib/flags.test.ts`](../web/src/lib/flags.test.ts) | tests for flags.ts (marshal sectors to turns, and the message on screen). |
 | [`web/src/lib/ideal.test.ts`](../web/src/lib/ideal.test.ts) | tests for ideal.ts (best sectors added up). |
 | [`web/src/lib/pitwhatif.test.ts`](../web/src/lib/pitwhatif.test.ts) | Tests for the pit what-if maths. |
 | [`web/src/components/Chart.test.ts`](../web/src/components/Chart.test.ts) | Tests for finding the chart point nearest to the mouse. |

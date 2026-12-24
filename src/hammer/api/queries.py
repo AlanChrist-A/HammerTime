@@ -260,17 +260,22 @@ def core_result(path=RESULTS_DIR / "phase6" / "report.json") -> dict:  # GET /re
 
 
 def track(con, session_key: int, tracks_dir=LAKE_DIR / "tracks") -> dict:  # GET /sessions/{id}/track: the circuit outline.
-    r = rows(con, "select circuit_short_name from dim_session where session_key = ?", [session_key])  # Which circuit.
+    r = rows(con, "select circuit_short_name, season from dim_session where session_key = ?", [session_key])  # Which circuit and season.
     path = tracks_dir / f"{r[0]['circuit_short_name']}.json" if r else None  # Its outline file (api/track.py writes it).
     own = tracks_dir / f"{session_key}.json"  # Races before 2023 have their own: the track as it was that year.
     path = own if own.exists() else path  # Prefer that one.
-    return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else {}  # Empty = not fetched yet.
+    if not path or not path.exists():  # Not fetched yet.
+        return {}  # Empty: the website draws an oval.
+    out = json.loads(path.read_text(encoding="utf-8"))  # The outline.
+    if r[0]["season"] not in out.pop("sector_seasons", []):  # The marshal sectors had other numbers that season.
+        out.pop("sectors", None)  # Then the website prints the sector number instead of a wrong turn.
+    return out  # Points, corners and sectors.
 
 
 def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race replay; replay.py turns them into frames.
     start = rows(con, "select min(epoch(lap_start)) as t0 from fct_lap where session_key = ?", [session_key])[0]["t0"]  # Race start.
     if start is None:  # No timed laps at all.
-        return {"session_key": session_key, "full": False, "laps": [], "positions": [], "status": []}  # Nothing to play.
+        return {"session_key": session_key, "full": False, "laps": [], "positions": [], "status": [], "yellow": [], "events": []}  # Nothing to play.
     lap_rows = rows(con, """select l.driver_number, d.name_acronym as driver, l.lap_number,
                                    round(epoch(l.lap_start) - ?, 3) as t_start,
                                    round(coalesce(epoch(l.lap_end), epoch(l.lap_start) + l.lap_duration) - ?, 3) as t_end,
@@ -281,8 +286,17 @@ def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race 
                             order by l.driver_number, l.lap_number""", [start, start, session_key])  # Times in seconds since the start.
     pos_rows = rows(con, """select driver_number, round(epoch(changed_at) - ?, 3) as t, position
                             from fct_position where session_key = ? order by t, driver_number""", [start, session_key])  # Position changes.
-    status_rows = rows(con, """select status, round(epoch(period_start) - ?, 3) as t_start, round(epoch(period_end) - ?, 3) as t_end
+    status_rows = rows(con, """select status, round(epoch(period_start) - ?, 3) as t_start, round(epoch(period_end) - ?, 3) as t_end,
+                                      round(epoch(called_in_at) - ?, 3) as t_in
                                from fct_track_status where session_key = ? and sector is null
-                               order by t_start""", [start, start, session_key])  # Track-wide flags only (SC, VSC, red), not one-sector yellows.
+                               order by t_start""", [start, start, start, session_key])  # Track-wide flags only (SC, VSC, red), not one-sector yellows. t_in = its end was announced.
+    yellow_rows = rows(con, """select sector, status = 'DOUBLE YELLOW' as double, round(epoch(period_start) - ?, 3) as t_start, round(epoch(period_end) - ?, 3) as t_end
+                               from fct_track_status where session_key = ? and sector is not null
+                               order by t_start, sector""", [start, start, session_key])  # Yellow flags, each in one marshal sector.
+    event_rows = rows(con, """select kind, driver_number, round(epoch(happened_at) - ?, 3) as t, round(epoch(ends_at) - ?, 3) as t_end, detail
+                              from fct_race_event where session_key = ? and epoch(happened_at) >= ? order by t, driver_number""", [start, start, session_key, start])  # Blue flags, black and white flags, restarts. Not from before the start (Spa 2025: a delayed start is not a restart).
+    for red in (s for s in status_rows if s["status"] == "RED"):  # A red flag period ends at "track clear", but the race stays stopped until the restart.
+        next_red = min((s["t_start"] for s in status_rows if s["status"] == "RED" and s["t_start"] > red["t_start"]), default=float("inf"))  # The red flag after this one.
+        red["t_end"] = next((e["t"] for e in event_rows if e["kind"] == "RESTART" and red["t_start"] < e["t"] < next_red), red["t_end"])  # So show it until then.
     return {"session_key": session_key, "full": is_full(con, session_key), "laps": [r for r in lap_rows if r["t_end"] is not None],  # Drop laps with no end time.
-            "positions": pos_rows, "status": status_rows}  # Everything the replay needs, small enough to export.
+            "positions": pos_rows, "status": status_rows, "yellow": yellow_rows, "events": event_rows}  # Everything the replay needs, small enough to export.

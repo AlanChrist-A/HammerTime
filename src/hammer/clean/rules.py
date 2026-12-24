@@ -7,6 +7,8 @@ USES: polars (tables), numpy (fast maths on arrays), explore/noise_test.py (the 
 SAFE TO CHANGE: the CHANGE ME numbers. Changing a rule changes every silver and gold table, so re-run `hammer build --force` after.
 """
 
+import re  # Finds car numbers and start types in race control messages.
+
 import numpy as np  # Fast maths on whole arrays of numbers at once.
 import polars as pl  # Tables.
 
@@ -129,13 +131,15 @@ def align_by_distance(car_laps: pl.DataFrame, laps: pl.DataFrame) -> tuple[pl.Da
 def track_status_periods(rc: pl.DataFrame, session_end) -> pl.DataFrame:  # Turns race-control messages into periods: yellow, safety car, VSC, red.
     rc = rc.with_columns(parse_time("date").alias("date")).sort("date")  # Real timestamps, in time order.
     periods, open_ = [], {}  # Finished periods, and periods still running (key -> (status, sector, start)).
+    called_in = {}  # "SC" or "VSC" -> when race control said it is about to end.
     for m in rc.iter_rows(named=True):  # Read the messages one by one, like a steward's log.
         msg, flag, scope, t = (m.get("message") or "").upper(), m.get("flag"), m.get("scope"), m["date"]  # The useful parts.
+        msg = msg.replace("VSC", "VIRTUAL SAFETY CAR")  # From 2026 race control writes "VSC DEPLOYED"; use the long name everywhere.
 
         def close(key):  # Ends a running period at this message's time.
             if key in open_:  # Only if it is running.
                 status, sector, start = open_.pop(key)  # Take it out of the running list.
-                periods.append({"status": status, "sector": sector, "start": start, "end": t})  # Save it as finished.
+                periods.append({"status": status, "sector": sector, "start": start, "end": t, "called_in": called_in.pop(key, None)})  # Save it as finished.
 
         if flag in ("YELLOW", "DOUBLE YELLOW") and scope == "Sector":  # A yellow in one marshal sector.
             open_.setdefault(("Y", m.get("sector")), (flag, m.get("sector"), t))  # Start it (setdefault: keep the first start if already yellow).
@@ -144,9 +148,13 @@ def track_status_periods(rc: pl.DataFrame, session_end) -> pl.DataFrame:  # Turn
         elif "VIRTUAL SAFETY CAR DEPLOYED" in msg:  # VSC starts.
             open_.setdefault("VSC", ("VSC", None, t))  # Start it.
         elif "VIRTUAL SAFETY CAR ENDING" in msg:  # VSC ends.
+            called_in["VSC"] = t  # Announced now; the track goes green 10 to 15 s later.
             close("VSC")  # End it.
         elif msg.startswith("SAFETY CAR DEPLOYED"):  # Real safety car starts.
             open_.setdefault("SC", ("SC", None, t))  # Start it.
+            called_in.pop("SC", None)  # Sent out again before the restart: forget the earlier "in this lap".
+        elif msg.startswith("SAFETY CAR IN THIS LAP"):  # It will go into the pits at the end of this lap.
+            called_in["SC"] = t  # Note when; the period itself ends when the track is clear.
         elif flag == "RED":  # Red flag: session stopped.
             open_.setdefault("RED", ("RED", None, t))  # Start it.
         elif flag in ("GREEN", "CLEAR") and scope == "Track":  # Whole track green or clear: everything still running ends.
@@ -159,9 +167,43 @@ def track_status_periods(rc: pl.DataFrame, session_end) -> pl.DataFrame:  # Turn
     t = max(x for x in (session_end, last_message) if x is not None)  # Anything still running ends at the later of the last lap's end and the last message (e.g. a red flag after the final lap, Australia 2023).
     for key in list(open_):  # Close what is left.
         status, sector, start = open_.pop(key)  # Take it out.
-        periods.append({"status": status, "sector": sector, "start": start, "end": t})  # Save it.
-    schema = {"status": pl.String, "sector": pl.Int64, "start": pl.Datetime("ms", "UTC"), "end": pl.Datetime("ms", "UTC")}  # Fixed column types, even when empty.
+        periods.append({"status": status, "sector": sector, "start": start, "end": t, "called_in": called_in.get(key)})  # Save it.
+    schema = {"status": pl.String, "sector": pl.Int64, "start": pl.Datetime("ms", "UTC"), "end": pl.Datetime("ms", "UTC"),  # Fixed column types, even when empty.
+              "called_in": pl.Datetime("ms", "UTC")}  # Empty for yellows and red flags.
     return pl.DataFrame(periods, schema=schema)  # One row per period.
+
+
+START_TYPE = re.compile(r"(?:SAFETY CAR WILL ENTER PITS: )?(STANDING|ROLLING) START(?: PROCEDURE)?\s*")  # Sent as a restart begins.
+PLANNED_TYPE = re.compile(r"RESUME AT .*(STANDING|ROLLING) START")  # Sent some minutes before it.
+
+
+def race_events(rc: pl.DataFrame) -> pl.DataFrame:  # Race-control messages about one car or one moment: blue flags, black and white flags, and restarts after a red flag.
+    rc = rc.with_columns(parse_time("date").alias("date")).sort("date")  # Real timestamps, in time order.
+    events, stopped, resumed, planned = [], False, None, None  # Rows; is the race stopped; when the cars left the pits again; the start type announced before.
+
+    def add(kind, t, driver=None, ends=None, detail=None):  # Adds one row.
+        events.append({"kind": kind, "driver_number": driver, "happened_at": t, "ends_at": ends, "detail": detail})  # Empty where it does not apply.
+
+    for m in rc.iter_rows(named=True):  # Read the messages one by one.
+        msg, flag, t = (m.get("message") or "").upper().strip(), m.get("flag"), m["date"]  # The useful parts.
+        car = re.search(r"CAR (\d+)", msg)  # Which car it is about, if any.
+        if flag in ("BLUE", "BLACK AND WHITE") and car:  # A flag shown to one driver.
+            add(flag, t, int(car[1]), detail=msg.partition(" - ")[2].lower() or None)  # Detail = the reason, e.g. "track limits".
+        elif flag == "RED":  # The race is stopped (again).
+            if stopped and resumed:  # It had restarted, but the start type was never sent.
+                add("RESTART", resumed, ends=resumed, detail=planned)  # Keep that restart.
+            stopped, resumed, planned = True, None, None  # Wait for the next one.
+        elif stopped and (begin := START_TYPE.fullmatch(msg)):  # The restart itself.
+            add("RESTART", resumed or t, ends=t, detail=begin[1].lower())  # From leaving the pits to the start.
+            stopped = False  # Racing again.
+        elif stopped and (plan := PLANNED_TYPE.search(msg)):  # "Race will resume at 15:33 - standing start procedure".
+            planned = plan[1].lower()  # Remember the type.
+        elif stopped and not resumed and msg in ("SESSION STARTED", "GREEN LIGHT - PIT EXIT OPEN"):  # The cars leave the pits.
+            resumed = t  # "TRACK CLEAR" is no use here: it can come half an hour earlier.
+    if stopped and resumed:  # The last restart had no start-type message.
+        add("RESTART", resumed, ends=resumed, detail=planned)  # Keep it.
+    schema = {"kind": pl.String, "driver_number": pl.Int64, "happened_at": pl.Datetime("ms", "UTC"), "ends_at": pl.Datetime("ms", "UTC"), "detail": pl.String}  # Fixed column types, even when empty.
+    return pl.DataFrame(events, schema=schema)  # One row per event.
 
 
 def find_corners(tele: pl.DataFrame) -> list[int]:  # Finds corners as the slowest points of the field's typical lap. Returns their distances (m).

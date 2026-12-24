@@ -146,13 +146,14 @@ def serve(port: int = typer.Option(8000, help="Port to listen on."),  # --port, 
 def tracks(force: bool = typer.Option(False, help="Fetch every circuit again, not only missing ones.")) -> None:  # --force.
     """Download one circuit outline per track from OpenF1 positions into data/lake/tracks/ (about 2 minutes the first time)."""  # Help text.
     from hammer.api.queries import connect  # Imported inside for speed.
-    from hammer.api.track import fetch_all, write_old_outlines  # Imported inside for speed.
+    from hammer.api.track import add_sectors, fetch_all, write_old_outlines  # Imported inside for speed.
     from hammer.ingest.history import RAW  # Where the races before 2023 are.
 
     con = connect()  # The gold database.
     typer.echo(f"new outlines: {fetch_all(con, force=force)}")  # Fetch and list what was new.
     if RAW.exists():  # `hammer history` was run.
         typer.echo(f"outlines of races before 2023: {write_old_outlines(con)}")  # Each with that year's layout.
+    typer.echo(f"outlines with marshal sectors: {add_sectors(con)}")  # For yellow flags on the map.
 
 
 @app.command()  # The command `hammer export` (Phase 7).
@@ -212,6 +213,10 @@ def update(deploy: bool = typer.Option(True, help="Upload the website at the end
         askdb(refresh=True)  # The Ask page's data. First, because it downloads the official results that the next steps show.
     except Exception as e:  # No connection, or an unexpected answer.
         typer.echo(f"ask data skipped: {e}")  # Say why, and carry on.
+    try:  # New circuits, and where yellow flags are on the map. The old maps stay in place if a website is down.
+        tracks(force=False)  # Only downloads what is missing.
+    except Exception as e:  # No connection.
+        typer.echo(f"tracks skipped: {e}")  # Say why, and carry on.
     export()  # Gold -> website files.
     try:  # Recaps need Gemini or Ollama; the rest of the update must not fail without it.
         recaps(force=False)  # Only races without a recap.

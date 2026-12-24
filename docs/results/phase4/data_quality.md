@@ -2,7 +2,7 @@
 
 Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.json).
 
-**Sessions cleaned:** 643 · **dbt tests:** 25 pass, 1 warn
+**Sessions cleaned:** 643 · **dbt tests:** 26 pass, 1 warn
 
 ## Rows dropped or set aside in silver
 
@@ -43,7 +43,8 @@ Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.
 | fct_position | 276,585 |
 | fct_corner | 1,528,994 |
 | fct_weather | 39,424 |
-| fct_track_status | 2,977 |
+| fct_track_status | 3,005 |
+| fct_race_event | 7,096 |
 | fct_lap_style | 224,245 |
 
 ## Clean laps (question.md rule)
@@ -51,7 +52,7 @@ Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.
 | Session | Clean | All | Share |
 |---|---|---|---|
 | Q | 17,052 | 29,828 | 57% |
-| R | 518,093 | 579,093 | 89% |
+| R | 518,020 | 579,093 | 89% |
 | S | 6,956 | 9,236 | 75% |
 
 ## dbt warnings and failures

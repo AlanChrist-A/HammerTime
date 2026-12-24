@@ -2,22 +2,31 @@
 import { useEffect, useMemo, useState } from 'react' // State, side effects, cached values.
 import { Link, useParams, useSearchParams } from 'react-router-dom' // Race key and ?t= start time from the URL; links.
 import TrackMap from '../components/TrackMap' // The canvas map.
-import { Status } from '../components/ui' // Loading / error line.
+import { RaceMessage, Status } from '../components/ui' // Safety car and flag message; loading / error line.
 import { hasApi, stints as loadStints, timeline, track } from '../lib/data' // Data loaders.
 import { ReplaySource, SPEEDS } from '../lib/replay' // Browser replay.
 import { towerRows } from '../lib/tower' // Phase 14: gaps, tyre age, pit stops.
 import { outline } from '../lib/track' // Outline or oval.
 import { useData } from '../lib/useData' // Shared loader hook.
+import type { Frame } from '../lib/types' // Data shape.
 import { usePlayer, type Mode } from '../lib/usePlayer' // The player hook.
 
 const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-400', HARD: 'bg-neutral-100', INTERMEDIATE: 'bg-green-500', WET: 'bg-blue-500',
   SUPERSOFT: 'bg-orange-500', ULTRASOFT: 'bg-purple-500', HYPERSOFT: 'bg-pink-400' } // Pirelli colours (data); the last three existed only in 2018.
 const LAPS_ONLY = ['battles'] // The analysis that works from lap times alone (most races before 2018).
-const FLAG: Record<string, string> = { SC: 'bg-yellow-400 text-black', VSC: 'bg-yellow-300 text-black', RED: 'bg-red-600' } // Flag colours.
+const FLAG: Record<string, string> = { SC: 'bg-yellow-400', VSC: 'bg-yellow-200', RED: 'bg-hammer' } // Colours of the flag strip under the slider.
 const TOOLS = [['compare', 'Compare two drivers'], ['corners', 'Corners'], ['ideal', 'Ideal lap'], ['tyres', 'Tyre wear'], ['battles', 'Battles'], // Analysis pages for this race: URL part and button name.
   ['weather', 'Weather'], ['anomalies', 'Unusual laps'], ['pit', 'Pit what-if'], ['recap', 'Race recap']] // Analysis pages (Phases 10-20).
 
 const clockText = (t: number) => `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}` // 3725 -> "1:02:05".
+
+function CarFlagMark({ flag }: { flag?: Frame['car_flags'][number] }) { // A small flag beside the driver it was shown to.
+  if (!flag) return null // None now.
+  const blue = flag.kind === 'BLUE' // Blue, or black and white?
+  const words = blue ? 'Blue flag: let the faster car past' : `Black and white flag, a warning${flag.detail ? `: ${flag.detail}` : ''}` // What it means.
+  return <span role="img" aria-label={words} title={words} className="h-3 w-4 shrink-0 ring-1 ring-neutral-500" // A square-cornered flag...
+    style={{ background: blue ? '#3b82f6' : 'linear-gradient(to bottom right, #000 50%, #fff 50%)' }} /> // ...in blue, or half black and half white like the real one.
+}
 
 export default function Replay() { // The page.
   const key = Number(useParams().key) // Race session key from /replay/:key.
@@ -43,7 +52,7 @@ export default function Replay() { // The page.
       <header className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b-2 border-ink pb-4">{/* Race clock over a heavy rule. */}
         <span className="display text-7xl sm:text-8xl">{clockText(f?.t ?? 0)}</span>{/* Race clock. */}
         <span className="display text-3xl text-neutral-400">Lap {leaderLap}</span>{/* Leader's lap. */}
-        {f && f.flag !== 'GREEN' && <span className={`display px-2 py-1 text-xl ${FLAG[f.flag] ?? 'bg-neutral-700'}`}>{f.flag}</span>}{/* Flag, unless green. */}
+        <RaceMessage frame={f} track={data.data![1]} className="basis-full text-2xl sm:ml-auto sm:basis-auto sm:text-4xl" />{/* "Safety car deployed" and so on. Its own line on phones, on the right on larger screens. */}
       </header>
       <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
         {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
@@ -52,7 +61,7 @@ export default function Replay() { // The page.
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">{/* Phones: stacked. Large screens: map left, timing right. */}
         <section className="min-w-0 space-y-4">{/* min-w-0: lets the map column shrink below the canvas size. */}
           <div key={key} className="fold unfold border-y border-line">{/* The fold-out map; re-unfolds for each race. */}
-            <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} corners={data.data?.[1]?.corners} />{/* The race. */}
+            <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors} />{/* The race. */}
           </div>
           <div className="flex flex-wrap items-center gap-2">{/* Controls. */}
             <button onClick={p.toggle} className="btn btn-red w-20 py-2 sm:w-28">{p.playing ? 'Pause' : 'Play'}</button>{/* Play / pause. */}
@@ -66,13 +75,15 @@ export default function Replay() { // The page.
           </div>
           <input type="range" min={0} max={p.duration} step={1} value={f?.t ?? 0} // Time slider.
             onChange={(e) => p.seek(Number(e.target.value))} className="w-full" aria-label="Race time" />{/* Seek bar. */}
-          <div className="relative h-1.5 bg-neutral-900" title="Safety car, virtual safety car and red flag periods">{/* Flag periods under the slider. */}
+          <div className="relative h-1.5 overflow-hidden bg-neutral-900" title="Yellow, safety car, virtual safety car and red flag periods">{/* Flag periods under the slider. */}
+            {source.yellow.map((y, i) => <div key={`y${i}`} className="absolute bottom-0 h-1/2 bg-yellow-400/60" title="Yellow flag" // Yellow flags: half height, behind the rest,
+              style={{ left: `${(y.t_start / p.duration) * 100}%`, width: `${Math.max(0.15, (((y.t_end ?? p.duration) - y.t_start) / p.duration) * 100)}%` }} />)}{/* placed by their time. */}
             {source.status.map((s, i) => ( // One mark per flag period:
-              <div key={i} className={`absolute h-full ${FLAG[s.status]?.split(' ')[0] ?? 'bg-neutral-600'}`} title={s.status} // coloured by flag,
+              <div key={i} className={`absolute h-full ${FLAG[s.status] ?? 'bg-neutral-600'}`} title={s.status} // coloured by flag,
                 style={{ left: `${(s.t_start / p.duration) * 100}%`, width: `${Math.max(0.3, (((s.t_end ?? p.duration) - s.t_start) / p.duration) * 100)}%` }} />// placed and sized by its time.
             ))}
           </div>
-          <p className="text-xs text-neutral-500">{real ? 'Car places on the map are estimated from lap timing.' : 'Schematic oval: this circuit has no outline yet. Car places are estimated from lap timing.'}</p>{/* Accuracy note. */}
+          <p className="text-xs text-neutral-500">{real ? '' : 'Schematic oval: this circuit has no outline yet. '}Car places on the map are estimated from lap timing{source.status.some((s) => s.status === 'SC') && ', and the safety car (SC) is drawn just ahead of the leader'}.</p>{/* Accuracy note. */}
         </section>
         <section aria-label="Timing">{/* The timing list. */}
           <div className="label flex gap-2 border-b-2 border-ink pb-2">{/* Column heads. */}
@@ -90,6 +101,7 @@ export default function Replay() { // The page.
                   <span className="display w-7 text-right text-xl leading-none">{c.number % 100}</span>{/* Car number (% 100: a stand-in in car 3 is stored as 103). */}
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: source.colours.get(c.driver) ?? '#aaa599' }} />{/* Team dot, as on the map. */}
                   <span className="font-semibold">{c.driver}</span>{/* Driver code. */}
+                  <CarFlagMark flag={f.car_flags?.[c.number]} />{/* Blue or black and white flag, while it is shown. */}
                   <span className="ml-auto w-14 text-right text-xs">{extra[i]?.gap}</span>{/* Gap to the leader. */}
                   <span className="w-12 text-right text-xs opacity-70">{extra[i]?.interval}</span>{/* To the car ahead. */}
                   <span className="hidden w-8 text-right text-xs opacity-70 sm:block">L{c.lap}</span>{/* Lap. */}

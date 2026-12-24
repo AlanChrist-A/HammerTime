@@ -200,6 +200,15 @@ A three-tier listing per race: the winner (team dot and code in display caps), t
 ### Fold-out circuit map (signature)
 The circuit is a single 2.25px white-ink line on black card, with small corner numbers in ink-500 and a red start line. Cars are team-coloured dots ringed in black, with their driver code beside them. The map sits on three panels with two creases. When a race loads, it unfolds from the centre panel outward (1100ms, strong ease-out). With "reduce motion" switched on, it simply appears open.
 
+### Safety car and race control message
+The safety car is a yellow dot (#fdc700) with a yellow ring, named "SC", drawn just ahead of the leader. The ring is its lights: it goes out when the car is called in. A virtual safety car has no dot, because no car is on track. The message ("Safety car deployed", "Safety car in this lap", "Virtual safety car deployed", "Virtual safety car ending", "Red flag") is a solid strip in display caps beside the race clock: black on yellow, or white on red. It wipes in from the left (320ms) and its space is always kept, so nothing jumps. This is the one flag colour used as a fill, and only while the flag is out.
+
+### Other flags
+- **Yellow:** the stretch of track under the flag turns yellow (5px, 8px for a double yellow) and the message names the turns, e.g. "Yellow flag: Turns 3-4". Where race control's sectors cannot be placed on our map, the message gives the sector number and nothing is drawn.
+- **Blue:** a small square-cornered blue flag (#3b82f6) beside the driver in the running order and a blue ring round their dot, for 15 race seconds. Black and white works the same way, without the ring.
+- **Restart and finish:** black on white: "Race restart: standing start", "Race restart: rolling start", "Chequered flag".
+- One message at a time. The order is: chequered, red, safety car, virtual safety car, restart, double yellow, yellow.
+
 ### Chart notes (exact values)
 Pointing at any chart shows a 1px ink-400 guide line, a white-ringed dot on each line, and a small black note with a 1px ink outline and the exact numbers. This is the one element allowed to sit on top of the page, because it is only there while you point. It has no shadow, and it also works by touch and with the arrow keys.
 

@@ -31,7 +31,8 @@
     "fct_position": 276585,
     "fct_corner": 1528994,
     "fct_weather": 39424,
-    "fct_track_status": 2977,
+    "fct_track_status": 3005,
+    "fct_race_event": 7096,
     "fct_lap_style": 224245
   },
   "clean_laps": {
@@ -40,7 +41,7 @@
       "all": 29828
     },
     "R": {
-      "clean": 518093,
+      "clean": 518020,
       "all": 579093
     },
     "S": {
@@ -49,7 +50,7 @@
     }
   },
   "dbt_tests": {
-    "pass": 25,
+    "pass": 26,
     "warn": 1
   },
   "dbt_problems": [

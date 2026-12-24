@@ -3,6 +3,7 @@
 // LOOK: a programme's circuit map: a thin white-ink line, numbered corners beside it, a red start line, cars as team dots.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react' // Run drawing code after render; hold the canvas; remember the width.
 import { placeLabels, type Box, type Memo } from '../lib/labels' // Steady places for the driver names.
+import { sectorSpan } from '../lib/flags' // Where a yellow flag is.
 import { fit, freeCorner, pointAt } from '../lib/track' // Outline -> pixels; an empty corner; progress -> x/y.
 import type { Frame } from '../lib/types' // Data shape.
 
@@ -11,6 +12,7 @@ interface Props { // Inputs.
   frame: Frame | null // Where every car is right now.
   colours: Map<string, string> // Team colour per driver code.
   highlight?: string // The car picked in the timing list, drawn bigger.
+  sectors?: number[] // Where each marshal sector starts, for yellow flags.
   corners?: { number: number; progress: number }[] // Official corner numbers, as a fraction of the lap.
   maxHeight?: number // Fit inside this many CSS pixels of height (the cover map); default: as tall as the width needs.
   action?: ReactNode // A button to print in an empty corner of the map; below the map if no corner is empty.
@@ -19,8 +21,9 @@ interface Props { // Inputs.
 const BTN_W = 178, BTN_H = 48 // Space the button needs, in pixels.
 
 const INK = '#f4f1ea', DIM = '#8d887d', FAINT = '#6b675e' // White ink, thinned ink and faint ink (match index.css).
+const AMBER = '#fdc700', BLUE = '#3b82f6' // Yellow flags and the safety car's lights, as in the message; blue flags.
 
-export default function TrackMap({ points, frame, colours, highlight, corners = [], maxHeight, action }: Props) { // The component.
+export default function TrackMap({ points, frame, colours, highlight, corners = [], sectors, maxHeight, action }: Props) { // The component.
   const ref = useRef<HTMLCanvasElement>(null) // The canvas element.
   const memo = useRef(new Map<string, Memo>()) // Where each driver name was last frame, so names glide instead of jumping.
   const [width, setWidth] = useState(0) // On-screen width; a change (phone turned, window resized) means redraw.
@@ -56,6 +59,14 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
     ctx.lineJoin = 'round' // Smooth corners.
     ctx.lineWidth = 2.25; ctx.strokeStyle = INK; ctx.stroke() // The track: one thin white-ink line on black.
 
+    for (const y of frame?.yellow ?? []) { // Colour the stretch of track under each yellow flag.
+      const span = sectorSpan(sectors ?? [], y.sector) // Where it is.
+      if (!span) continue // Not known: the message gives the sector number.
+      ctx.beginPath() // Trace that stretch.
+      for (let k = 0; k <= 40; k++) { const [a, b] = pointAt(points, span[0] + ((span[1] - span[0]) * k) / 40); ctx.lineTo(X(a), Y(b)) } // In 40 small steps.
+      ctx.lineWidth = y.double ? 8 : 5; ctx.strokeStyle = AMBER; ctx.stroke() // Thicker for a double yellow.
+    }
+
     const [sx, sy] = points[0], [nx, ny] = points[1] // The start line and the next point (its direction).
     const ang = Math.atan2(Y(ny) - Y(sy), X(nx) - X(sx)) // Direction of travel at the line.
     ctx.save(); ctx.translate(X(sx), Y(sy)); ctx.rotate(ang) // Draw the start line across the track.
@@ -71,7 +82,15 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
       const big = car.driver === highlight // Picked in the timing list?
       const want = big || (car.status !== 'stopped' && (!few || i < 3)) // Cars out of the race keep a faded dot but no name, unless picked.
       return { id: car.driver, x: X(at[i][0]), y: Y(at[i][1]), nx: dy / len, ny: -dx / len, w: ctx.measureText(car.driver).width, want } // Names prefer the side without corner numbers (14 px on the other side).
-    }).sort((a, b) => Number(b.id === highlight) - Number(a.id === highlight)) // The picked car chooses first, then running order.
+    })
+    const sc = frame?.safety_car ?? null // Where the safety car is, or null when it is not on track.
+    const place = (progress: number) => { const [x, y] = pointAt(points, progress); return [X(x), Y(y)] } // Lap fraction -> pixels.
+    if (sc !== null) { // Name the safety car too, on phones as well.
+      const [ax, ay] = place(sc - 0.006), [bx, by] = place(sc + 0.006), len = Math.hypot(bx - ax, by - ay) || 1 // Direction of the track here.
+      names.push({ id: 'SC', x: place(sc)[0], y: place(sc)[1], nx: (by - ay) / len, ny: (ax - bx) / len, w: ctx.measureText('SC').width, want: true }) // Same side as the drivers' names.
+    }
+    const first = (id: string) => Number(id === 'SC') * 2 + Number(id === highlight) // Who chooses a place first.
+    names.sort((a, b) => first(b.id) - first(a.id)) // The safety car, then the picked car, then running order.
     const taken: Box | null = spot && [spot[0], spot[1], spot[0] + BTN_W, spot[1] + BTN_H] // The button's space.
     const labels = placeLabels(memo.current, names, w, taken, performance.now()) // Where every name goes.
 
@@ -98,7 +117,7 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
       }
       ctx.lineWidth = 4; ctx.strokeStyle = '#000000' // Pen for the black edge.
       ctx.strokeText(l.id, l.x, l.y) // The black edge keeps it readable over the track line.
-      ctx.fillStyle = l.id === highlight ? INK : DIM; ctx.fillText(l.id, l.x, l.y) // White for the picked car, thinned ink for the rest.
+      ctx.fillStyle = l.id === 'SC' ? AMBER : l.id === highlight ? INK : DIM; ctx.fillText(l.id, l.x, l.y) // Yellow for the safety car, white for the picked car, thinned ink for the rest.
     }
     for (let i = cars.length - 1; i >= 0; i--) { // Dots after the names, so a name never hides a car; leader last so it sits on top.
       const car = cars[i], [x, y] = at[i], big = car.driver === highlight // This car; picked in the timing list?
@@ -107,11 +126,17 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
       ctx.arc(X(x), Y(y), big ? 8 : 5.5, 0, 2 * Math.PI) // ...bigger when picked...
       ctx.fillStyle = colours.get(car.driver) ?? '#aaa599' // ...in the team colour...
       ctx.fill() // Paint it.
-      ctx.lineWidth = 2; ctx.strokeStyle = big ? INK : '#000000' // ...ringed in black so it stands off the white line
-      ctx.stroke() // (white ring = picked).
+      ctx.lineWidth = 2; ctx.strokeStyle = frame?.car_flags?.[car.number]?.kind === 'BLUE' ? BLUE : big ? INK : '#000000' // ...ringed in black so it stands off the white line
+      ctx.stroke() // (white ring = picked, blue ring = shown a blue flag).
     }
     ctx.globalAlpha = 1 // Reset for next time.
-  }, [points, frame, colours, highlight, width, corners, maxHeight, spot]) // Redraw when any of these change.
+    if (sc !== null) { // The safety car, on top of everything.
+      const [x, y] = place(sc) // Its place (estimated).
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.fillStyle = '#000000'; ctx.fill() // Black disc, so it stands off the line and the other dots.
+      if (frame!.flag === 'SC') { ctx.lineWidth = 2; ctx.strokeStyle = AMBER; ctx.stroke() } // A ring = lights on. They go out when it is called in, as on the real car.
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 2 * Math.PI); ctx.fillStyle = AMBER; ctx.fill() // The car itself.
+    }
+  }, [points, frame, colours, highlight, width, corners, sectors, maxHeight, spot]) // Redraw when any of these change.
 
   return ( // The map, and its button if it has one.
     <div className="relative">{/* The button is placed inside this box. */}

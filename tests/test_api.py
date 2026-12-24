@@ -53,7 +53,13 @@ def db(tmp_path):  # tmp_path = an empty temporary folder pytest gives us.
             (100, 2, timestamptz '{T0}' + interval 150 second, 1), (100, 1, timestamptz '{T0}' + interval 150 second, 2))
             t(session_key, driver_number, changed_at, position);
         create table fct_track_status as select 100 as session_key, 'SC' as status, null::bigint as sector,
-            timestamptz '{T0}' + interval 50 second as period_start, timestamptz '{T0}' + interval 60 second as period_end, 10.0 as duration_s;
+            timestamptz '{T0}' + interval 50 second as period_start, timestamptz '{T0}' + interval 60 second as period_end, 10.0 as duration_s,
+            timestamptz '{T0}' + interval 58 second as called_in_at
+            union all select 100, 'DOUBLE YELLOW', 7, timestamptz '{T0}' + interval 10 second, timestamptz '{T0}' + interval 20 second, 10.0, null
+            union all select 100, 'RED', null, timestamptz '{T0}' + interval 70 second, timestamptz '{T0}' + interval 75 second, 5.0, null;
+        create table fct_race_event as select 100 as session_key, 'BLUE' as kind, 2::bigint as driver_number,
+            timestamptz '{T0}' + interval 30 second as happened_at, null::timestamptz as ends_at, null::varchar as detail
+            union all select 100, 'RESTART', null, timestamptz '{T0}' + interval 90 second, timestamptz '{T0}' + interval 95 second, 'rolling';
         create table fct_stint as select 100 as session_key, 2026 as season, 1 as round, 'R' as session, d as driver_number, 1 as stint_number,
             'SOFT' as compound, 1 as lap_start, 2 as lap_end, 2 as stint_laps, 0 as tyre_age_at_start from range(1, 3) a(d);
         create table fct_corner as select 100 as session_key, d::int as driver_number, 1 as lap_number, 1 as corner, 500 as corner_distance_m,
@@ -100,6 +106,24 @@ def test_feature_endpoints(client):  # Each feature endpoint returns sensible nu
     best = client.get("/sessions/100/fastest-laps").json()  # Phase 10: one best lap per driver, each with its trace.
     assert [(b["driver"], b["lap_number"], len(b["points"])) for b in best] == [("AAA", 1, 61), ("BBB", 1, 61)]  # Each driver's best lap, with its trace.
     assert client.get("/results/core").status_code == 200  # Returns the report (or {} if not built).
+
+
+def test_safety_car(db):  # Same cases as "safety car" in web/src/lib/replay.test.ts.
+    tl = Q.replay_timeline(Q.connect(db), 100)  # Two cars, 100 s laps, half a second apart.
+    assert tl["status"] == [{"status": "SC", "t_start": 50.0, "t_end": 60.0, "t_in": 58.0},  # The call-in time comes through.
+                            {"status": "RED", "t_start": 70.0, "t_end": 90.0, "t_in": None}]  # Stopped until the restart at 90 s, not until "track clear" at 75 s.
+    src = FileReplaySource(tl)  # The race with everything in it.
+    assert [src.frame(t)["yellow"] for t in (15, 25)] == [[{"sector": 7, "double": True}], []]  # On, then clear.
+    assert [src.frame(t)["car_flags"] for t in (31, 46)] == [{2: {"kind": "BLUE", "detail": None}}, {}]  # Shown for 15 s.
+    assert [src.frame(t)["flag"] for t in (80, 91, 154, 156, 200)] == ["RED", "ROLLING", "ROLLING", "GREEN", "CHEQUERED"]  # Stopped, restarting, racing, finished.
+    tl = {**tl, "events": []}  # The safety car tests below need no restart.
+    src = FileReplaySource({**tl, "status": [{"status": "SC", "t_start": 50, "t_end": 199, "t_in": 150}]})  # Out at 50 s, called in at 150 s.
+    got = [(src.frame(t)["flag"], src.frame(t)["safety_car"]) for t in (49, 55, 120, 160, 198.5)]  # The whole outing.
+    assert got == [("GREEN", None), ("SC", 0.02), ("SC", 0.22), ("SC_IN", 0.62), ("SC_IN", None)]  # Not out, at the pit exit, ahead of the leader (twice), in the pits.
+    src = FileReplaySource({**tl, "status": [{"status": "VSC", "t_start": 50, "t_end": 80, "t_in": 80}]})  # Ending announced at 80 s.
+    assert [src.frame(t)["flag"] for t in (55, 85, 94)] == ["VSC", "VSC_END", "GREEN"] and src.frame(55)["safety_car"] is None  # No real car.
+    src = FileReplaySource({**tl, "status": [{"status": "SC", "t_start": 50, "t_end": 199}, {"status": "RED", "t_start": 70, "t_end": 199}]})  # Stopped at 70 s.
+    assert (src.frame(80)["flag"], src.frame(80)["safety_car"]) == ("RED", None)  # A red flag wins.
 
 
 def test_replay_source_frames(db):  # Cars are placed by lap fraction, position changes and flags apply.
@@ -197,6 +221,25 @@ def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": e
     assert E.read(out / "seasons" / "2026" / "pace.json.gz") == client.get("/seasons/2026/pace").json()  # ...and the pace file.
     for name in E.SESSION_FILES:  # Every per-session file.
         assert E.read(out / "sessions" / "100" / f"{name}.json.gz") == client.get(f"/sessions/100/{name}").json(), name  # And every per-race file.
+
+
+def test_marshal_sectors():  # Where yellow flags are drawn on the map.
+    from hammer.api.track import sector_starts  # The function under test.
+
+    mark = lambda n, x, y: {"number": n, "trackPosition": {"x": x, "y": y}}  # One corner or sector marker.
+    info = {"x": [0, 10, 10, 0, 0], "y": [0, 0, 10, 10, 0], "corners": [mark(1, 10, 0), mark(2, 10, 10)], "marshalSectors": [mark(2, 10, 10), mark(1, 0, 0)]}  # A square lap of 40 m.
+    ours = [{"number": 1, "progress": 0.25}, {"number": 2, "progress": 0.5}]  # The same corners on our map.
+    assert sector_starts(info, ours) == [0.0, 0.5]  # In number order.
+    assert sector_starts(info, [{"number": 1, "progress": 0.15}, {"number": 2, "progress": 0.4}]) == [0.9, 0.4]  # Their line starts 10 % of a lap earlier than ours: everything moves with it.
+    assert sector_starts(info, [{"number": 1, "progress": 0.4}, {"number": 2, "progress": 0.5}]) == []  # Another layout.
+
+
+def test_renumbered_sectors_are_left_out(db, tmp_path):  # Silverstone's marshal sectors got new numbers in 2024.
+    con = Q.connect(db)  # Race 100 is in 2026.
+    name = con.execute("select circuit_short_name from dim_session where session_key = 100").fetchone()[0]  # Its circuit.
+    for seasons, want in (([2025, 2026], [0.0, 0.5]), ([2023], None)):  # Right for this race, then only for older ones.
+        (tmp_path / f"{name}.json").write_text(json.dumps({"points": [], "sectors": [0.0, 0.5], "sector_seasons": seasons}), encoding="utf-8")  # The saved outline.
+        assert Q.track(con, 100, tracks_dir=tmp_path).get("sectors") == want  # Kept, or left out.
 
 
 def test_a_race_with_lap_times_only_exports_fewer_files(db, tmp_path):  # Most races before 2018 have no car data, so most pages have nothing to show.

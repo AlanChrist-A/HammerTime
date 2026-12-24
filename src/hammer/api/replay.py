@@ -8,8 +8,14 @@ SAFE TO CHANGE: SPEEDS and TICK_SECONDS. Keep the frame keys the same, because t
 """
 
 from bisect import bisect_right  # Fast search in a sorted list: "which item is the last one at or before t?"
+from math import ceil  # Rounds up to a whole number.
 
 SPEEDS = (1, 2, 4, 8, 16)  # CHANGE ME: the allowed playback speeds (8 = 8 race seconds per real second).
+VSC_ENDING_S = 13  # Race control says "VSC ending" 10 to 15 s before the track goes green (13 s is the middle one of 164 in our data).
+RESTART_S = 60  # The restart message stays this long after race control calls the start.
+CAR_FLAG_S = 15  # CHANGE ME (and in replay.ts): how long a blue or black and white flag shows beside a driver, in race seconds.
+SC_GAP = 0.02  # How far ahead of the leader the safety car is drawn, as a fraction of the lap (an estimate).
+PIT_EXIT = 0.02  # Where the safety car joins the track, just after the finish line (an estimate).
 TICK_SECONDS = 0.25  # CHANGE ME: how often (real seconds) the server sends a frame. 0.25 = 4 frames per second.
 
 
@@ -27,6 +33,10 @@ class FileReplaySource:  # Answers "where is every car at time t?" from a timeli
             times.append(p["t"])  # When it changed...
             values.append(p["position"])  # ...and what it became.
         self.status = timeline["status"]  # Track-wide flag periods (SC, VSC, RED).
+        self.yellow = timeline.get("yellow", [])  # Yellow flags, each in one marshal sector.
+        self.events = timeline.get("events", [])  # Flags for one car, and restarts.
+        total = max((x["lap_number"] for x in timeline["laps"]), default=0)  # Laps in the race.
+        self.finish = min((x["t_end"] for x in timeline["laps"] if x["lap_number"] == total), default=float("inf"))  # When the winner crossed the line.
         self.duration = max((ls[-1]["t_end"] for ls in self.laps.values()), default=0.0)  # Race length = last lap end.
 
     def car_at(self, driver: int, t: float) -> dict | None:  # One car's state at time t; None before its first lap.
@@ -44,15 +54,54 @@ class FileReplaySource:  # Answers "where is every car at time t?" from a timeli
                 "tyre": lap["compound"], "status": "running" if running else "stopped"}  # Tyre and whether still going.
 
     def flag_at(self, t: float) -> str:  # The track-wide flag at time t.
-        for s in self.status:  # Few periods per race, so a simple loop is fine.
-            if s["t_start"] <= t and (s["t_end"] is None or t < s["t_end"]):  # t falls inside this period.
-                return s["status"]  # e.g. "SC".
-        return "GREEN"  # No flag = normal racing.
+        if t >= self.finish:  # The race is over.
+            return "CHEQUERED"  # The chequered flag.
+        on = {s["status"]: s for s in self.status if s["t_start"] <= t and (s["t_end"] is None or t < s["t_end"])}  # Every period that contains t.
+        if "RED" in on:  # A red flag beats everything: the race is stopped.
+            return "RED"  # Even if a safety car was out before it.
+        if "SC" in on:  # The safety car is out.
+            t_in = on["SC"].get("t_in")  # When it was called in, if it was.
+            return "SC" if t_in is None or t < t_in else "SC_IN"  # SC_IN = "safety car in this lap".
+        if "VSC" in on:  # Virtual safety car.
+            return "VSC"  # Still on.
+        for e in self.events:  # Restarting after a red flag?
+            if e["kind"] == "RESTART" and e["t"] <= t < (e["t"] if e["t_end"] is None else e["t_end"]) + RESTART_S:  # Yes, now.
+                return {"standing": "STANDING", "rolling": "ROLLING"}.get(e["detail"], "RESTART")  # And how.
+        ending = any(s["status"] == "VSC" and s.get("t_in") is not None and 0 <= t - s["t_in"] < VSC_ENDING_S for s in self.status)  # Announced a few seconds ago?
+        return "VSC_END" if ending else "GREEN"  # No flag = normal racing.
+
+    def lead_at(self, t: float) -> float | None:  # Laps done by the car furthest ahead, e.g. 12.4; None if nobody is running.
+        cars = [c for d in self.laps if (c := self.car_at(d, t)) and c["status"] == "running"]  # Cars still going.
+        return max((c["lap"] - 1 + c["progress"] for c in cars), default=None)  # The furthest one.
+
+    def safety_car_at(self, t: float) -> float | None:  # Where the safety car is on the lap (0 to 1), or None if it is not on track. An ESTIMATE.
+        if self.flag_at(t) not in ("SC", "SC_IN"):  # Only during a safety car, and not under a red flag.
+            return None  # Not on track.
+        s = next(s for s in self.status if s["status"] == "SC" and s["t_start"] <= t and (s["t_end"] is None or t < s["t_end"]))  # This period.
+        out, now = self.lead_at(max(0.0, s["t_start"])), self.lead_at(t)  # The leader when it came out, and now.
+        if out is None or now is None:  # Nobody is running.
+            return None  # Nothing to lead.
+        joined = ceil(out + SC_GAP - PIT_EXIT) + PIT_EXIT  # It waits at the pit exit until the leader next comes round...
+        place = max(joined, now + SC_GAP)  # ...then stays just ahead of the leader.
+        if s.get("t_in") is not None and t >= s["t_in"]:  # Called in?
+            if place >= ceil(max(joined, self.lead_at(s["t_in"]) + SC_GAP)):  # It has reached the end of that lap.
+                return None  # In the pits.
+        return round(place % 1, 4)  # Fraction of the lap.
+
+    def yellow_at(self, t: float) -> list[dict]:  # Marshal sectors under a yellow flag at t.
+        if t >= self.finish:  # After the finish they no longer matter.
+            return []  # None.
+        return [{"sector": y["sector"], "double": y["double"]} for y in self.yellow if y["t_start"] <= t and (y["t_end"] is None or t < y["t_end"])]  # Usually none, one or two.
+
+    def car_flags_at(self, t: float) -> dict:  # Car number -> the flag shown to that driver in the last few seconds.
+        return {e["driver_number"]: {"kind": e["kind"], "detail": e["detail"]} for e in self.events  # The latest one wins.
+                if e["driver_number"] is not None and e["t"] <= t < e["t"] + CAR_FLAG_S}  # Just shown.
 
     def frame(self, t: float) -> dict:  # Everything the website draws at time t.
         cars = [c for d in self.laps if (c := self.car_at(d, t))]  # Every car already on track.
         cars.sort(key=lambda c: (c["position"] is None, c["position"] or 0))  # Leader first; unknown positions last.
-        return {"t": round(t, 3), "flag": self.flag_at(t), "cars": cars}  # One frame.
+        return {"t": round(t, 3), "flag": self.flag_at(t), "safety_car": self.safety_car_at(t),  # The race now,
+                "yellow": self.yellow_at(t), "car_flags": self.car_flags_at(t), "cars": cars}  # One frame.
 
 
 class ReplayClock:  # A stopwatch for race time. It never sleeps itself, so tests can drive it without waiting.

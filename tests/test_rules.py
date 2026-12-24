@@ -61,6 +61,25 @@ def test_track_status_periods():  # Yellow, SC, VSC and red are turned into peri
     out = rules.track_status_periods(rc, T0 + timedelta(seconds=60))  # The session ends at 60 s.
     got = [(r["status"], int((r["start"] - T0).total_seconds()), int((r["end"] - T0).total_seconds())) for r in out.iter_rows(named=True)]  # Simplify for comparison.
     assert got == [("YELLOW", 0, 5), ("SC", 10, 20), ("VSC", 30, 40), ("RED", 50, 60)]  # Red runs to the session end.
+    assert out["called_in"].to_list() == [None, None, T0 + timedelta(seconds=40), None]  # Only the VSC had its end announced.
+
+
+def test_safety_car_called_in():  # The 2026 short messages, and a safety car sent out again before the restart.
+    text = ["VSC DEPLOYED", "VSC ENDING", "SAFETY CAR DEPLOYED", "SAFETY CAR IN THIS LAP", "SAFETY CAR DEPLOYED", "SAFETY CAR IN THIS LAP", "TRACK CLEAR"]  # In time order, 10 s apart.
+    rc = pl.DataFrame({"date": [iso(i * 10) for i in range(7)], "message": text, "flag": [None] * 6 + ["CLEAR"], "scope": [None] * 6 + ["Track"]})  # As race control sends them.
+    out = rules.track_status_periods(rc, T0 + timedelta(seconds=90))  # The session ends at 90 s.
+    got = [(r["status"], *(int((r[k] - T0).total_seconds()) for k in ("start", "called_in", "end"))) for r in out.iter_rows(named=True)]  # Simplify for comparison.
+    assert got == [("VSC", 0, 10, 10), ("SC", 20, 50, 60)]  # One safety car period; the second "in this lap" counts.
+
+
+def test_race_events():  # Blue flags, warnings and restarts.
+    text = ["WAVED BLUE FLAG FOR CAR 2 (SAR) TIMED AT 14:32:11", "BLACK AND WHITE FLAG FOR CAR 10 (GAS) - TRACK LIMITS", "STANDING START", "RED FLAG", "TRACK CLEAR",  # The first standing start is not a restart.
+            "SESSION STARTED", "SAFETY CAR WILL ENTER PITS: ROLLING START PROCEDURE", "RED FLAG", "RACE WILL RESUME AT 15:33 - STANDING START PROCEDURE", "SESSION STARTED"]  # The second restart never says "standing start".
+    flags = ["BLUE", "BLACK AND WHITE", None, "RED", "CLEAR", None, None, "RED", None, None]  # Their flags.
+    out = rules.race_events(pl.DataFrame({"date": [iso(i * 10) for i in range(10)], "message": text, "flag": flags}))  # 10 s apart.
+    got = [(r["kind"], r["driver_number"], *(r[k] and int((r[k] - T0).total_seconds()) for k in ("happened_at", "ends_at")), r["detail"]) for r in out.iter_rows(named=True)]  # Simplify for comparison.
+    assert got == [("BLUE", 2, 0, None, None), ("BLACK AND WHITE", 10, 10, None, "track limits"), ("RESTART", None, 50, 60, "rolling"), ("RESTART", None, 90, 90, "standing")]  # All four.
+    checks.validate("race_event", out)  # And they pass the quality rules.
 
 
 def test_corners_found_and_measured():  # One slow corner at 500 m; braking from 400 m; full throttle back at 600 m.

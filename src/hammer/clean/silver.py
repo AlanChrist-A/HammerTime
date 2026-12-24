@@ -102,6 +102,7 @@ def openf1_tables(s: dict) -> tuple[dict, dict]:  # Every silver table of one mo
     rc = read_bronze("race_control", s)  # Steward messages.
     session_end = laps["end"].max() if not laps.is_empty() else None  # When the last lap ended; closes any period still running.
     tables["track_status"] = rules.track_status_periods(rc, session_end) if not rc.is_empty() else pl.DataFrame()  # Yellow/SC/VSC/red periods.
+    tables["race_event"] = rules.race_events(rc) if not rc.is_empty() else pl.DataFrame()  # Blue flags, black and white flags, restarts.
     tables |= {"laps": laps, "telemetry_dist": tele, "corners": corners}  # Add the lap-based tables.
     return tables, dropped  # For build_session().
 

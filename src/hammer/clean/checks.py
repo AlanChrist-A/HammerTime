@@ -45,6 +45,14 @@ class TrackStatus(pa.DataFrameModel):  # Yellow, safety car, VSC and red-flag pe
         return data.lazyframe.select(pl.col("end") >= pl.col("start"))  # True for good rows.
 
 
+class RaceEvent(pa.DataFrameModel):  # Blue flags, black and white flags and restarts.
+    kind: str = pa.Field(isin=["BLUE", "BLACK AND WHITE", "RESTART"])  # Only these kinds.
+
+    @pa.dataframe_check  # A rule that looks at several columns at once.
+    def flags_have_a_car(cls, data) -> pl.LazyFrame:  # A flag is shown to one car; a restart is for everybody.
+        return data.lazyframe.select((pl.col("kind") == "RESTART") == pl.col("driver_number").is_null())  # True for good rows.
+
+
 class Corners(pa.DataFrameModel):  # One row per lap per corner.
     corner: int = pa.Field(ge=1)  # Corners count from 1.
     min_speed_kmh: float = pa.Field(ge=0, le=400)  # Slowest speed in the corner.
@@ -79,7 +87,7 @@ class Weather(pa.DataFrameModel):  # Weather readings, about one per minute.
         coerce = True  # Convert types if needed.
 
 
-MODELS = {"telemetry_dist": TelemetryDist, "laps": Laps, "track_status": TrackStatus,  # Silver table name -> its rules.
+MODELS = {"telemetry_dist": TelemetryDist, "laps": Laps, "track_status": TrackStatus, "race_event": RaceEvent,  # Silver table name -> its rules.
           "corners": Corners, "stints": Stints, "weather": Weather}  # Tables not listed here are checked only for duplicates in silver.py.
 
 

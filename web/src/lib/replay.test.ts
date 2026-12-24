@@ -33,6 +33,34 @@ describe('ReplaySource', () => { // Matches test_replay_source_frames in Python.
   it('keeps team colours', () => expect(src.colours.get('AAA')).toBe('#ffffff'))
 })
 
+describe('safety car', () => { // Same cases as test_safety_car in tests/test_api.py.
+  const at = (status: Timeline['status']) => new ReplaySource({ ...tl, status }) // The made-up race with other flags.
+  it('waits at the pit exit, leads the field, and goes in at the end of the lap', () => { // Test: the whole outing.
+    const src = at([{ status: 'SC', t_start: 50, t_end: 199, t_in: 150 }]) // Out at 50 s, called in at 150 s.
+    expect(src.frame(49).safety_car).toBeNull() // Not out yet.
+    expect(src.frame(55)).toMatchObject({ flag: 'SC', safety_car: 0.02 }) // Waiting at the pit exit.
+    expect(src.frame(120).safety_car).toBeCloseTo(0.22) // Just ahead of the leader, who is at 0.20.
+    expect(src.frame(160)).toMatchObject({ flag: 'SC_IN', safety_car: 0.62 }) // "In this lap": still leading.
+    expect(src.frame(198.5)).toMatchObject({ flag: 'SC_IN', safety_car: null }) // Reached the pits before the leader's lap ended.
+  })
+  it('says the virtual safety car is ending, with no car on track', () => { // Test: VSC messages.
+    const src = at([{ status: 'VSC', t_start: 50, t_end: 80, t_in: 80 }]) // Ending announced at 80 s.
+    expect([55, 85, 94].map((t) => src.frame(t).flag)).toEqual(['VSC', 'VSC_END', 'GREEN']) // On, ending, over.
+    expect(src.frame(55).safety_car).toBeNull() // Virtual: no real car.
+  })
+  it('shows yellow flags, flags for one car, restarts and the finish', () => { // Test: everything else race control sends.
+    const src = new ReplaySource({ ...tl, status: [], yellow: [{ sector: 7, double: true, t_start: 10, t_end: 20 }], // A double yellow.
+      events: [{ kind: 'BLUE', driver_number: 2, t: 30, t_end: null, detail: null }, { kind: 'RESTART', driver_number: null, t: 50, t_end: 60, detail: 'rolling' }] }) // A blue flag; a restart.
+    expect([15, 25].map((t) => src.frame(t).yellow)).toEqual([[{ sector: 7, double: true }], []]) // On, then clear.
+    expect([31, 46].map((t) => src.frame(t).car_flags)).toEqual([{ 2: { kind: 'BLUE', detail: null } }, {}]) // Shown for 15 s.
+    expect([49, 55, 119, 121, 200].map((t) => src.frame(t).flag)).toEqual(['GREEN', 'ROLLING', 'ROLLING', 'GREEN', 'CHEQUERED']) // From leaving the pits to a minute after the start; then the winner's finish.
+  })
+  it('lets a red flag win over the safety car', () => { // Test: both at once.
+    const src = at([{ status: 'SC', t_start: 50, t_end: 199 }, { status: 'RED', t_start: 70, t_end: 199 }]) // Stopped at 70 s.
+    expect(src.frame(80)).toMatchObject({ flag: 'RED', safety_car: null }) // Red, and no safety car dot.
+  })
+})
+
 describe('randomMoment', () => { // Where the home page joins the race.
   it('stays in the middle and avoids the safety car', () => { // Test: three made-up random numbers.
     const src = new ReplaySource(tl) // 200.5 s long, safety car from 50 to 60 s.

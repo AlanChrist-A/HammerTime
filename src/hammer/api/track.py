@@ -112,6 +112,67 @@ def fetch_all(con, force: bool = False) -> list[str]:  # Saves one outline per c
     return done  # What was new.
 
 
+def sector_starts(info: dict, corners: list[dict]) -> list[float]:  # MultiViewer's circuit info -> where each marshal sector starts, as a fraction of the lap. [] = another layout.
+    x, y = np.array(info["x"], float), np.array(info["y"], float)  # Its own line round the track.
+    dist = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])  # Distance from the line's first point to each point.
+
+    def place(mark: dict) -> float:  # A corner or sector marker -> fraction of the lap on their line.
+        return float(dist[np.argmin(np.hypot(x - mark["trackPosition"]["x"], y - mark["trackPosition"]["y"]))] / dist[-1])  # At the nearest point of the line.
+
+    theirs, ours = {c["number"]: place(c) for c in info["corners"]}, {c["number"]: c["progress"] for c in corners}  # The same corners on their line and on our map.
+    sectors = sorted(info.get("marshalSectors", []), key=lambda s: s["number"])  # In number order.
+    if not ours or not sectors or ours.keys() != theirs.keys():  # Nothing to compare with, or other corners.
+        return []  # The website then prints the sector number and draws nothing.
+    away = [(theirs[n] - ours[n] + 0.5) % 1 - 0.5 for n in ours]  # How far apart each corner is (-0.5 to 0.5 of a lap).
+    shift = float(np.median(away))  # Their line may start at another point (Spielberg: 6 % of a lap away). The same shift for every corner.
+    if max(abs(a - shift) for a in away) > 0.02:  # Some corner is still more than 2 % of a lap off.
+        return []  # Another layout.
+    return [round((place(s) - shift) % 1, 4) for s in sectors]  # Sector 1 first. A sector runs to the start of the next one.
+
+
+def highest_sectors(con) -> dict[tuple[str, int], int]:  # (circuit, season) -> the highest marshal sector number race control used there.
+    import polars as pl  # Tables.
+
+    from hammer.config import BRONZE_DIR  # Raw downloads.
+    from hammer.ingest.history import LAST, RAW, lab  # Races before 2023.
+
+    out = {}  # The answer.
+    sessions = con.execute("select session_key, circuit_short_name, season, round from dim_session").fetchall()  # Every session.
+    by_key, by_round = {k: (c, s) for k, c, s, _ in sessions}, {(s, r): (c, s) for _, c, s, r in sessions}  # Two ways to look one up.
+    for path in (BRONZE_DIR / "race_control").rglob("data.parquet"):  # Seasons from 2023. Raw messages, because "clear in sector 24" counts too.
+        df = pl.read_parquet(path, columns=["session_key", "sector"])  # One session.
+        where = by_key.get(df["session_key"][0]) if df.height else None  # Its circuit and season.
+        out[where] = max(out.get(where, 0), df["sector"].max() or 0)  # Keep the highest.
+    for season in range(2018, LAST + 1) if RAW.exists() else ():  # 2018 to 2022.
+        df = pl.read_parquet(lab(f"sessions/race_control/{season}.parquet")).filter(pl.col("session_id").str.ends_with("-R"))  # Races only.
+        for key, top in df.group_by("session_id").agg(pl.col("sector").max()).iter_rows():  # One race at a time, e.g. "2021-05-R".
+            where = by_round.get((season, int(key.split("-")[1])))  # Its circuit and season.
+            out[where] = max(out.get(where, 0), int(top or 0))  # Keep the highest.
+    return out  # e.g. {("Monza", 2024): 15}.
+
+
+def add_sectors(con) -> int:  # Adds the marshal sectors to the outlines, and the seasons they are right for; returns how many outlines can show yellow flags.
+    import httpx  # Downloads web pages.
+
+    from hammer.sources import openf1  # Our polite OpenF1 client (cached).
+
+    highest, infos, good = highest_sectors(con), {}, 0  # Sector numbers in use; circuit -> MultiViewer's answer; the count.
+    for path in sorted(TRACKS_DIR.glob("[!0-9]*.json")) + sorted(TRACKS_DIR.glob("[0-9]*.json")):  # Current circuits first: they know the circuit's number.
+        t = json.loads(path.read_text(encoding="utf-8"))  # One outline.
+        name, own = t["circuit"], path.stem.isdigit()  # Its circuit; is it one old race's own outline?
+        if t["season"] < 2018:  # No flag data that early.
+            continue  # Next one.
+        if not own and name not in infos:  # Ask once per circuit.
+            key = openf1.get("sessions", session_key=t["session_key"])[0]["circuit_key"]  # MultiViewer names circuits by this number.
+            r = httpx.get(MULTIVIEWER.format(circuit_key=key, year=t["season"]), timeout=30, headers={"User-Agent": "hammer-time"})  # One request.
+            infos[name] = r.json() if r.status_code == 200 else None  # 404 = a new circuit it does not know.
+        t["sectors"] = sector_starts(infos[name], t["corners"]) if infos.get(name) else []  # Checked against our own map.
+        t["sector_seasons"] = sorted(s for (c, s), top in highest.items() if c == name and top <= len(t["sectors"]) and (s == t["season"] if own else s >= SEASONS.start)) if t["sectors"] else []  # Some circuits were renumbered (Silverstone in 2024): a number past the end of our list gives that away.
+        path.write_text(json.dumps(t), encoding="utf-8")  # Save.
+        good += bool(t["sector_seasons"])  # Count it.
+    return good  # How many.
+
+
 def drawing_points(layout: str) -> tuple[np.ndarray, np.ndarray]:  # An old track drawing (SVG) -> x/y points from the start line, in driving direction.
     from fontTools.pens.recordingPen import RecordingPen  # Records the drawing's strokes.
     from fontTools.svgLib.path import parse_path  # Reads the SVG drawing language.

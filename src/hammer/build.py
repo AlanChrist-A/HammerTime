@@ -23,7 +23,7 @@ from hammer.config import DBT_DIR, PROJECT_ROOT, RESULTS_DIR, SILVER_DIR, WAREHO
 PHASE4_DIR = RESULTS_DIR / "phase4"  # Where the quality summary goes (committed, so reviewers can see it).
 DOCS_DIR = PROJECT_ROOT / "web" / "public" / "tables"  # The public copy of the dbt docs: /tables/ on the website.
 GOLD_TABLES = ("dim_event", "dim_session", "dim_driver", "fct_lap", "fct_stint", "fct_telemetry_dist",  # Every gold model,
-               "fct_position", "fct_corner", "fct_weather", "fct_track_status", "fct_lap_style")  # in the order shown in the summary.
+               "fct_position", "fct_corner", "fct_weather", "fct_track_status", "fct_race_event", "fct_lap_style")  # in the order shown in the summary.
 
 
 def sql_fingerprint() -> str:  # Changes whenever any dbt model, macro or table description changes.

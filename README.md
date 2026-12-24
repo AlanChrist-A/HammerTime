@@ -19,7 +19,7 @@ The model beats both baselines, but style adds nothing measurable (+0.0001 s, 95
 
 ## What the website does
 
-Race replay with timing tower · driver compare · corner analysis · ideal lap · tyre wear · battles · weather and track evolution · season dashboard · lap anomaly finder · pit-stop what-if · AI race recap (every number checked) · ask the data (Gemini writes the SQL, your browser runs it on our data) · "what if" questions for any race since 2000 (our code works out the numbers, Gemini writes the verdict). Circuit outlines come from real car positions (OpenF1), with official map turn and corner numbers from MultiViewer's public circuit info.
+Race replay with timing tower, safety car and flags (yellow by turn, blue, red, restarts) · driver compare · corner analysis · ideal lap · tyre wear · battles · weather and track evolution · season dashboard · lap anomaly finder · pit-stop what-if · AI race recap (every number checked) · ask the data (Gemini writes the SQL, your browser runs it on our data) · "what if" questions for any race since 2000 (our code works out the numbers, Gemini writes the verdict). Circuit outlines come from real car positions (OpenF1), with official map turn and corner numbers from MultiViewer's public circuit info.
 
 | Seasons | Source | What a race has |
 |---|---|---|

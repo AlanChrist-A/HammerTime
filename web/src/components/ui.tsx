@@ -2,6 +2,8 @@
 // WHY: one look everywhere (a race-day programme), and each page only writes what is special about it.
 import type { ReactNode } from 'react' // The type of "anything React can show".
 import { Link, useLocation } from 'react-router-dom' // Links between pages; the current URL (for the page number).
+import { messageFor } from '../lib/flags' // The words for each flag.
+import type { Frame, Track } from '../lib/types' // Data shapes.
 
 const PAGE_NO: Record<string, number> = { '': 1, replay: 2, compare: 3, corners: 4, ideal: 5, tyres: 6, battles: 7, weather: 8, // Each page's number
   anomalies: 9, pit: 10, recap: 11, season: 12, results: 13, ask: 14 } // in the programme, in reading order.
@@ -53,4 +55,15 @@ export function Status({ error, what = 'data' }: { error: string; what?: string 
         <button onClick={() => location.reload()} className="btn ml-4">Try again</button>{/* Loads the page again. */}
       </p>
     : <p className="text-neutral-500">Loading the {what}…</p> // ...otherwise a quiet "Loading" line.
+}
+
+const PLATE = { red: 'bg-hammer text-white', yellow: 'bg-yellow-400 text-black', white: 'bg-ink text-black' } // Flag, safety car, restart or finish.
+
+export function RaceMessage({ frame, track, className = '' }: { frame: Frame | null; track: Track | null; className?: string }) { // The race control message. It keeps its space when empty, so nothing jumps.
+  const m = messageFor(frame, track) // What to say now.
+  return ( // role="status": screen readers read a new message aloud.
+    <p role="status" className={`display flex min-h-[1.5em] items-center ${className}`}>{/* The size comes from the page that uses it. */}
+      {m && <span key={m.text} className={`notice px-[0.4em] py-[0.25em] ${PLATE[m.colour]}`}>{m.text}</span>}{/* key: a new message wipes in again. */}
+    </p>
+  )
 }
