@@ -1,7 +1,7 @@
 // WHAT: the maths for the Tyre degradation page (Phase 13): fuel-corrected lap times vs tyre age,
 //       and a straight-line "wear curve" fitted per tyre compound.
 // WHY: a car gets faster as it burns fuel and slower as its tyres wear. Taking the fuel part out leaves the tyre part.
-import type { LapRow } from './types' // Data shape.
+import type { LapRow } from './types.ts' // Data shape.
 
 export const FUEL_S_PER_LAP = 0.06 // Assumption: ~1.8 kg of fuel burned per lap x ~0.03 s per kg = ~0.06 s faster each lap.
 export const MAX_DELTA_S = 3 // Laps more than 3 s off the driver's normal pace are traffic or mistakes: left out.

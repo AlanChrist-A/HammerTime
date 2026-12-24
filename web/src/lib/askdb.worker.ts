@@ -5,6 +5,7 @@ import initSqlJs, { type Database } from 'sql.js' // SQLite, built for the brows
 import wasm from 'sql.js/dist/sql-wasm-browser.wasm?url' // Its program file.
 import { unzip } from './data' // Unzips a .gz file.
 import { runSql } from './sql' // Runs one safe query.
+import { evidence, type Scenario } from './whatif' // Works out the numbers behind a "what if".
 
 let db: Promise<Database> | null = null // Opened once, on the first question.
 
@@ -14,10 +15,11 @@ async function open(): Promise<Database> { // Downloads and opens the database.
   return new SQL.Database(new Uint8Array(await unzip(await file.arrayBuffer()))) // Open it.
 }
 
-onmessage = async (e: MessageEvent<string>) => { // The page sends the SQL ('' = only get ready).
+onmessage = async (e: MessageEvent<string | Scenario>) => { // The page sends the SQL ('' = only get ready) or a what-if.
   try {
     db ??= open() // First time: download.
-    postMessage({ rows: e.data ? runSql(await db, e.data) : (await db, []) }) // Run it and send the rows back.
+    const ready = await db // Wait until it is open.
+    postMessage({ done: typeof e.data === 'object' ? evidence(ready, e.data) : e.data ? runSql(ready, e.data) : [] }) // Do the work and send the result back.
   } catch (err) {
     if (!e.data) db = null // The download failed: try again next time.
     postMessage({ problem: err instanceof Error ? err.message : String(err) }) // Send the reason back.

@@ -25,13 +25,14 @@ def test_build_uses_official_results(tmp_path):  # The whole builder, on two lap
     con.execute("create table dim_event as select 1 meeting_key, 'First GP' meeting_name")  # One weekend.
     con.execute("""create table dim_session as select 10 session_key, 2024 season, 1 round, 'R' as session, 1 meeting_key, 'Track' circuit_short_name,
                    'Land' country_name, timestamp '2024-01-01 12:00' date_start""")  # Its race.
-    con.execute("""create table fct_lap as select 10 session_key, 'R' as session, n driver_number, 1 lap_number, 90.12345::double lap_duration, 30::double duration_sector_1,
-                   30::double duration_sector_2, 30::double duration_sector_3, 'UNKNOWN' compound, 1 tyre_age_laps, true is_clean, false is_pit_in_lap
+    con.execute("""create table fct_lap as select 10 session_key, 'R' as session, 2024 season, n driver_number, 1 lap_number, 90.12345::double lap_duration, 30::double duration_sector_1,
+                   30::double duration_sector_2, 30::double duration_sector_3, 'UNKNOWN' compound, 1 tyre_age_laps, true is_clean, false is_pit_in_lap, false is_pit_out_lap,
+                   timestamp '2024-01-01 12:00' lap_start, timestamp '2024-01-01 12:01:30' + to_seconds(abs(n - 63) / 38.0) lap_end
                    from (values (44), (63), (99)) v(n)""")  # Three cars; number 99 is not in the official result.
     con.execute("""create table fct_stint as select 10 session_key, 'R' as session, 44 driver_number, 1 stint_number, 'SOFT' compound, 1 lap_start,
                    2 lap_end, 2 stint_laps""")  # One stint.
     con.execute("create table fct_weather as select 10 session_key, 20::double air_temperature, t track_temperature, 0 rainfall from (values (0::double), (30::double)) v(t)")  # One broken 0-degree reading.
-    con.execute("create table fct_track_status as select 10 session_key, 'SC' status, 60::double duration_s, null::int sector, timestamp '2024-01-01 12:10' period_start")  # One safety car.
+    con.execute("create table fct_track_status as select 10 session_key, 'SC' status, 60::double duration_s, null::int sector, timestamp '2024-01-01 12:01' period_start, timestamp '2024-01-01 12:02' period_end")  # One safety car, out before the leader ended lap 1.
     out = tmp_path / "ask.db.gz"  # Where to write.
     build(con, out, load=season)  # Build it.
     (tmp_path / "ask.db").write_bytes(gzip.decompress(out.read_bytes()))  # Unzip it.
@@ -39,5 +40,7 @@ def test_build_uses_official_results(tmp_path):  # The whole builder, on two lap
     assert db.execute("select driver, round from results where position = 1 order by round").fetchall() == [("HAM", 1), ("HAM", 2)]  # The official winner, also where we have no laps.
     assert db.execute("select position from results where driver = 'RUS' and round = 1").fetchone() == (None,)  # Disqualified = no position.
     assert db.execute("select driver, lap_time, compound from laps order by driver").fetchall() == [("HAM", 90.123, None), ("RUS", 90.123, None)]  # Codes, rounded times, no unknown car.
+    assert db.execute("select driver, race_time, position from laps order by position").fetchall() == [("RUS", 90.0, 1), ("HAM", 90.5, 2)]  # Seconds since the start, and the order on the road.
+    assert db.execute("select start_lap, end_lap from track_status").fetchall() == [(1, 1)]  # The laps of the safety car.
     assert db.execute("select track_temp from weather").fetchone() == (30.0,)  # The broken reading is ignored.
     db.close()  # Let go of the file.

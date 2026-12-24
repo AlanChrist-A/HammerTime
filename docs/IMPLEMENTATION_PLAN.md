@@ -201,3 +201,5 @@ The LLM provider for 20-21: local Ollama (`qwen3.5:2b`) by default, chosen at Ph
 7. **Direct F1 entry from India is hard.** Treat this as a passion and data project, and do not make your job search depend on it.
 
 **Ask with Gemini (2026-12-23):** the public Ask page works without Ollama. A small Worker function holds the Gemini key and returns SQL; the browser runs it with SQLite on `ask.db.gz` (`hammer askdb`, also part of `hammer update`), which uses Jolpica's official results.
+
+**What-if questions (2026-12-24):** Ask also answers "what could have happened" for any race since 2000. Gemini names the race, drivers and lap; `web/src/lib/whatif.ts` works out the numbers in the browser; Gemini writes a verdict from them, and sentences with unknown numbers are removed. `ask.db.gz` gained race times, places, safety car laps and overtaking odds.

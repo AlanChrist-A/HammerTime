@@ -346,7 +346,7 @@ The website's Ask page no longer needs Ollama. This is the trip of one question:
 
 1. The browser sends the question to `POST /ask`, handled by `web/worker/index.ts`. This is the only server code of the site. It checks the request (our own site only, 300 letters at most, a limit per minute) and calls Google Gemini with the secret key.
 2. Gemini gets `web/worker/prompt.ts` (our tables and rules) and answers with one SQL query and a short note. It never sees our data and never gives numbers.
-3. The browser runs that SQL on `ask.db.gz` (`web/src/lib/askdb.worker.ts`, `sql.ts`): SQLite compiled for browsers, about 9 MB of data. If the SQL fails, the error goes back to Gemini once.
+3. The browser runs that SQL on `ask.db.gz` (`web/src/lib/askdb.worker.ts`, `sql.ts`): SQLite compiled for browsers, about 10 MB of data. If the SQL fails, the error goes back to Gemini once.
 
 **Why this design:** the numbers come from our tables, so they cannot be invented. There is no database server to pay for or attack: the SQL runs on the visitor's own copy.
 
@@ -365,6 +365,18 @@ The website's Ask page no longer needs Ollama. This is the trip of one question:
 | Scripts in an answer | React shows every value as plain text, and the site's CSP header blocks foreign and inline scripts |
 
 An answer is only ever shown to the person who asked, so a trick can never reach another visitor. No AI filter is perfect: a stubborn person may still get an odd table, but only on their own screen.
+
+**What-if questions (2026-12-24)**
+
+"What if Verstappen had not pitted in Abu Dhabi 2021?" has no answer in a table. The trip has three steps:
+
+1. **Gemini names the moment:** season, race, two drivers, lap, and up to 3 extra searches for unusual questions (another points system, a whole season). It writes no answer yet.
+2. **Our code works out the numbers** (`web/src/lib/whatif.ts`, in the browser): the gap and laps left, recent pace and where it leads, stops and what they cost, the safety car's laps, lapped cars between the two, the order if the race had ended there, and the championship with another finishing order. Each number becomes one plain sentence.
+3. **Gemini writes the verdict** from those sentences only. `checkVerdict()` in `web/worker/index.ts` throws out every sentence with a number we did not give it.
+
+**Overtaking odds:** the table `overtake_odds` (made in `askdb.py`) looks at every moment since 2018 when a car was less than 1 second behind another, and counts how often it was ahead one racing lap later, split by how much fresher its tyres were. Much fresher and new: 58%. About the same age: 9%.
+
+**Limits:** it is an estimate. Other drivers would have reacted, and before 2018 there is no safety car or tyre data. The odds mix all circuits, and count passes for any reason.
 
 **Europe:** Google allows only paid keys for apps offered in the EU/EEA, UK and Switzerland. So Ask is switched off there until you turn on billing for the key and set `PAID_KEY` to `true` in `web/wrangler.jsonc`.
 

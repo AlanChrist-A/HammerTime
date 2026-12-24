@@ -2,7 +2,7 @@
 import type { Database } from 'sql.js' // SQLite's type.
 
 export type Row = Record<string, string | number | null> // One result row.
-const MAX_ROWS = 500 // CHANGE ME: the most rows we ever show.
+const MAX_ROWS = 500 // CHANGE ME: the most rows we ever show on the page.
 const ready = new WeakSet<Database>() // Databases that are already prepared.
 
 function prepare(db: Database): void { // Done once per database.
@@ -17,13 +17,13 @@ function prepare(db: Database): void { // Done once per database.
   ready.add(db) // Remember.
 }
 
-export function runSql(db: Database, sql: string): Row[] { // One SELECT -> its rows.
+export function runSql(db: Database, sql: string, max = MAX_ROWS): Row[] { // One SELECT -> its rows. Our own code (whatif.ts) may ask for more rows.
   if (!/^\s*(select|with)\b/i.test(sql)) throw new Error('only SELECT queries are allowed') // Reading only.
   prepare(db) // First time only.
   const q = db.prepare(sql) // SQLite reads the first statement and ignores anything after it.
   try {
     const rows: Row[] = [] // The answer.
-    while (rows.length < MAX_ROWS && q.step()) rows.push(q.getAsObject() as Row) // Row by row, up to the limit.
+    while (rows.length < max && q.step()) rows.push(q.getAsObject() as Row) // Row by row, up to the limit.
     return rows // Done.
   } finally { q.free() } // Always tidy up.
 }

@@ -30,10 +30,11 @@ create table results(race_id int, season int, round int, grand_prix text, driver
 create table driver_standings(season int, position int, driver text, driver_name text, team text, points real, wins int);
 create table team_standings(season int, position int, team text, points real, wins int);
 create table laps(race_id int, driver text, lap int, lap_time real, sector_1 real, sector_2 real, sector_3 real, compound text,
-                  tyre_age int, is_clean int, is_pit_in int, primary key(race_id, driver, lap)) without rowid;
+                  tyre_age int, is_clean int, is_pit_in int, race_time real, position int, primary key(race_id, driver, lap)) without rowid;
 create table stints(race_id int, driver text, stint int, compound text, first_lap int, last_lap int, laps int);
 create table weather(race_id int, air_temp real, track_temp real, rain int);
-create table track_status(race_id int, status text, seconds real);
+create table track_status(race_id int, status text, seconds real, start_lap int, end_lap int);
+create table overtake_odds(min_edge int, max_edge int, fresh int, chances int, passes int);
 """
 
 
@@ -113,15 +114,36 @@ def build(con, out: Path = EXPORT_DIR / "ask.db.gz", load=official) -> dict:  # 
         def cars(sql: str) -> list:  # Runs a query that starts with (race, car number) and swaps the number for the driver's code.
             return [(k, who[k, n], *rest) for k, n, *rest in con.execute(sql).fetchall() if (k, n) in who]  # A car that is not in the official results is left out.
 
-        fill("laps", cars("""select session_key, driver_number, lap_number, round(lap_duration, 3), round(duration_sector_1, 3), round(duration_sector_2, 3),
-                             round(duration_sector_3, 3), nullif(compound, 'UNKNOWN'), tyre_age_laps, is_clean::int, is_pit_in_lap::int
-                             from fct_lap where session = 'R' order by all"""))  # Every race lap.
+        con.execute("""create or replace temp table line as  -- Every time a car crossed the line, on one clock per race.
+                       select session_key, driver_number, lap_number, tyre_age_laps, is_clean, is_pit_in_lap, is_pit_out_lap, season,
+                              epoch(lap_end) - min(epoch(lap_start)) over (partition by session_key) as t,  -- seconds since the start
+                              case when lap_end is not null then rank() over (partition by session_key, lap_number order by lap_end nulls last) end as place  -- order on the road
+                       from fct_lap where session = 'R'""")  # Used by the next three tables.
+
+        fill("laps", cars("""select l.session_key, l.driver_number, l.lap_number, round(lap_duration, 3), round(duration_sector_1, 3), round(duration_sector_2, 3),
+                             round(duration_sector_3, 3), nullif(compound, 'UNKNOWN'), l.tyre_age_laps, l.is_clean::int, l.is_pit_in_lap::int, round(t, 1), place
+                             from fct_lap l join line using (session_key, driver_number, lap_number) where l.session = 'R' order by 1, 2, 3"""))  # Every race lap.
         fill("stints", cars("""select session_key, driver_number, stint_number, nullif(compound, 'UNKNOWN'), lap_start, lap_end, stint_laps
                                from fct_stint where session = 'R' order by all"""))  # Every tyre stint.
         fill("weather", con.execute("""select session_key, round(avg(air_temperature), 1), round(avg(nullif(track_temperature, 0)), 1), max(rainfall > 0)::int
                                        from fct_weather join dim_session s using (session_key) where s.session = 'R' group by 1 order by 1""").fetchall())  # One row per race; 0 degrees track = broken sensor.
-        fill("track_status", con.execute("""select session_key, status, round(duration_s) from fct_track_status join dim_session s using (session_key)
-                                            where s.session = 'R' and sector is null and status in ('SC', 'VSC', 'RED') order by session_key, period_start""").fetchall())  # Safety cars and red flags.
+        fill("track_status", con.execute("""with lead as (select session_key, lap_number, min(t) as t from line where t is not null group by all),  -- when the leader ended each lap
+                                                 start as (select session_key, min(epoch(lap_start)) as t0 from fct_lap where session = 'R' group by all)
+                                            select f.session_key, status, round(duration_s),  -- the lap the leader was on when it began and ended
+                                                   (select count(*) + 1 from lead where lead.session_key = f.session_key and lead.t <= epoch(period_start) - t0),
+                                                   (select least(count(*) + 1, (select max(lap_number) from lead m where m.session_key = f.session_key))
+                                                    from lead where lead.session_key = f.session_key and lead.t <= epoch(period_end) - t0)
+                                            from fct_track_status f join start using (session_key)
+                                            where sector is null and status in ('SC', 'VSC', 'RED') order by f.session_key, period_start""").fetchall())  # Safety cars and red flags.
+        fill("overtake_odds", con.execute("""with pair as (  -- Two cars less than a second apart at the end of a lap.
+                                                 select b.session_key, b.lap_number, a.driver_number as ahead, b.driver_number as behind, a.tyre_age_laps - b.tyre_age_laps as edge, b.tyre_age_laps <= 8 as fresh
+                                                 from line a join line b on b.session_key = a.session_key and b.lap_number = a.lap_number and b.place = a.place + 1
+                                                 where a.season >= 2018 and b.t - a.t < 1 and not coalesce(a.is_pit_in_lap, false) and not coalesce(b.is_pit_in_lap, false))
+                                             select case when edge >= 10 then 10 when edge >= 4 then 4 when edge > -4 then -3 else -99 end as low,  -- how many laps fresher the car behind is
+                                                    case when edge >= 10 then 99 when edge >= 4 then 9 when edge > -4 then 3 else -4 end, fresh::int, count(*), count(*) filter (where y.t < x.t)  -- one racing lap later: is the car behind now in front?
+                                             from pair join line x on x.session_key = pair.session_key and x.driver_number = ahead and x.lap_number = pair.lap_number + 1 and x.is_clean
+                                             join line y on y.session_key = pair.session_key and y.driver_number = behind and y.lap_number = pair.lap_number + 1 and y.is_clean
+                                             where edge is not null group by all order by 1, 3""").fetchall())  # How often a close car gets past in one lap, by how much fresher its tyres are.
         db.commit()  # Save.
         counts = {t: db.execute(f"select count(*) from {t}").fetchone()[0] for (t,) in db.execute("select name from sqlite_master where type = 'table'").fetchall()}  # Rows per table.
         db.execute("vacuum")  # Pack it tightly.

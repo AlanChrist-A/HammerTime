@@ -123,12 +123,13 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | File | What it does |
 |---|---|
 | [`web/src/lib/anomalies.ts`](../web/src/lib/anomalies.ts) | the row shape of the lap anomaly finder (Phase 18) and two small helpers for the page. |
-| [`web/src/lib/ask.ts`](../web/src/lib/ask.ts) | the Ask page's logic: question -> SQL (through the Worker) -> rows, with one retry if the SQL fails. |
+| [`web/src/lib/ask.ts`](../web/src/lib/ask.ts) | the Ask page's logic: question -> SQL (through the Worker) -> rows, with one retry if the SQL fails. A "what if" goes: race, drivers and lap -> our numbers -> verdict. |
 | [`web/src/lib/askdb.worker.ts`](../web/src/lib/askdb.worker.ts) | downloads the Ask database and runs the SQL in a second browser thread, so the page never freezes. |
 | [`web/src/lib/sql.ts`](../web/src/lib/sql.ts) | runs one read-only query, at most 500 rows (tests: `sql.test.ts`). |
+| [`web/src/lib/whatif.ts`](../web/src/lib/whatif.ts) | works out the numbers behind any "what if": gaps, pace, tyres, stops, safety cars, traffic, overtaking odds, championship points (tests: `whatif.test.ts`). |
 | [`web/worker/index.ts`](../web/worker/index.ts) | the only server code of the site: POST /ask, which calls Gemini with the secret key (tests: `index.test.ts`). |
 | [`web/worker/prompt.ts`](../web/worker/prompt.ts) | the instructions Gemini gets: the tables, the rules and two examples. |
-| [`web/scripts/check-ask.ts`](../web/scripts/check-ask.ts) | asks the real Gemini 20 questions: known answers and tricks it must refuse and checks each one (`npm run check-ask`). |
+| [`web/scripts/check-ask.ts`](../web/scripts/check-ask.ts) | asks the real Gemini 30 questions: known answers, what-ifs and tricks it must refuse and checks each one (`npm run check-ask`). |
 | [`web/src/lib/battles.ts`](../web/src/lib/battles.ts) | Battle detector (Phase 15). Turns the per-lap "close pair" rows (car crossed the line < 1 s behind the car ahead) |
 | [`web/src/lib/compare.ts`](../web/src/lib/compare.ts) | the maths for the Driver compare page (Phase 10): where along the lap one driver gains or loses time. |
 | [`web/src/lib/corners.ts`](../web/src/lib/corners.ts) | the maths for the Corner analysis page (Phase 11): how one driver compares with the best driver at each corner. |

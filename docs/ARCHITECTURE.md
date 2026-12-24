@@ -255,7 +255,7 @@ The API is **read-only** on the data. The exporter calls the same functions, so 
 
 - **Adapter.** One small interface, `complete(prompt) -> text`. Ollama, Gemini, OpenRouter and others plug in behind it, and the provider is chosen when we build the phase.
 - **AI recap.** The LLM receives only a JSON list of computed facts, each with an ID. A checker confirms every number in the output exists in those facts. Recaps are generated once and saved, so public visitors cost nothing.
-- **Ask the data.** On the website: question → Worker → Gemini → SQL → SQLite in the visitor's own browser, read-only, 500 rows at most, SQL always available to read. The key is a Cloudflare secret; questions are limited per minute. The local API still has its own `/ask`: a read-only DuckDB connection, gold tables only, a forced row limit.
+- **Ask the data.** On the website: question → Worker → Gemini → SQL → SQLite in the visitor's own browser, read-only, 500 rows at most, SQL always available to read. A "what if" takes two calls: Gemini names the race, drivers and lap, the browser works out the numbers (`whatif.ts`), and Gemini writes a verdict that may only use those numbers. The key is a Cloudflare secret; questions are limited per minute. The local API still has its own `/ask`: a read-only DuckDB connection, gold tables only, a forced row limit.
 
 ---
 

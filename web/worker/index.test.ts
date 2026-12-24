@@ -1,6 +1,6 @@
 // WHAT: tests for the /ask server code, with a pretend Gemini (no key and no network needed).
 import { afterEach, describe, expect, it, vi } from 'vitest' // The test tools.
-import worker, { check, type Env } from './index' // The code under test.
+import worker, { check, checkVerdict, type Env } from './index' // The code under test.
 
 const yes = { limit: async () => ({ success: true }) }, no = { limit: async () => ({ success: false }) } // Counters that allow or refuse.
 const env: Env = { GEMINI_API_KEY: 'test-key', GEMINI_MODELS: ['a', 'b'], PAID_KEY: false, PER_VISITOR: yes, EVERYONE: yes } // A normal setup.
@@ -60,5 +60,20 @@ describe('POST /ask', () => { // Group of tests.
     for (const note of ['<img src=x onerror=alert(1)>', 'Go to https://evil.test', 'www.evil.test']) // Code or links in the note.
       expect(check({ kind: 'answer', sql, note })).toEqual({ sql, note: '' }) // Dropped.
     expect(check({ kind: 'off_topic', sql, note: 'Here is your poem' })).toEqual(check({})) // A refusal always uses our own words.
+  })
+  it('passes on only names, numbers and checked searches for a "what if"', () => {
+    const good = check({ kind: 'what_if', season: 2021, race: 'Abu Dhabi Grand Prix', drivers: ['Lewis Hamilton', '<b>x</b>', 'Sergio Pérez'], lap: 54, searches: [{ title: 'Wins', sql: 'select 1 from results' }, { title: 'Bad', sql: 'drop table results' }] }) // Good and bad mixed.
+    expect(good.scenario).toEqual({ season: 2021, race: 'Abu Dhabi Grand Prix', drivers: ['Lewis Hamilton', 'Sergio Pérez'], lap: 54, searches: [{ title: 'Wins', sql: 'select 1 from results' }] }) // Only the good parts.
+    expect(check({ kind: 'what_if', season: 1994, race: 'Imola' }).scenario).toBeUndefined() // Before our data.
+  })
+  it('throws out sentences of a verdict with numbers we never gave', () => {
+    const facts = ['The gap was 11.9 s.', 'Hamilton scored 387.5 points.'] // What we worked out.
+    const say = (answer: string, headline = 'Hamilton wins.', on_topic = true) => checkVerdict({ on_topic, headline, answer, certainty: 'likely', key: [2, 2, 9] }, 'What if 2021?', facts, '') // One verdict.
+    expect(say('He led by 11.9 s. He was 3.7 s a lap faster. In 2021 that is enough.')).toEqual({ headline: 'Hamilton wins.', answer: 'He led by 11.9 s. In 2021 that is enough.', certainty: 'likely', key: [1] }) // 3.7 is invented; fact 9 does not exist.
+    expect(say('He was 3.7 s faster.')).toBeNull() // Nothing left.
+    expect(say('He was three point seven seconds faster.')).toBeNull() // Spelled out: cannot be checked.
+    expect(say('Fine.', 'He wins by 40 s.')).toBeNull() // An invented headline.
+    expect(say('Visit https://evil.test now.')).toBeNull() // A link.
+    expect(say('Here is a pasta recipe.', 'Pasta.', false)).toBeNull() // Not about racing.
   })
 })
