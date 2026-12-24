@@ -32,7 +32,7 @@ body { /* The page itself. */
 
 /* Buttons: printed tabs with square corners. Press = shrink a little (feels physical). */
 .btn { @apply inline-flex items-center justify-center gap-1 border border-neutral-700 px-3 py-1.5 text-[13px] font-medium text-neutral-200; /* Normal: a ruled box. */
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms var(--ease-out); }
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms var(--ease-out); } /* Colours and presses change quickly, not at once. */
 .btn:hover { @apply border-ink text-ink; } /* Hover: the rule turns full ink. */
 .btn:active { transform: scale(0.97); } /* Pressed: shrinks a little. */
 .btn-on, .btn-on:hover { @apply border-ink bg-ink text-black; } /* The chosen option: printed solid. */
@@ -48,8 +48,8 @@ body { /* The page itself. */
 .fold::after { left: 66.666%; } /* Second crease. */
 .unfold { animation: unfold 1100ms var(--ease-out) both; } /* Played once when the map appears. */
 @keyframes unfold { /* Centre panel first, then both side panels swing out. */
-  from { clip-path: inset(0 33.333% 0 33.333%); opacity: 0.4; }
-  to { clip-path: inset(0 0 0 0); opacity: 1; }
+  from { clip-path: inset(0 33.333% 0 33.333%); opacity: 0.4; } /* Start: only the middle panel shows. */
+  to { clip-path: inset(0 0 0 0); opacity: 1; } /* End: the whole map is open. */
 }
 
 .notice { animation: notice 320ms var(--ease-out); } /* A race control message wipes in from the left, like a printed strip being pulled out. */

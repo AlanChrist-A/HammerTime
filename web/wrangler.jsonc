@@ -10,10 +10,10 @@
     { "name": "EVERYONE", "namespace_id": "4002", "simple": { "limit": 12, "period": 60 } } // All visitors together.
   ],
   "compatibility_date": "2026-12-07", // Cloudflare behaves as it did on this date, so later changes cannot break the site.
-  "observability": {
+  "observability": { // Logs.
     "enabled": true // Keeps request logs in the Cloudflare dashboard.
   },
-  "assets": {
+  "assets": { // The website's files.
     "run_worker_first": ["/ask"], // Only this address runs server code; every other one is a plain file.
     "not_found_handling": "404-page" // Any unknown path serves 404.html (a copy of index.html made by the build) with a real "404 not found" status.
   }

@@ -75,13 +75,13 @@ export default function Chart({ box: [left, top, w, h], label, marks, by = 'x', 
             {mark.rows.map((r, k) => ( // One line per value.
               <div key={k} className="flex items-center gap-1.5">{/* Colour and value. */}
                 {r.colour && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.colour }} />}{r.text}{/* Which line, and its exact value. */}
-              </div>
+              </div> // End: colour and value.
             ))}
-          </div>
-        </div>
+          </div>{/* End: the note. */}
+        </div> // End: the note layer.
       )}
       <span className="sr-only" aria-live="polite">{mark && [mark.title, ...mark.rows.map((r) => r.text)].join(', ')}</span>{/* Read aloud by screen readers. */}
-    </div>
-    </div>
+    </div>{/* End: the chart. */}
+    </div> // End: the outer box.
   )
 }

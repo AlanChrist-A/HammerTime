@@ -18,11 +18,11 @@ export default function NotFound() { // The page.
               <Link to={to} className="flex items-baseline justify-between gap-4 py-3 transition-colors hover:bg-neutral-950">{/* The whole row is the link. */}
                 <span className="display text-2xl">{name}</span>{/* Page name. */}
                 <span className="text-right text-xs text-neutral-400">{what}</span>{/* What is there. */}
-              </Link>
-            </li>
+              </Link>{/* End: the whole row is the link. */}
+            </li> // End: ruled.
           ))}
-        </ol>
-      </div>
-    </section>
+        </ol>{/* End: the pages that do exist. */}
+      </div>{/* End: the words and links. */}
+    </section> // End: two columns on large screens.
   )
 }

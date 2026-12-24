@@ -17,20 +17,20 @@ export default function Recap() { // The page.
         </span></>}>{/* End of the frame's controls. */}
       <section className="max-w-[70ch] text-xl leading-relaxed text-neutral-200"> {/* The recap, numbers highlighted. */}
         {splitNumbers(data.text).map((p, i) => (p.num ? <span key={i} className="font-semibold text-white underline decoration-hammer decoration-2">{p.text}</span> : p.text))}{/* Numbers underlined in red. */}
-      </section>
+      </section>{/* End: the recap, numbers highlighted. */}
       <section className="border-t border-ink/60 pt-4">{/* Facts box. */}
         <h2 className="mb-2 text-sm font-semibold text-neutral-300">Facts the AI was given (computed from the data)</h2>{/* Its title. */}
         <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-400">{/* The list. */}
           {data.facts.map((f, i) => <li key={i}>{f}</li>)}{/* One item per fact. */}
-        </ul>
-      </section>
+        </ul>{/* End: the list. */}
+      </section>{/* End: facts box. */}
       <p className="text-xs text-neutral-500">{/* How it works, and its limits: */}
         How it works: SQL computes the facts; Google Gemini turns them into sentences;
         a checker then rejects any draft holding a number (in digits or words up to "twenty") or a name that is not in the facts, and
         asks again, up to 3 times. If every draft fails, the facts are shown instead. Limits: the checker only asks "is this
         number in the facts?", so a real number used for the wrong thing, or a wrong claim without a number, can slip through.
         Check the highlighted numbers against the facts.
-      </p>
-    </Page>
+      </p>{/* End: how it works, and its limits. */}
+    </Page> // End: who wrote it.
   )
 }

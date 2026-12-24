@@ -41,17 +41,17 @@ export default function Corners() { // The page.
             {view.map((c) => { const [x, y] = xy(pointAt(points, c.progress)); return ( // One dot per corner.
               <g key={c.corner}>{/* One corner. */}
                 <circle cx={x} cy={y} r={11} fill={heat(c.lost)} stroke="#000" strokeWidth={3} />{/* Its dot, green to red. */}
-                <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#000">{c.corner}</text>
-              </g>
+                <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#000">{c.corner}</text>{/* The corner number inside the dot. */}
+              </g> // End: one corner.
             ) })}
-          </Chart>
+          </Chart>{/* End: the map, sized to the track shape. */}
           <p className="text-xs text-neutral-500">Green = as fast as the best driver at the apex, red = 8+ km/h slower. {real ? '' : 'Schematic oval: run `hammer tracks` for the real circuit.'} Corners are found from the speed trace, so numbers may differ from official turns.</p>{/* How to read the colours. */}
-        </section>
+        </section>{/* End: heatmap. */}
         <section className="overflow-x-auto border-t border-ink/60 pt-4"> {/* Table. */}
           <table className="w-full text-right text-sm">{/* The table. */}
             <thead className="text-xs text-neutral-400">{/* Column titles. */}
               <tr><th className="text-left">Corner</th><th>Brakes at</th><th>Min km/h</th><th>Best (who)</th><th>Lost</th><th>Exit km/h</th></tr>{/* The titles. */}
-            </thead>
+            </thead>{/* End: column titles. */}
             <tbody>{/* The rows. */}
               {view.map((c) => ( // One row per corner.
                 <tr key={c.corner} className="border-t border-line">{/* The row. */}
@@ -61,13 +61,13 @@ export default function Corners() { // The page.
                   <td className="text-neutral-400">{c.best.toFixed(1)} ({c.bestDriver})</td>{/* Best speed and who. */}
                   <td>{c.lost ? `−${c.lost.toFixed(1)}` : 'best'}</td>{/* km/h lost. */}
                   <td>{c.exit?.toFixed(1) ?? '—'}</td>{/* Exit speed. */}
-                </tr>
+                </tr> // End: the row.
               ))}
-            </tbody>
-          </table>
+            </tbody>{/* End: the rows. */}
+          </table>{/* End: the table. */}
           <p className="mt-2 text-xs text-neutral-500">Medians over each driver's clean laps. Exit speed is measured 100 m after the slowest point.</p>{/* How it is measured. */}
-        </section>
-      </div>
-    </Page>
+        </section>{/* End: table. */}
+      </div>{/* End: map and table side by side on big screens. */}
+    </Page> // End: frame with the driver menu.
   )
 }

@@ -27,19 +27,19 @@ export default function App() { // The whole site.
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 py-3">{/* One row (two on phones): name, issue line, links. */}
           <Link to="/" className="display shrink-0 whitespace-nowrap text-[1.9rem] leading-none"> {/* Wordmark, links home. */}
             Hammer<span className="text-hammer">·</span>Time{/* The name with a red spot between the words. */}
-          </Link>
+          </Link>{/* End: wordmark, links home. */}
           <span className="label hidden xl:block">Unofficial race programme · Formula 1 · 2000 to now</span>{/* The issue line; hidden on small laptops so the masthead stays on one row. */}
           <nav className="flex w-full gap-5 text-[13px] font-medium uppercase tracking-[0.12em] sm:ml-auto sm:w-auto sm:gap-7"> {/* Page links. */}
             {NAV.map(([to, name]) => ( // One link per page in NAV.
               <NavLink key={to} to={to} end={to === '/'} // A link that knows when its page is open.
                 className={({ isActive }) => `whitespace-nowrap py-1 ${isActive ? 'text-ink underline decoration-hammer decoration-2 underline-offset-[6px]' : 'text-neutral-400 hover:text-ink'}`}>{/* Open page: red underline. */}
                 {name}{/* The link text. */}
-              </NavLink>
+              </NavLink> // End: a link that knows when its page is open.
             ))}
-          </nav>
-        </div>
+          </nav>{/* End: page links. */}
+        </div>{/* End: one row (two on phones). */}
         <div className="mx-auto max-w-[1440px] border-t-2 border-ink pt-[3px]"><div className="border-t border-ink" /></div>{/* A double rule, like a printed masthead. */}
-      </header>
+      </header>{/* End: the masthead stays at the top on solid black. */}
       <main className="mx-auto max-w-[1440px] px-5 py-8 lg:px-10"> {/* The page area. */}
         <Routes> {/* Which page for which URL. */}
           <Route path="/" element={<Home />} />{/* Home: the cover. */}
@@ -57,16 +57,16 @@ export default function App() { // The whole site.
           <Route path="/recap/:key" element={<Recap />} />{/* The AI race recap. */}
           <Route path="/ask" element={<Ask />} />{/* Questions in plain English (local only). */}
           <Route path="*" element={<NotFound />} />{/* Anything else: the 404 page. */}
-        </Routes>
-      </main>
+        </Routes>{/* End: which page for which URL. */}
+      </main>{/* End: the page area. */}
       <Folio />{/* Page number in the right margin. */}
       <footer className="mx-auto max-w-[1440px] px-5 pb-10 lg:px-10"> {/* The colophon, like the back page of a programme. */}
         <div className="grid gap-6 border-t-2 border-ink pt-5 text-xs leading-relaxed text-neutral-500 md:grid-cols-3">{/* Three short columns. */}
           <p>Data: <a className="underline hover:text-ink" href="https://openf1.org">OpenF1</a> (2023 on) and <a className="underline hover:text-ink" href="https://github.com/jolpica/jolpica-f1">Jolpica</a> (2000 on), both CC BY-NC-SA 4.0; 2018–2022 from <a className="underline hover:text-ink" href="https://huggingface.co/datasets/Igor-Moreira/f1-lab-data">f1-lab-data</a>, built from <a className="underline hover:text-ink" href="https://github.com/TracingInsights">TracingInsights</a>. Old track layouts by <a className="underline hover:text-ink" href="https://github.com/julesr0y/f1-circuits-svg">julesr0y</a> (CC BY 4.0). Corner numbers from MultiViewer.</p>{/* Credits. */}
           <p>An unofficial fan project. Not associated with Formula 1 or any team. Car positions on the map are estimated from lap timing.</p>{/* What this is not. */}
           <p>Built by AlanChrist-A. <a className="underline hover:text-ink" href="https://github.com/AlanChrist-A/HammerTime">Source code on GitHub</a>. <a className="underline hover:text-ink" href="/tables/">How the data tables are built</a>.</p>{/* Who, where, and the dbt docs page. */}
-        </div>
-      </footer>
-    </HashRouter>
+        </div>{/* End: three short columns. */}
+      </footer>{/* End: the colophon, like the back page of a programme. */}
+    </HashRouter> // End: routing by the part of the URL after #.
   )
 }

@@ -4,15 +4,15 @@
 -- parts says how the table's folders are split: 'session' (most tables), 'season' (calendars) or none (session_index).
 -- union_by_name = true lines files up by column name, so a file missing a column (all empty that session) still reads.
 {% macro silver(table, parts='session') %}
-read_parquet(
+read_parquet(  {# DuckDB's reader for Parquet files. #}
     '{{ var("silver") }}/{{ table }}/**/*.parquet',
-    union_by_name = true,
-{%- if parts == 'session' %}
-    hive_partitioning = true, hive_types = {'season': INTEGER, 'round': INTEGER, 'session': VARCHAR}
-{%- elif parts == 'season' %}
-    hive_partitioning = true, hive_types = {'season': INTEGER}
-{%- else %}
-    hive_partitioning = false
-{%- endif %}
+    union_by_name = true,  {# Match columns by name. #}
+{%- if parts == 'session' %}  {# Most tables: one folder per season, round and session. #}
+    hive_partitioning = true, hive_types = {'season': INTEGER, 'round': INTEGER, 'session': VARCHAR}  {# Turn those folder names into columns. #}
+{%- elif parts == 'season' %}  {# Calendars: one folder per season. #}
+    hive_partitioning = true, hive_types = {'season': INTEGER}  {# Only the season becomes a column. #}
+{%- else %}  {# Anything else. #}
+    hive_partitioning = false  {# No columns from folder names. #}
+{%- endif %}  {# End of the choice. #}
 )
-{% endmacro %}
+{% endmacro %}  {# End of the macro. #}

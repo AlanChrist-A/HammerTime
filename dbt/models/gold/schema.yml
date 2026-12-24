@@ -7,6 +7,8 @@
 # SAFE TO CHANGE: add tests freely. "severity: warn" means "report it but do not fail the build".
 
 version: 2  # The format of this file.
+# HOW TO READ IT: name = the table or column, data_type = what it holds (bigint = whole number, double = decimal number, varchar = text,
+# boolean = true or false), description = what it means in plain words, data_tests = rules that every build checks.
 
 models:  # One entry per gold table.
   - name: dim_session  # Sessions.

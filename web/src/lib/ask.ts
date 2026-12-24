@@ -14,7 +14,7 @@ let worker: Worker | null = null // The second thread that holds the database.
 function run<T = Row[]>(job: string | Scenario): Promise<T> { // Runs SQL (or a what-if) there and waits for the result.
   worker ??= new Worker(new URL('./askdb.worker.ts', import.meta.url), { type: 'module' }) // Start it the first time.
   const w = worker // This one.
-  return new Promise((done, fail) => {
+  return new Promise((done, fail) => { // Wait for one answer.
     const timer = job ? setTimeout(() => { w.terminate(); worker = null; fail(new Error('the query took too long')) }, LIMIT_MS) : undefined // Too slow: stop it. The download itself has no limit.
     w.onmessage = (e: MessageEvent<{ done?: T; problem?: string }>) => { clearTimeout(timer); if (e.data.done) done(e.data.done); else fail(new Error(e.data.problem)) } // The result, or the reason why not.
     w.onerror = () => { clearTimeout(timer); worker = null; fail(new Error('The search could not start in this browser.')) } // The thread itself broke.
@@ -38,7 +38,7 @@ export async function askData(question: string): Promise<AskResult> { // The who
     return { ...first, rows: [], whatIf: { ...found, verdict } } // Everything the page shows.
   }
   if (!first.sql) return { ...first, rows: [] } // Our data cannot answer this: the note says why.
-  try {
+  try { // This can fail, for example without internet.
     return { ...first, rows: await run(first.sql) } // Run it.
   } catch (e) { // The SQL had a mistake.
     const second = await write({ question, sql: first.sql, problem: String(e) }) // Show Gemini the error, once.

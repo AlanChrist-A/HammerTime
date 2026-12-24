@@ -5,6 +5,8 @@
 -- SAFE TO CHANGE: the thresholds below (1 %, 10 %, 98 %), but write the change in question.md "Changes" first.
 -- WHY INCREMENTAL: this table reads all ~70 million telemetry rows, so it took most of the dbt build. Now a build only adds sessions
 -- that are new, and redoes the ones silver cleaned again (build.py sends them as changed_sessions). `hammer build --force` redoes everything.
+-- THE SETTINGS BELOW: materialized = keep the table and only add to it; incremental_strategy = add the new rows at the end;
+-- on_schema_change = stop if the columns changed; pre_hook = first delete the rows of the sessions that are being redone.
 {{ config(
     materialized='incremental',
     incremental_strategy='append',

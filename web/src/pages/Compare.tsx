@@ -46,14 +46,14 @@ export default function Compare() { // The page.
   const pick = (v: string, set: (s: string) => void, col: string) => ( // One driver menu.
     <select value={v} onChange={(e) => set(e.target.value)} className="btn" style={{ color: col }}>{/* A driver menu in that driver's colour. */}
       {laps.map((l) => <option key={l.driver} value={l.driver}>{l.driver} · {lapTime(l.lap_time)}</option>)}{/* One option per driver, with lap time. */}
-    </select>
+    </select> // End: a driver menu in that driver's colour.
   )
 
   return ( // The page:
     <Page title="Fastest laps" back={key} tools={<>{pick(a, setA, COL_A)} <span className="text-neutral-500">vs</span> {pick(b, setB, COL_B)}</>}>{/* Frame with the two menus. */}
       <p className="text-sm text-neutral-400"> {/* Plain summary. */}
-        {b} lap {lb.lap_number} is {Math.abs(lb.lap_time - la.lap_time).toFixed(3)} s {lb.lap_time >= la.lap_time ? 'slower' : 'faster'} than {a} lap {la.lap_number}.
-      </p>
+        {b} lap {lb.lap_number} is {Math.abs(lb.lap_time - la.lap_time).toFixed(3)} s {lb.lap_time >= la.lap_time ? 'slower' : 'faster'} than {a} lap {la.lap_number}.{/* The difference between the two laps in seconds. */}
+      </p>{/* End: plain summary. */}
       <section className="border-t border-ink/60 pt-4"> {/* Speed chart. */}
         <h2 className="mb-1 text-sm text-neutral-400">Speed (km/h) along the lap</h2>{/* Chart title. */}
         <Chart box={[0, 0, W, H]} label="Speed along the lap" marks={speedMarks} at={at} onAt={setAt} className="h-48 w-full" stretch>{/* The speed chart. */}
@@ -61,17 +61,17 @@ export default function Compare() { // The page.
             <path key={i} d={path(l.points.map((p) => p.distance_m), l.points.map((p) => p.speed), xMax, sLo, sHi)} // The line for this driver...
               fill="none" stroke={i ? COL_B : COL_A} strokeWidth={1.5} vectorEffect="non-scaling-stroke" /> // ...in their colour.
           ))}
-        </Chart>
-      </section>
+        </Chart>{/* End: the speed chart. */}
+      </section>{/* End: speed chart. */}
       <section className="border-t border-ink/60 pt-4"> {/* Gap chart. */}
         <h2 className="mb-1 text-sm text-neutral-400">Time gap: line going up = {b} losing time to {a} (estimated from speed, ±{dMax.toFixed(2)} s scale)</h2>{/* Chart title. */}
         <Chart box={[0, 0, W, H]} label="Time gap along the lap" marks={gapMarks} at={at} onAt={setAt} className="h-40 w-full" stretch>{/* The gap chart; its guide moves with the speed chart's. */}
           <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="#6b675e" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> {/* Zero line. */}
           <path d={path(delta.map((p) => p.distance_m), delta.map((p) => p.delta), xMax, -dMax, dMax)} // The gap line.
-            fill="none" stroke="#f4f1ea" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-        </Chart>
+            fill="none" stroke="#f4f1ea" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />{/* A thin white line. */}
+        </Chart>{/* End: the gap chart. */}
         <div className="flex justify-between text-xs text-neutral-500"><span>Start line</span><span>{(xMax / 1000).toFixed(2)} km</span></div>{/* Distance scale. */}
-      </section>
-    </Page>
+      </section>{/* End: gap chart. */}
+    </Page> // End: frame with the two menus.
   )
 }

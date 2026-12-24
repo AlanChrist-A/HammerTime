@@ -32,12 +32,12 @@ def load_inputs(include_locked: bool = False) -> dict[str, pl.DataFrame]:  # Rea
     locked = [] if include_locked else [f"{season}-{rnd}" for season, rnd in locked_rounds()]  # e.g. ["2026-18", ...]. CAREFUL: include_locked=True is for the Phase 6 locked test only.
     with duckdb.connect(str(WAREHOUSE_FILE)) as db:  # Normal mode, not read_only: in `hammer locked-test` dbt still holds a connection in this program, and DuckDB refuses a second one with different settings. This step only reads.
         db.execute("set TimeZone = 'UTC'")  # Return times in UTC (otherwise DuckDB uses this computer's time zone).
-        laps = db.sql(f"""
-            select l.session_key, l.season, l.round, l.session, s.meeting_key, s.circuit_short_name as circuit,
-                   s.date_start as session_start, s.date_end as session_end,
-                   l.driver_number, l.lap_number, l.lap_start, l.lap_end, l.lap_duration, l.is_clean,
-                   l.stint_number, l.compound, l.tyre_age_laps, l.lap_in_stint
-            from fct_lap as l join dim_session as s using (session_key)
+        laps = db.sql(f"""  -- Every lap with what we know about it.
+            select l.session_key, l.season, l.round, l.session, s.meeting_key, s.circuit_short_name as circuit,  -- which race and where
+                   s.date_start as session_start, s.date_end as session_end,  -- when the session began and ended
+                   l.driver_number, l.lap_number, l.lap_start, l.lap_end, l.lap_duration, l.is_clean,  -- which car and lap, its times, and whether it was clean
+                   l.stint_number, l.compound, l.tyre_age_laps, l.lap_in_stint  -- its tyres
+            from fct_lap as l join dim_session as s using (session_key)  -- the session's details come from a second table
             where l.session in ('R', 'S') and l.season >= {SEASONS.start}""").pl()  # Every Race and Sprint lap with its session facts. .pl() = as a Polars table. CAREFUL: races before 2023 are on the website only; question.md fixed the ML question to 2023-2026.
         style = db.sql("select * from fct_lap_style").pl()  # Raw style per lap.
         weather = db.sql("select session_key, minute, track_temperature from fct_weather").pl()  # Track temperature per minute.

@@ -43,32 +43,32 @@ export default function Battles() { // The page.
             {[1, ...Array.from({ length: Math.floor(maxLap / 10) }, (_, i) => (i + 1) * 10)].map((l) => ( // Lap ticks.
               <g key={l}>{/* A lap grid line. */}
                 <line x1={x(l)} x2={x(l)} y1={TOP - 6} y2={H} stroke="#2f2d29" /> {/* Faint grid line. */}
-                <text x={x(l)} y={TOP - 10} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text>
-              </g>
+                <text x={x(l)} y={TOP - 10} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text>{/* The lap number above the line. */}
+              </g> // End: a lap grid line.
             ))}
             {shown.map((b, i) => { // One row per battle.
               const y = TOP + i * ROW + ROW / 2 // Middle of the row.
               return ( // One bar per battle:
                 <g key={`${b.a}-${b.b}-${b.start}`}>{/* The battle's group. */}
-                  <text x={LEFT - 8} y={y + 4} fill="#e2ded4" fontSize="11" textAnchor="end">{b.a} – {b.b}</text>
+                  <text x={LEFT - 8} y={y + 4} fill="#e2ded4" fontSize="11" textAnchor="end">{b.a} – {b.b}</text>{/* The two drivers' codes beside the row. */}
                   <rect x={x(b.start) - 4} y={y - 6} width={x(b.end) - x(b.start) + 8} height="12" rx="6" fill="#e10600" opacity="0.35" /> {/* How long. */}
                   {b.passes.map((p) => ( // A white diamond on each lap with a pass.
                     <g key={p.lap}>{/* One pass mark. */}
-                      <path d={`M${x(p.lap)} ${y - 7} l6 7 l-6 7 l-6 -7 z`} fill="#f4f1ea" />
-                    </g>
+                      <path d={`M${x(p.lap)} ${y - 7} l6 7 l-6 7 l-6 -7 z`} fill="#f4f1ea" />{/* A white diamond where they swapped places. */}
+                    </g> // End: one pass mark.
                   ))}
-                </g>
+                </g> // End: the battle's group.
               )
             })}
-          </Chart>
+          </Chart> // End: the timeline.
         )}
         {battles.length > SHOW && <p className="text-xs text-neutral-500">Showing the {SHOW} longest of {battles.length}.</p>}{/* Only the longest are drawn. */}
-      </section>
+      </section>{/* End: the chart box. */}
       <section className="border-t border-ink/60 pt-4">{/* The table box. */}
         <table className="w-full text-right text-sm">{/* The table. */}
           <thead className="text-xs text-neutral-400">{/* Column titles. */}
             <tr><th className="text-left">Cars</th><th>Laps</th><th>Close laps</th><th>Closest</th><th className="text-left pl-4">Passes</th></tr>{/* The titles. */}
-          </thead>
+          </thead>{/* End: column titles. */}
           <tbody >{/* The rows. */}
             {battles.map((b) => ( // One row per battle.
               <tr key={`${b.a}-${b.b}-${b.start}`} className="border-t border-line">{/* The row. */}
@@ -78,18 +78,18 @@ export default function Battles() { // The page.
                 <td>{b.minGap.toFixed(2)} s</td>{/* Smallest gap. */}
                 <td className="pl-4 text-left font-sans text-neutral-300">{/* Passes: */}
                   {b.passes.map((p) => `L${p.lap} ${p.by} on ${p.on}`).join(', ') || '—'}{/* each as "L5 BBB on AAA". */}
-                </td>
-              </tr>
+                </td>{/* End: passes. */}
+              </tr> // End: the row.
             ))}
-          </tbody>
-        </table>
+          </tbody>{/* End: the rows. */}
+        </table>{/* End: the table. */}
         <p className="mt-2 text-xs text-neutral-500">{/* What counts as a battle: */}
           A battle = the same two cars crossing the line less than 1 s apart on at least {MIN_LAPS} laps (one lap further apart
           is allowed). 1 s is the range where the car behind may use DRS / overtake mode, but this data cannot see whether it
           was actually used. A pass = the order at the line swapped between two laps; swaps caused by a pit stop are left out.
           Gaps are measured only at the finish line, so a battle that was close elsewhere on the lap can be missed.
-        </p>
-      </section>
-    </Page>
+        </p>{/* End: what counts as a battle. */}
+      </section>{/* End: the table box. */}
+    </Page> // End: frame with the counts.
   )
 }

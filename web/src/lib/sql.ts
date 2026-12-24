@@ -21,7 +21,7 @@ export function runSql(db: Database, sql: string, max = MAX_ROWS): Row[] { // On
   if (!/^\s*(select|with)\b/i.test(sql)) throw new Error('only SELECT queries are allowed') // Reading only.
   prepare(db) // First time only.
   const q = db.prepare(sql) // SQLite reads the first statement and ignores anything after it.
-  try {
+  try { // Clean up afterwards, even if the search fails.
     const rows: Row[] = [] // The answer.
     while (rows.length < max && q.step()) rows.push(q.getAsObject() as Row) // Row by row, up to the limit.
     return rows // Done.

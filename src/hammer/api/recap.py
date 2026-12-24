@@ -33,13 +33,13 @@ ORDINALS = ("first second third fourth fifth sixth seventh eighth ninth tenth el
 def gemini_key() -> str | None:  # The key of the Ask page, if you have one on this computer. Never printed or logged.
     path = PROJECT_ROOT / "web" / ".dev.vars"  # The git-ignored file the website code uses.
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []  # One KEY=value per line.
-    return env("GEMINI_API_KEY") or next((x.partition("=")[2].strip().strip('"') for x in lines if x.startswith("GEMINI_API_KEY=")), None)
+    return env("GEMINI_API_KEY") or next((x.partition("=")[2].strip().strip('"') for x in lines if x.startswith("GEMINI_API_KEY=")), None)  # A setting on this computer first, then the file; None = no key.
 
 
 def gemini_complete(prompt: str) -> str:  # Google Gemini writes the draft. Only public race facts are sent.
     for attempt in range(4):  # "Too busy" usually passes quickly.
         time.sleep(5)  # Stay under the free limit per minute.
-        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODELS[attempt % 2]}:generateContent", timeout=60,
+        r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODELS[attempt % 2]}:generateContent", timeout=60,  # Ask Google; the two models take turns.
                        headers={"x-goog-api-key": gemini_key()}, json={"contents": [{"parts": [{"text": prompt}]}]})  # The key goes in a header, never in the address.
         if r.status_code not in (429, 503):  # 429 = too many questions, 503 = too busy: try the other model.
             break  # Any other answer: carry on.
@@ -48,7 +48,7 @@ def gemini_complete(prompt: str) -> str:  # Google Gemini writes the draft. Only
 
 
 def default_complete(prompt: str) -> str:  # Gemini if there is a key, otherwise local Ollama.
-    return gemini_complete(prompt) if gemini_key() else ollama_complete(prompt)
+    return gemini_complete(prompt) if gemini_key() else ollama_complete(prompt)  # Gemini if there is a key, else the model on this computer.
 
 
 def lap_time(s: float) -> str:  # 81.123 -> "1:21.123".
@@ -56,36 +56,36 @@ def lap_time(s: float) -> str:  # 81.123 -> "1:21.123".
 
 
 def race_facts(con, session_key: int) -> list[str]:  # The facts of one race as short sentences.
-    s = rows(con, """select s.season, s.round, e.meeting_name, s.circuit_short_name
-                     from dim_session s join dim_event e using (meeting_key) where s.session_key = ?""", [session_key])[0]
-    drivers = {r["car"]: r for r in rows(con, """select driver_number as car, full_name as name, team_name as team from dim_driver where season = ?""",
+    s = rows(con, """select s.season, s.round, e.meeting_name, s.circuit_short_name  -- the race's name and place
+                     from dim_session s join dim_event e using (meeting_key) where s.session_key = ?""", [session_key])[0]  # the weekend's name is in another table
+    drivers = {r["car"]: r for r in rows(con, """select driver_number as car, full_name as name, team_name as team from dim_driver where season = ?""",  # Everyone who drove that season.
                                          [s["season"]])}  # Car number -> driver.
     official = {car: r for (rnd, car), r in official_places(s["season"]).items() if rnd == s["round"]}  # The official result, after penalties: Russell crossed the line first at Spa 2024 but was disqualified.
     if official:  # It is in...
         places = [{"car": car, "name": r["name"], "team": r["team"], "grid": r["grid"], "finish": r["position"]} for car, r in official.items()]  # ...so use it.
     else:  # Not yet: the first and last place on the road.
-        places = [{**drivers[r["car"]], **r} for r in rows(con, """select driver_number as car, arg_min(position, changed_at) as grid, arg_max(position, changed_at) as finish
+        places = [{**drivers[r["car"]], **r} for r in rows(con, """select driver_number as car, arg_min(position, changed_at) as grid, arg_max(position, changed_at) as finish  -- first and last place of each car
                           from fct_position where session_key = ? group by all""", [session_key]) if r["car"] in drivers]  # Same shape.
     names = {**{car: d["name"] for car, d in drivers.items()}, **{p["car"]: p["name"] for p in places}}  # Car number -> name.
     places = sorted((p for p in places if p["finish"]), key=lambda p: p["finish"])  # Classified cars only, best first.
-    fast = rows(con, """select driver_number as car, lap_duration as t, lap_number as lap from fct_lap
+    fast = rows(con, """select driver_number as car, lap_duration as t, lap_number as lap from fct_lap  -- the fastest clean lap
                         where session_key = ? and is_clean order by lap_duration limit 1""", [session_key])  # Fastest lap.
-    stops = rows(con, """select driver_number as car, max(stint_number) - 1 as stops from fct_stint
+    stops = rows(con, """select driver_number as car, max(stint_number) - 1 as stops from fct_stint  -- stops = sets of tyres minus one
                          where session_key = ? group by all""", [session_key])  # Stops per driver.
     status = {r["status"]: r["n"] for r in rows(con, "select status, count(*) as n from fct_track_status where session_key = ? "  # How many safety cars, VSCs and red flags...
                                                      "group by status", [session_key])}  # SC, VSC, RED periods.
     w = rows(con, """select bool_or(rainfall > 0) as rain, round(min(nullif(track_temperature, 0)), 1) as lo,  -- 0 = a sensor dropout
-                     round(max(track_temperature), 1) as hi from fct_weather where session_key = ?""", [session_key])[0]
+                     round(max(track_temperature), 1) as hi from fct_weather where session_key = ?""", [session_key])[0]  # the warmest the track got
 
     facts = [f"Race: the {s['season']} {s['meeting_name']} at {s['circuit_short_name']}, round {s['round']}, {race_length(con, session_key, s['season'], s['round'])} laps."]  # Fact 1: which race.
     for p in places[:3]:  # The podium.
         facts.append(f"Finished P{p['finish']}{' (winner)' if p['finish'] == 1 else ''}: {p['name']} ({p['team']}), "  # One fact per podium finisher...
                      + (f"started from grid position {p['grid']}." if p["grid"] else "started from the pit lane."))  # ...with their grid place (0 = pit lane).
-    road = {r["car"]: r["place"] for r in rows(con, "select driver_number as car, arg_max(position, changed_at) as place from fct_position "
+    road = {r["car"]: r["place"] for r in rows(con, "select driver_number as car, arg_max(position, changed_at) as place from fct_position "  # Each car's last position on the road.
                                                     "where session_key = ? group by all", [session_key])}  # The order in which they crossed the line.
     for car, r in official.items():  # Someone who lost a podium afterwards is part of the story.
         if r["status"] == "Disqualified" and road.get(car, 99) <= 3:  # Crossed the line in the first three.
-            facts.append(f"Disqualified after the race: {r['name']} ({r['team']}), who had crossed the line P{road[car]}.")
+            facts.append(f"Disqualified after the race: {r['name']} ({r['team']}), who had crossed the line P{road[car]}.")  # Say so in one sentence.
     gains = [p for p in places if p["grid"]]  # Drivers with both places.
     if gains:  # Biggest climb through the field.
         g = max(gains, key=lambda p: p["grid"] - p["finish"])  # The driver who gained the most places.
@@ -130,14 +130,14 @@ def bad_names(draft: str, facts: list[str]) -> list[str]:  # Names in the draft 
         starts = not draft[:m.start()].strip() or draft[:m.start()].rstrip()[-1] in ".!?"  # The first word of a sentence always has a capital...
         if not starts or difflib.get_close_matches(w.lower(), [k for k in known if len(k) > 3], 1, 0.75):  # ...so there we only look for near misses of a known name.
             bad.add(w)  # Not a name we gave.
-    return sorted(bad)
+    return sorted(bad)  # In a fixed order.
 
 
 def make_prompt(facts: list[str], rejected: list[str] | None = None) -> str:  # Instructions for the LLM.
     fix = (f"\nYour last draft used numbers or names that are not in the facts: {', '.join(rejected)}. Do not use them.\n"  # After a failed draft: tell the AI what was wrong.
            if rejected else "")  # Feedback on a retry, so the next draft differs.
     return ("Write a short Formula 1 race recap (4 to 6 sentences) for fans, using ONLY the facts below.\n"  # The job.
-            "Rules: write numbers as digits; use no number that is not in the facts; copy every name exactly; do not invent events, quotes or reasons; "
+            "Rules: write numbers as digits; use no number that is not in the facts; copy every name exactly; do not invent events, quotes or reasons; "  # What it must not do...
             "a safety car period is not a pit stop; leave out anything that is 0; write places as 1st, 2nd, 3rd; plain text, no headings.\n"  # The rules.
             f"{fix}Facts:\n" + "\n".join(f"- {f}" for f in facts) + "\nRecap:")  # Any correction, then the facts as a list.
 

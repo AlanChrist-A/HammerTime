@@ -144,6 +144,6 @@ export default function TrackMap({ points, frame, colours, highlight, corners = 
       {action && (spot // Is there an empty corner?
         ? <div className="absolute z-10" style={{ left: spot[0], top: spot[1], width: BTN_W }}>{action}</div> // Yes: in it.
         : <div className="relative z-10 flex justify-center pb-4">{action}</div>)}{/* No: under the map. */}
-    </div>
+    </div> // End: the map and its button.
   )
 }

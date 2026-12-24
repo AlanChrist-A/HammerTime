@@ -175,7 +175,7 @@ def write_summary(s: dict) -> None:  # Saves the summary as JSON and Markdown.
     lines += [f"| {names[m]} | {v:.4f} | " + " | ".join(f"{d[m]:.4f}" for d in s["mae_by_season"].values()) + " |" for m, v in s["mae"].items()]  # One row per model.
     lines += ["", "## Gain of the style features: MAE(M0) - MAE(M1)", "",  # Headline.
               "Positive = the style features helped. The range is a 95 % bootstrap by race weekend (2,000 resamples).", "",  # What "positive" means.
-              "| Test weekends | Gain (s) | 95 % range | Meets question.md success rule? |", "|---|---|---|---|"]
+              "| Test weekends | Gain (s) | 95 % range | Meets question.md success rule? |", "|---|---|---|---|"]  # Table head.
     for label, key in (("2024-2026 (all)", "gain_all"), ("2025-2026 (never used for tuning)", "gain_2025_2026")):  # Two rows.
         g = s[key]  # Short name.
         lines.append(f"| {label}, {g['weekends']} weekends | {g['gain']:+.4f} | {g['low']:+.4f} to {g['high']:+.4f} | {verdict(g)} |")  # The row.

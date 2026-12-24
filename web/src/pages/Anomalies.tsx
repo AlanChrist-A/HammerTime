@@ -37,27 +37,27 @@ export default function Anomalies() { // The page.
             {drivers.map((d) => ( // One row per driver.
               <g key={d}>{/* The driver's row. */}
                 <line x1={PAD} x2={W - 10} y1={y(d)} y2={y(d)} stroke="#2f2d29" /> {/* Faint row line. */}
-                <text x={PAD - 6} y={y(d) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{d}</text>
-              </g>
+                <text x={PAD - 6} y={y(d) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{d}</text>{/* The driver's code beside the row. */}
+              </g> // End: the driver's row.
             ))}
             {rows.map((r) => ( // One dot per flagged lap, linked to the replay.
               <Link key={`${r.driver}-${r.lap_number}`} to={replayLink(key, r)} aria-label={`${r.driver} lap ${r.lap_number}: ${reasonText(r)}. Watch it`}>{/* Each dot links to the replay. */}
-                <circle cx={x(r.lap_number)} cy={y(r.driver)} r={3 + 4 * heat(r.score)} fill="#e10600" opacity={0.35 + 0.65 * heat(r.score)} />
-              </Link>
+                <circle cx={x(r.lap_number)} cy={y(r.driver)} r={3 + 4 * heat(r.score)} fill="#e10600" opacity={0.35 + 0.65 * heat(r.score)} />{/* Redder and bigger = more unusual. */}
+              </Link> // End: each dot links to the replay.
             ))}
             {Array.from({ length: Math.floor(maxLap / 10) + 1 }, (_, i) => i * 10).map((l) => ( // Lap labels every 10 laps.
-              <text key={l} x={x(l)} y={H - 8} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text>
+              <text key={l} x={x(l)} y={H - 8} fill="#aaa599" fontSize="11" textAnchor="middle">L{l}</text> // Lap numbers under the chart.
             ))}
-          </Chart>
-        </section>
+          </Chart>{/* End: dot chart. */}
+        </section> // End: the chart box.
       )}
       {rows.length > 0 && ( // The table of flagged laps.
         <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Scrolls sideways on a phone. */}
           <table className="w-full text-sm">{/* The table. */}
             <thead className="text-left text-xs text-neutral-400">{/* Column titles. */}
-              <tr><th>#</th><th>Driver</th><th className="text-right">Lap</th><th className="text-right">Lap time</th>
+              <tr><th>#</th><th>Driver</th><th className="text-right">Lap</th><th className="text-right">Lap time</th>{/* Column names. */}
                 <th className="text-right">vs normal</th><th className="pl-4">Main reason</th><th className="pl-4">Tyre</th><th className="text-right">Score</th><th /></tr>{/* More column titles. */}
-            </thead>
+            </thead>{/* End: column titles. */}
             <tbody>{/* The rows. */}
               {rows.map((r, i) => ( // One row per flagged lap.
                 <tr key={`${r.driver}-${r.lap_number}`} className="border-t border-line">{/* The row. */}
@@ -71,11 +71,11 @@ export default function Anomalies() { // The page.
                   <td className="pl-4 text-neutral-400">{r.compound ?? '—'}{r.tyre_age != null ? ` · ${r.tyre_age} laps` : ''}</td>{/* Tyre and its age. */}
                   <td className="text-right">{r.score.toFixed(2)}</td>{/* How unusual. */}
                   <td className="text-right"><Link to={replayLink(key, r)} className="btn">Watch</Link></td>{/* Jump to this lap in the replay. */}
-                </tr>
+                </tr> // End: the row.
               ))}
-            </tbody>
-          </table>
-        </section>
+            </tbody>{/* End: the rows. */}
+          </table>{/* End: the table. */}
+        </section> // End: scrolls sideways on a phone.
       )}
       <p className="text-xs text-neutral-500">{/* How it works: */}
         How it works: an Isolation Forest (a machine-learning model that finds odd ones out by how few random splits it takes to
@@ -84,7 +84,7 @@ export default function Anomalies() { // The page.
         easiest to separate are shown. The main reason is the reading furthest from that driver's normal. Lap 1, pit laps and
         safety-car laps are left out. Unusual is not the same as a mistake: traffic, a yellow flag, rain, a lock-up or a
         quick lap on new tyres can all be flagged. Watch the replay to see which.
-      </p>
-    </Page>
+      </p>{/* End: how it works. */}
+    </Page> // End: frame with the count of flagged laps.
   )
 }

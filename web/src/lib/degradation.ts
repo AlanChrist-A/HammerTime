@@ -55,6 +55,6 @@ export function degFits(points: DegPoint[]): DegFit[] { // One fitted line per c
 
 export const COMPOUNDS = ['HYPERSOFT', 'ULTRASOFT', 'SUPERSOFT', 'SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET'] // Softest to wettest. The first three existed only in 2018.
 export const COMPOUND_COLOUR: Record<string, string> = { // Pirelli's sidewall colours.
-  SOFT: '#ef4444', MEDIUM: '#eab308', HARD: '#e2ded4', INTERMEDIATE: '#22c55e', WET: '#3b82f6',
+  SOFT: '#ef4444', MEDIUM: '#eab308', HARD: '#e2ded4', INTERMEDIATE: '#22c55e', WET: '#3b82f6', // Red, yellow, white, green and blue, like the real tyres.
   SUPERSOFT: '#f97316', ULTRASOFT: '#a855f7', HYPERSOFT: '#f472b6', // 2018 only.
 }

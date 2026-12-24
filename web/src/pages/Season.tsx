@@ -59,41 +59,41 @@ export default function Season() { // The page.
         {card('Quickest car', teams[0]?.team ?? '—')}{/* Quickest team. */}
         {card('Quickest driver', drivers[0] ? `${drivers[0].driver} (${drivers[0].team})` : '—')}{/* Quickest driver. */}
         {card('Field spread (car)', pct(spread(teams)))}{/* Gap between teams. */}
-      </div>
+      </div>{/* End: headline numbers. */}
 
       <section className="border-t border-ink/60 pt-4">{/* Chart box. */}
         <div className="mb-1 text-xs text-neutral-400">Team pace race by race: % slower than the quickest driver (top = quickest). Click a team to pick it out.</div>{/* How to read it. */}
         <Chart box={[0, 0, W, H]} label="Team pace race by race" marks={marks} by="point"> {/* Team trend chart. */}
           {[0, top / 2, top].map((v) => ( // Grid lines at 0, half and the top of the axis.
             <g key={v}>{/* A grid line. */}
-              <line x1={PAD} x2={W - PAD} y1={y(v)} y2={y(v)} stroke="#4a4741" strokeDasharray="4 4" />
-              <text x={PAD - 6} y={y(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{v.toFixed(1)}%</text>
-            </g>
+              <line x1={PAD} x2={W - PAD} y1={y(v)} y2={y(v)} stroke="#4a4741" strokeDasharray="4 4" />{/* A dashed line across the chart. */}
+              <text x={PAD - 6} y={y(v) + 4} fill="#aaa599" fontSize="11" textAnchor="end">{v.toFixed(1)}%</text>{/* Per cent beside the line. */}
+            </g> // End: a grid line.
           ))}
           {teams.map((t) => ( // One line per team; the picked team is bold, the others faded.
             <path key={t.team} d={line(t.points)} fill="none" stroke={hex(t.colour)} // A team's line...
               strokeWidth={focus === t.team ? 3 : 1.5} opacity={focus && focus !== t.team ? 0.15 : 0.9} /> // ...thick when picked, faded when another is.
           ))}
           {rounds.map((r) => <text key={r} x={x(r)} y={H - 10} fill="#aaa599" fontSize="10" textAnchor="middle">R{r}</text>)} {/* Round labels. */}
-        </Chart>
+        </Chart>{/* End: team trend chart. */}
         <div className="mt-2 flex flex-wrap gap-2 text-xs"> {/* Legend; click to pick a team. */}
           {teams.map((t) => ( // One legend button per team:
             <button key={t.team} onClick={() => setFocus(focus === t.team ? null : t.team)} // click to pick it out,
               className={`flex items-center gap-1 px-2 py-0.5 ${focus === t.team ? 'bg-neutral-700' : 'bg-neutral-800 hover:bg-neutral-700'}`}>{/* highlighted when picked. */}
               <span className="inline-block h-2 w-2 rounded-full" style={{ background: hex(t.colour) }} />{/* Team colour dot. */}
               {t.team} <span className="text-neutral-400">{t.pace.toFixed(2)}</span>{/* Name and pace. */}
-            </button>
+            </button> // End: click to pick it out.
           ))}
-        </div>
-      </section>
+        </div>{/* End: legend. */}
+      </section>{/* End: chart box. */}
 
       <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Driver table box. */}
         <div className="mb-2 text-xs text-neutral-400">Driver form — season pace vs their last {RECENT} races (green = getting quicker)</div>{/* How to read it. */}
         <table className="w-full text-sm">{/* The table. */}
           <thead className="text-left text-xs text-neutral-400">{/* Column titles. */}
-            <tr><th>#</th><th>Driver</th><th>Team</th><th className="text-right">Races</th><th className="text-right">Season pace</th>
+            <tr><th>#</th><th>Driver</th><th>Team</th><th className="text-right">Races</th><th className="text-right">Season pace</th>{/* Column names. */}
               <th className="text-right">Last {RECENT}</th><th className="text-right">Change</th><th className="text-right">Avg finish</th></tr>{/* More titles. */}
-          </thead>
+          </thead>{/* End: column titles. */}
           <tbody>{/* The rows. */}
             {drivers.map((d, i) => ( // One row per driver.
               <tr key={d.driver} className="border-t border-line">{/* The row. */}
@@ -106,22 +106,22 @@ export default function Season() { // The page.
                 <td className={`text-right ${d.change < -0.05 ? 'text-green-400' : d.change > 0.05 ? 'text-hammer-ink' : 'text-neutral-400'}`}>{/* Change: green = quicker lately, red = slower. */}
                   {d.change > 0 ? '+' : ''}{d.change.toFixed(2)}{/* Below -0.05 = quicker lately; above +0.05 = slower. */}</td>
                 <td className="text-right">{d.finish?.toFixed(1) ?? '—'}</td>{/* Average finish. */}
-              </tr>
+              </tr> // End: the row.
             ))}
-          </tbody>
-        </table>
-      </section>
+          </tbody>{/* End: the rows. */}
+        </table>{/* End: the table. */}
+      </section>{/* End: driver table box. */}
 
       {change && ( // Only when both seasons have data.
         <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Rule-change box. */}
           <div className="mb-2 text-xs text-neutral-400">{/* Its title: */}
-            Rule change: team pace {BEFORE} vs {AFTER} — field spread {pct(change.before)} → {pct(change.after)}
+            Rule change: team pace {BEFORE} vs {AFTER} — field spread {pct(change.before)} → {pct(change.after)}{/* Which seasons, and how far apart the teams are. */}
             {change.before != null && change.after != null && (change.after < change.before ? ' (the field got closer)' : ' (the field spread out)')}{/* Closer or further apart. */}
-          </div>
+          </div>{/* End: its title. */}
           <table className="w-full text-sm">{/* The table. */}
             <thead className="text-left text-xs text-neutral-400">{/* Column titles. */}
               <tr><th>Team</th><th className="text-right">{BEFORE}</th><th className="text-right">{AFTER}</th><th className="text-right">Change</th></tr>{/* The titles. */}
-            </thead>
+            </thead>{/* End: column titles. */}
             <tbody>{/* The rows. */}
               {change.teams.map((t) => { // One row per team:
                 const d = t.before != null && t.after != null ? t.after - t.before : null // + = further off the quickest.
@@ -132,12 +132,12 @@ export default function Season() { // The page.
                     <td className="text-right">{pct(t.after)}</td>{/* After. */}
                     <td className={`text-right ${d == null ? 'text-neutral-500' : d < 0 ? 'text-green-400' : 'text-hammer-ink'}`}>{/* Change: green = quicker. */}
                       {d == null ? 'new / gone' : `${d > 0 ? '+' : ''}${d.toFixed(2)}`}</td>{/* The change, or new / gone. */}
-                  </tr>
+                  </tr> // End: the row.
                 )
               })}
-            </tbody>
-          </table>
-        </section>
+            </tbody>{/* End: the rows. */}
+          </table>{/* End: the table. */}
+        </section> // End: rule-change box.
       )}
 
       <p className="text-xs text-neutral-500">{/* How pace is measured, and its limits: */}
@@ -145,8 +145,8 @@ export default function Season() { // The page.
         the quickest driver's median that race. A team's pace in a race is its quicker driver. Season and recent values are
         medians, so one bad race cannot drag them far. Limits: a median race lap mixes fuel loads and tyre strategies, a wet
         race counts like a dry one, and a renamed team (for example Sauber to Audi) shows as gone + new in the rule-change table.
-        {' '}<Link to="/" className="underline hover:text-white">Pick a race</Link> to see any round in detail.
-      </p>
-    </Page>
+        {' '}<Link to="/" className="underline hover:text-white">Pick a race</Link> to see any round in detail.{/* The way to one race. */}
+      </p>{/* End: how pace is measured, and its limits. */}
+    </Page> // End: the menu opens another season.
   )
 }

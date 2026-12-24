@@ -3,10 +3,10 @@
 services:  # The containers to run; we have one.
   api:  # Its name.
     build: .  # Build the image from the Dockerfile in this folder.
-    ports:
+    ports:  # Which network ports to open.
       - "127.0.0.1:8000:8000"  # This computer's port 8000 -> the container's 8000. 127.0.0.1 keeps it off the network.
-    volumes:
+    volumes:  # Which folders of ours it may use.
       - ./data:/app/data:ro  # Attach our data folder inside the container. ro = read-only, so the API cannot change it.
-    env_file:
+    env_file:  # Files with settings and keys.
       - path: .env  # The OpenRouter key for /ask, if you made a .env.
         required: false  # Start fine without one.

@@ -11,7 +11,7 @@ import { useData } from '../lib/useData' // Shared loader hook.
 import type { Frame } from '../lib/types' // Data shape.
 import { usePlayer, type Mode } from '../lib/usePlayer' // The player hook.
 
-const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-400', HARD: 'bg-neutral-100', INTERMEDIATE: 'bg-green-500', WET: 'bg-blue-500',
+const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-400', HARD: 'bg-neutral-100', INTERMEDIATE: 'bg-green-500', WET: 'bg-blue-500', // The colour of each tyre's dot.
   SUPERSOFT: 'bg-orange-500', ULTRASOFT: 'bg-purple-500', HYPERSOFT: 'bg-pink-400' } // Pirelli colours (data); the last three existed only in 2018.
 const LAPS_ONLY = ['battles'] // The analysis that works from lap times alone (most races before 2018).
 const FLAG: Record<string, string> = { SC: 'bg-yellow-400', VSC: 'bg-yellow-200', RED: 'bg-hammer' } // Colours of the flag strip under the slider.
@@ -53,16 +53,16 @@ export default function Replay() { // The page.
         <span className="display text-7xl sm:text-8xl">{clockText(f?.t ?? 0)}</span>{/* Race clock. */}
         <span className="display text-3xl text-neutral-400">Lap {leaderLap}</span>{/* Leader's lap. */}
         <RaceMessage frame={f} track={data.data![1]} className="basis-full text-2xl sm:ml-auto sm:basis-auto sm:text-4xl" />{/* "Safety car deployed" and so on. Its own line on phones, on the right on larger screens. */}
-      </header>
+      </header>{/* End: race clock over a heavy rule. */}
       <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
         {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
         {!full && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
-      </nav>
+      </nav>{/* End: every analysis of this race. */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">{/* Phones: stacked. Large screens: map left, timing right. */}
         <section className="min-w-0 space-y-4">{/* min-w-0: lets the map column shrink below the canvas size. */}
           <div key={key} className="fold unfold border-y border-line">{/* The fold-out map; re-unfolds for each race. */}
             <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors} />{/* The race. */}
-          </div>
+          </div>{/* End: the fold-out map. */}
           <div className="flex flex-wrap items-center gap-2">{/* Controls. */}
             <button onClick={p.toggle} className="btn btn-red w-20 py-2 sm:w-28">{p.playing ? 'Pause' : 'Play'}</button>{/* Play / pause. */}
             {SPEEDS.map((s) => <button key={s} onClick={() => p.setSpeed(s)} className={`btn ${s === p.speed ? 'btn-on' : ''}`}>{s}x</button>)}{/* One button per speed. */}
@@ -70,9 +70,9 @@ export default function Replay() { // The page.
               <select value={mode} onChange={(e) => setMode(e.target.value as Mode)} className="ml-auto px-2 py-1.5 text-[13px]">{/* Mode menu. */}
                 <option value="browser">Browser replay</option>{/* Play from the exported files. */}
                 <option value="live">Live API (WebSocket)</option>{/* Stream from the local API. */}
-              </select>
+              </select> // End: mode menu.
             )}
-          </div>
+          </div>{/* End: controls. */}
           <input type="range" min={0} max={p.duration} step={1} value={f?.t ?? 0} // Time slider.
             onChange={(e) => p.seek(Number(e.target.value))} className="w-full" aria-label="Race time" />{/* Seek bar. */}
           <div className="relative h-1.5 overflow-hidden bg-neutral-900" title="Yellow, safety car, virtual safety car and red flag periods">{/* Flag periods under the slider. */}
@@ -80,18 +80,18 @@ export default function Replay() { // The page.
               style={{ left: `${(y.t_start / p.duration) * 100}%`, width: `${Math.max(0.15, (((y.t_end ?? p.duration) - y.t_start) / p.duration) * 100)}%` }} />)}{/* placed by their time. */}
             {source.status.map((s, i) => ( // One mark per flag period:
               <div key={i} className={`absolute h-full ${FLAG[s.status] ?? 'bg-neutral-600'}`} title={s.status} // coloured by flag,
-                style={{ left: `${(s.t_start / p.duration) * 100}%`, width: `${Math.max(0.3, (((s.t_end ?? p.duration) - s.t_start) / p.duration) * 100)}%` }} />// placed and sized by its time.
+                style={{ left: `${(s.t_start / p.duration) * 100}%`, width: `${Math.max(0.3, (((s.t_end ?? p.duration) - s.t_start) / p.duration) * 100)}%` }} />// placed and sized by its time. // Placed and sized by its time.
             ))}
-          </div>
+          </div>{/* End: flag periods under the slider. */}
           <p className="text-xs text-neutral-500">{real ? '' : 'Schematic oval: this circuit has no outline yet. '}Car places on the map are estimated from lap timing{source.status.some((s) => s.status === 'SC') && ', and the safety car (SC) is drawn just ahead of the leader'}.</p>{/* Accuracy note. */}
-        </section>
+        </section>{/* End: the map column. */}
         <section aria-label="Timing">{/* The timing list. */}
           <div className="label flex gap-2 border-b-2 border-ink pb-2">{/* Column heads. */}
             <span className="w-5 text-right">P</span><span className="ml-1 w-7 text-right">No</span><span className="ml-5">Driver</span>{/* Place, number, driver... */}
             <span className="est ml-auto w-14 text-right">Gap</span><span className="est w-12 text-right">Int</span>{/* ...gap, interval (estimated)... */}
             <span className="hidden w-8 text-right sm:block">Lap</span>{/* ...lap (no room on phones)... */}
             {full && <><span className="w-12 text-right">Tyre</span><span className="w-6 text-right">Pit</span></>}{/* ...tyre and stops, if this race has them. */}
-          </div>
+          </div>{/* End: column heads. */}
           <ol className="text-sm">{/* One row per car. */}
             {f?.cars.map((c, i) => ( // Each car.
               <li key={c.number} className="border-b border-line">{/* Ruled row. */}
@@ -108,14 +108,14 @@ export default function Replay() { // The page.
                   {full && <><span className="flex w-12 items-center justify-end gap-1 text-xs opacity-80">{/* Tyre and its age in laps. */}
                     {extra[i]?.tyreAge ?? ''}{/* Tyre age. */}
                     <span className={`h-3 w-3 rounded-full ring-1 ring-black ${TYRE[c.tyre ?? ''] ?? 'bg-neutral-600'}`} title={c.tyre ?? 'unknown'} />{/* Tyre colour. */}
-                  </span>
+                  </span>{/* End: tyre and its age in laps. */}
                   <span className="w-6 text-right text-xs opacity-70">{extra[i]?.stops ?? ''}</span></>}{/* Pit stops so far. */}
-                </button>
-              </li>
+                </button>{/* End: tap to pick on the map. */}
+              </li> // End: ruled row.
             ))}
-          </ol>
-        </section>
-      </div>
-    </div>
+          </ol>{/* End: one row per car. */}
+        </section>{/* End: the timing list. */}
+      </div>{/* End: phones. */}
+    </div> // End: space between the blocks.
   )
 }

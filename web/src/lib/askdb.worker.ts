@@ -16,11 +16,11 @@ async function open(): Promise<Database> { // Downloads and opens the database.
 }
 
 onmessage = async (e: MessageEvent<string | Scenario>) => { // The page sends the SQL ('' = only get ready) or a what-if.
-  try {
+  try { // The SQL may be wrong.
     db ??= open() // First time: download.
     const ready = await db // Wait until it is open.
     postMessage({ done: typeof e.data === 'object' ? evidence(ready, e.data) : e.data ? runSql(ready, e.data) : [] }) // Do the work and send the result back.
-  } catch (err) {
+  } catch (err) { // It was: send the reason back.
     if (!e.data) db = null // The download failed: try again next time.
     postMessage({ problem: err instanceof Error ? err.message : String(err) }) // Send the reason back.
   }

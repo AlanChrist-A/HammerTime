@@ -15,7 +15,7 @@ interface Report { // The parts of report.json this page shows.
 
 const FEATURE: Record<string, string> = { brake_point_m: 'Braking point', throttle_pickup_m: 'Throttle pick-up point', coasting_share: 'Time coasting', // Plain names
   full_throttle_share: 'Time at full throttle', throttle_wobble: 'Throttle steadiness', min_corner_speed_kmh: 'Slowest corner speed', // for the ablation rows.
-  fingerprint: 'Driver fingerprint', recent: 'Recent laps' }
+  fingerprint: 'Driver fingerprint', recent: 'Recent laps' } // The rest of the names.
 const ms = (s: number) => `${(s * 1000).toFixed(1)} ms` // Seconds -> "1.1 ms".
 const MODELS: Record<string, string> = { B0: 'Last lap time', B1: 'Average of last 3 laps', M0: 'LightGBM, no style features', M1: 'LightGBM + style features' } // Plain names.
 
@@ -32,9 +32,9 @@ function GainBar({ label, r }: { label: string; r: Range }) { // One row: a rang
         <rect x={50} width={0.15} height={16} fill="#8d887d" />{/* Zero line. */}
         <rect x={at(r.low)} width={at(r.high) - at(r.low)} y={4} height={8} fill={sure ? '#e10600' : '#8d887d'} />{/* 95% range. */}
         <rect x={at(g)} width={0.35} height={16} fill="#fff" />{/* The estimate. */}
-      </Chart>
+      </Chart>{/* End: the bar. */}
       <span className="text-right">{ms(g)}</span>{/* and its value in ms. */}
-    </div>
+    </div> // End: label | bar | number.
   )
 }
 
@@ -50,9 +50,9 @@ export default function CoreResult() { // The page.
       <section>{/* The question. */}
         <p className="text-neutral-300">{/* What was asked and tested: */}
           Question: do driving-style features (braking point, throttle pick-up, coasting…) help predict the next lap time?
-          Tested walk-forward on {r.rows.toLocaleString()} laps from {r.weekends} race weekends, each predicted using only earlier data.
-        </p>
-      </section>
+          Tested walk-forward on {r.rows.toLocaleString()} laps from {r.weekends} race weekends, each predicted using only earlier data.{/* How it was tested. */}
+        </p>{/* End: what was asked and tested. */}
+      </section>{/* End: the question. */}
       {r.locked && ( // The one-time score on the sealed races, if opened.
         <section className="border-t-2 border-ink pt-4">{/* Under a heavy rule: the headline result. */}
           <h2 className="display text-3xl">Sealed races (scored once, {r.locked.opened_on})</h2>{/* Heading. */}
@@ -62,11 +62,11 @@ export default function CoreResult() { // The page.
               <tr key={m} className="border-t border-line">{/* Ruled row. */}
                 <td className="w-10 py-1.5 font-semibold">{m}</td><td className="text-neutral-400">{MODELS[m] ?? m}</td>{/* Code and plain name. */}
                 <td className="text-right font-semibold">{v.toFixed(3)} s</td>{/* Its error. */}
-              </tr>
+              </tr> // End: ruled row.
             ))}
-          </tbody></table>
+          </tbody></table>{/* End: the table. */}
           <div className="mt-4"><GainBar label="Style gain" r={r.locked.gain} /></div>{/* The gain and its range. */}
-        </section>
+        </section> // End: under a heavy rule.
       )}
       <section className="border-t border-ink/60 pt-4">{/* Error table box. */}
         <h2 className="display mb-3 text-3xl">Walk-forward: average error per lap (lower is better)</h2>{/* Its title. */}
@@ -76,10 +76,10 @@ export default function CoreResult() { // The page.
               <td className="py-1">{m}</td><td className="text-neutral-400">{MODELS[m] ?? m}</td>{/* its code and name, */}
               <td className="text-right">{v.mae?.toFixed(3)} s</td>{/* and its error. */}
               <td className="text-right text-xs text-neutral-500">{/* 95% range. */}{v.low.toFixed(3)}–{v.high.toFixed(3)}</td>
-            </tr>
+            </tr> // End: the row.
           ))}
         </tbody></table>{/* End of table. */}
-      </section>
+      </section>{/* End: error table box. */}
       <section className="space-y-2 border-t border-ink/60 pt-4">{/* Gain box. */}
         <h2 className="display text-3xl">Gain from style features (M0 error − M1 error)</h2>{/* Its title. */}
         <p className="text-xs text-neutral-500">White line = estimate; bar = 95% range. Red bar = clearly above or below zero; grey = could be zero.</p>{/* How to read the bars. */}
@@ -88,12 +88,12 @@ export default function CoreResult() { // The page.
         {r.by_season.map((s) => <GainBar key={s.season} label={String(s.season)} r={s} />)}{/* One bar per season. */}
         {r.by_compound.map((s) => <GainBar key={s.compound} label={s.compound ?? ''} r={s} />)}{/* One bar per tyre. */}
         {r.by_session.map((s) => <GainBar key={s.session} label={s.session === 'R' ? 'Races' : 'Sprints'} r={s} />)}{/* Races vs Sprints. */}
-      </section>
+      </section>{/* End: gain box. */}
       <section className="space-y-2 border-t border-ink/60 pt-4">{/* Ablation box. */}
         <h2 className="display text-3xl">Ablation: gain when each feature is removed</h2>{/* Its title. */}
         {Object.entries(r.ablation).map(([k, v]) => <GainBar key={k} label={FEATURE[k.replace('M1_no_', '')] ?? k.replace('M1_no_', '')} r={v} />)}{/* One bar per removed feature. */}
-      </section>
-    </div>
-    </Page>
+      </section>{/* End: ablation box. */}
+    </div>{/* End: readable width. */}
+    </Page> // End: programme page with its number.
   )
 }

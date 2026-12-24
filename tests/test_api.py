@@ -32,45 +32,45 @@ def no_official_results(monkeypatch):  # The tiny race is made up, so the real o
 def db(tmp_path):  # tmp_path = an empty temporary folder pytest gives us.
     path = tmp_path / "w.duckdb"  # The test database file.
     c = duckdb.connect(str(path))  # Writable here, only to build it.
-    c.execute(f"""
-        create table dim_event as select 1 as meeting_key, 2026 as season, 1 as round, 'Test GP' as meeting_name,
-            'Test' as circuit_short_name, 'Race' as circuit_type, 'Nowhere' as country_name, 'Test' as location,
-            timestamptz '{T0}' as date_start, timestamptz '{T0}' as date_end;
-        create table dim_session as select * from (values (100, 2026, 1, 'R', 'Race', 1, 'Test', 'Nowhere', timestamptz '{T0}', timestamptz '{T0}', 5000.0))
-            t(session_key, season, round, session, session_name, meeting_key, circuit_short_name, country_name, date_start, date_end, track_length_m);
-        create table dim_driver as select * from (values (2026, 1, 'AAA', 'A A', 'Team', 'ffffff'), (2026, 2, 'BBB', 'B B', 'Team', '000000'))
-            t(season, driver_number, name_acronym, full_name, team_name, team_colour);
+    c.execute(f"""  -- A tiny database with the same tables as the real one.
+        create table dim_event as select 1 as meeting_key, 2026 as season, 1 as round, 'Test GP' as meeting_name,  -- one race weekend
+            'Test' as circuit_short_name, 'Race' as circuit_type, 'Nowhere' as country_name, 'Test' as location,  -- where it was
+            timestamptz '{T0}' as date_start, timestamptz '{T0}' as date_end;  -- start and end
+        create table dim_session as select * from (values (100, 2026, 1, 'R', 'Race', 1, 'Test', 'Nowhere', timestamptz '{T0}', timestamptz '{T0}', 5000.0))  -- one race on a 5 km track
+            t(session_key, season, round, session, session_name, meeting_key, circuit_short_name, country_name, date_start, date_end, track_length_m);  -- the column names
+        create table dim_driver as select * from (values (2026, 1, 'AAA', 'A A', 'Team', 'ffffff'), (2026, 2, 'BBB', 'B B', 'Team', '000000'))  -- two drivers
+            t(season, driver_number, name_acronym, full_name, team_name, team_colour);  -- the column names
         -- Two drivers, two 100 s laps each; BBB is 0.5 s behind AAA.
         create table fct_lap as select 100 as session_key, 2026 as season, 1 as round, 'R' as session, d as driver_number, n as lap_number,
-            'Team' as team_name, timestamptz '{T0}' + to_seconds((n - 1) * 100 + (d - 1) * 0.5) as lap_start,
-            timestamptz '{T0}' + to_seconds(n * 100 + (d - 1) * 0.5) as lap_end, 100.0 as lap_duration,
-            30.0 + d as duration_sector_1, 40.0 as duration_sector_2, 30.0 - d as duration_sector_3, 300 as i1_speed, 300 as i2_speed,
-            300 as st_speed, false as is_pit_out_lap, false as is_pit_in_lap, 1 as stint_number, 'SOFT' as compound,
-            n as tyre_age_laps, n as lap_in_stint, false as under_neutralisation, false as under_yellow, 0 as frozen_samples,
-            0.0 as max_power_kw, false as has_glitch, true as is_clean
-            from range(1, 3) a(d), range(1, 3) b(n);
-        create table fct_position as select * from (values (100, 1, timestamptz '{T0}', 1), (100, 2, timestamptz '{T0}', 2),
-            (100, 2, timestamptz '{T0}' + interval 150 second, 1), (100, 1, timestamptz '{T0}' + interval 150 second, 2))
-            t(session_key, driver_number, changed_at, position);
-        create table fct_track_status as select 100 as session_key, 'SC' as status, null::bigint as sector,
-            timestamptz '{T0}' + interval 50 second as period_start, timestamptz '{T0}' + interval 60 second as period_end, 10.0 as duration_s,
-            timestamptz '{T0}' + interval 58 second as called_in_at
-            union all select 100, 'DOUBLE YELLOW', 7, timestamptz '{T0}' + interval 10 second, timestamptz '{T0}' + interval 20 second, 10.0, null
-            union all select 100, 'RED', null, timestamptz '{T0}' + interval 70 second, timestamptz '{T0}' + interval 75 second, 5.0, null;
-        create table fct_race_event as select 100 as session_key, 'BLUE' as kind, 2::bigint as driver_number,
-            timestamptz '{T0}' + interval 30 second as happened_at, null::timestamptz as ends_at, null::varchar as detail
-            union all select 100, 'RESTART', null, timestamptz '{T0}' + interval 90 second, timestamptz '{T0}' + interval 95 second, 'rolling';
-        create table fct_stint as select 100 as session_key, 2026 as season, 1 as round, 'R' as session, d as driver_number, 1 as stint_number,
-            'SOFT' as compound, 1 as lap_start, 2 as lap_end, 2 as stint_laps, 0 as tyre_age_at_start from range(1, 3) a(d);
-        create table fct_corner as select 100 as session_key, d::int as driver_number, 1 as lap_number, 1 as corner, 500 as corner_distance_m,
-            100.0 + d as min_speed_kmh, 0 as min_speed_offset_m, 400 as brake_start_m, 600 as full_throttle_m from range(1, 3) a(d);
-        create table fct_weather as select 100 as session_key, timestamptz '{T0}' as minute, 20.0 as air_temperature, 30.0 as track_temperature,
-            50.0 as humidity, 1000.0 as pressure, 0 as rainfall, 1.0 as wind_speed, 90.0 as wind_direction;
-        create table fct_telemetry_dist as select 100 as session_key, d as driver_number, n as lap_number, x * 10 as distance_m,
-            200.0 + d as speed, 100.0 as throttle, 0 as brake, 7 as n_gear, 11000 as rpm, 0::smallint as drs
+            'Team' as team_name, timestamptz '{T0}' + to_seconds((n - 1) * 100 + (d - 1) * 0.5) as lap_start,  -- car 2 starts half a second after car 1
+            timestamptz '{T0}' + to_seconds(n * 100 + (d - 1) * 0.5) as lap_end, 100.0 as lap_duration,  -- every lap takes 100 seconds
+            30.0 + d as duration_sector_1, 40.0 as duration_sector_2, 30.0 - d as duration_sector_3, 300 as i1_speed, 300 as i2_speed,  -- three sectors that add up to 100
+            300 as st_speed, false as is_pit_out_lap, false as is_pit_in_lap, 1 as stint_number, 'SOFT' as compound,  -- no pit stops, one set of soft tyres
+            n as tyre_age_laps, n as lap_in_stint, false as under_neutralisation, false as under_yellow, 0 as frozen_samples,  -- no flags and no broken readings
+            0.0 as max_power_kw, false as has_glitch, true as is_clean  -- every lap is clean
+            from range(1, 3) a(d), range(1, 3) b(n);  -- two drivers, two laps each
+        create table fct_position as select * from (values (100, 1, timestamptz '{T0}', 1), (100, 2, timestamptz '{T0}', 2),  -- car 1 leads at first
+            (100, 2, timestamptz '{T0}' + interval 150 second, 1), (100, 1, timestamptz '{T0}' + interval 150 second, 2))  -- car 2 takes the lead after 150 seconds
+            t(session_key, driver_number, changed_at, position);  -- the column names
+        create table fct_track_status as select 100 as session_key, 'SC' as status, null::bigint as sector,  -- one safety car
+            timestamptz '{T0}' + interval 50 second as period_start, timestamptz '{T0}' + interval 60 second as period_end, 10.0 as duration_s,  -- out from 50 to 60 seconds
+            timestamptz '{T0}' + interval 58 second as called_in_at  -- called in at 58 seconds
+            union all select 100, 'DOUBLE YELLOW', 7, timestamptz '{T0}' + interval 10 second, timestamptz '{T0}' + interval 20 second, 10.0, null  -- a double yellow in sector 7
+            union all select 100, 'RED', null, timestamptz '{T0}' + interval 70 second, timestamptz '{T0}' + interval 75 second, 5.0, null;  -- and a red flag
+        create table fct_race_event as select 100 as session_key, 'BLUE' as kind, 2::bigint as driver_number,  -- a blue flag for car 2
+            timestamptz '{T0}' + interval 30 second as happened_at, null::timestamptz as ends_at, null::varchar as detail  -- shown at 30 seconds
+            union all select 100, 'RESTART', null, timestamptz '{T0}' + interval 90 second, timestamptz '{T0}' + interval 95 second, 'rolling';  -- and a rolling restart
+        create table fct_stint as select 100 as session_key, 2026 as season, 1 as round, 'R' as session, d as driver_number, 1 as stint_number,  -- one stint per driver
+            'SOFT' as compound, 1 as lap_start, 2 as lap_end, 2 as stint_laps, 0 as tyre_age_at_start from range(1, 3) a(d);  -- soft tyres for both laps
+        create table fct_corner as select 100 as session_key, d::int as driver_number, 1 as lap_number, 1 as corner, 500 as corner_distance_m,  -- one corner, 500 m into the lap
+            100.0 + d as min_speed_kmh, 0 as min_speed_offset_m, 400 as brake_start_m, 600 as full_throttle_m from range(1, 3) a(d);  -- car 2 is 1 km/h faster there
+        create table fct_weather as select 100 as session_key, timestamptz '{T0}' as minute, 20.0 as air_temperature, 30.0 as track_temperature,  -- one weather reading
+            50.0 as humidity, 1000.0 as pressure, 0 as rainfall, 1.0 as wind_speed, 90.0 as wind_direction;  -- dry, with a light wind
+        create table fct_telemetry_dist as select 100 as session_key, d as driver_number, n as lap_number, x * 10 as distance_m,  -- telemetry every 10 metres
+            200.0 + d as speed, 100.0 as throttle, 0 as brake, 7 as n_gear, 11000 as rpm, 0::smallint as drs  -- steady speed at full throttle
             from range(1, 3) a(d), range(1, 3) b(n), range(0, 61) c(x);  -- 0 to 600 m, past the corner at 500 m
-        create table fct_lap_style as select 100 as session_key, 1 as driver_number, 1 as lap_number, 1.0 as brake_point_m,
-            1.0 as throttle_pickup_m, 1.0 as min_corner_speed_kmh, 0.1 as coasting_share, 0.6 as full_throttle_share, 0.1 as throttle_wobble;
+        create table fct_lap_style as select 100 as session_key, 1 as driver_number, 1 as lap_number, 1.0 as brake_point_m,  -- driving style of one lap
+            1.0 as throttle_pickup_m, 1.0 as min_corner_speed_kmh, 0.1 as coasting_share, 0.6 as full_throttle_share, 0.1 as throttle_wobble;  -- made-up values
     """)  # Every gold table, with just enough rows.
     c.close()  # Done writing.
     return path  # Tests open it read-only.

@@ -224,7 +224,7 @@ def write_old_outlines(con) -> int:  # Saves one outline per race before 2023; r
     telemetry = {}  # Layout -> x and y of one real lap.
     for r in pl.read_parquet(lab("dim/sessions.parquet")).filter((pl.col("session_type") == "R") & pl.col("year").is_between(FIRST, LAST) & pl.col("has_telemetry")).iter_rows(named=True):  # 2018-2022.
         name = layout[(r["year"], r["round"])]  # Its layout.
-        best = con.execute("""select d.name_acronym, l.lap_number from fct_lap l join dim_driver d using (season, driver_number)
+        best = con.execute("""select d.name_acronym, l.lap_number from fct_lap l join dim_driver d using (season, driver_number)  -- the driver and lap of the fastest clean lap
                               where l.session_key = ? and l.is_clean order by l.lap_duration limit 1""", [keys(r["year"], r["round"])[1]]).fetchone()  # The fastest clean lap.
         if name in telemetry or best is None:  # Have this layout, or no clean lap in this race.
             continue  # Next race.

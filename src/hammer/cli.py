@@ -221,7 +221,7 @@ def update(deploy: bool = typer.Option(True, help="Upload the website at the end
     try:  # Recaps need Gemini or Ollama; the rest of the update must not fail without it.
         recaps(force=False)  # Only races without a recap.
     except Exception as e:  # No connection, or Ollama not running.
-        typer.echo(f"recaps skipped: {e}")
+        typer.echo(f"recaps skipped: {e}")  # Say why, and carry on.
     if deploy:  # Upload the website to Cloudflare.
         subprocess.run("npm run deploy", shell=True, cwd=PROJECT_ROOT / "web", check=True)  # check=True: stop with an error if the upload fails.
     try:  # Back up the lake to Google Drive; skipped if rclone is not set up.

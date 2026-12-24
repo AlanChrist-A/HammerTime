@@ -5,4 +5,4 @@ select {{ columns | join(', ') }}, count(*) as copies  -- the key and how many t
 from {{ model }}  -- the table being tested
 group by {{ columns | join(', ') }}  -- one group per key
 having count(*) > 1  -- keep only keys that appear more than once = failures
-{% endtest %}
+{% endtest %}  {# End of the test. #}

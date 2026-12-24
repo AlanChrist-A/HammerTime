@@ -1,5 +1,6 @@
 // WHAT: the instructions Gemini gets with every question: which tables exist, how to use them, and two worked examples.
 // WHY: Gemini only writes the SQL. The numbers always come from our own data, so it cannot make them up.
+// READING IT: the text between the backquotes is sent to Gemini exactly as it is, so it holds no code comments. It is plain English.
 // CAREFUL: the tables are made by src/hammer/api/askdb.py. Change a column there and you must change it here too.
 
 export const PROMPT = `You turn a question about Formula 1 races into ONE SQLite SELECT query on this database. It covers races from 2000 to 2026.

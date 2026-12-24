@@ -32,11 +32,11 @@ export default function Home() { // The page.
         {cover ? <Cover ev={cover} total={races.length} /> : <Status error={years.error || list.error} what="season" />}{/* The cover, or loading. */}
         <Timetable years={years.data ?? []} shown={shown} races={races} cover={cover} // The rounds as tabs:
           onYear={(y) => { setYear(y); setPick(null) }} onRace={(ev) => setPick(ev.meeting_key)} />{/* a new season starts on its newest race. */}
-      </div>
+      </div>{/* End: the cover and its tabs belong together. */}
       {shown && <RaceIndex year={shown} list={list.data ?? []} />}{/* Every race of the season. */}
       <Result />{/* The ML finding. */}
       <Making />{/* How the data is made. */}
-    </div>
+    </div> // End: big gaps between the programme's sections.
   )
 }
 
@@ -79,28 +79,28 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
   return ( // The cover:
     <section className="grid gap-x-10 gap-y-6 lg:min-h-[calc(100svh-14rem)] lg:grid-cols-[auto_minmax(0,1fr)_300px]">{/* Name | map | running order. */}
       <h1 className="display text-6xl lg:self-start lg:whitespace-nowrap lg:text-[length:var(--s)] lg:[writing-mode:vertical-rl] lg:rotate-180" style={{ '--s': size } as CSSProperties}>{/* The circuit, set down the edge from the top. */}
-        {name}
-      </h1>
+        {name}{/* The circuit's name. */}
+      </h1>{/* End: the circuit, set down the edge from the top. */}
       <div className="flex min-w-0 flex-col">{/* The map column. */}
         <div className="flex flex-wrap items-center justify-between gap-x-4">{/* Issue line on the left, race control on the right. */}
           <p className="pageno">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
           <RaceMessage frame={f} track={data.data?.[1] ?? null} className="text-xl" />{/* "Safety car deployed", "Yellow flag: Turn 4" and so on. */}
-        </div>
+        </div>{/* End: issue line on the left, race control on the right. */}
         <div key={key} className="fold unfold my-4 flex flex-1 flex-col justify-center border-y border-line">{/* The fold-out map; key = re-unfold per race. */}
           {source // Loaded?
-            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors} maxHeight={mapHeight}
+            ? <TrackMap points={points} frame={f} colours={source.colours} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors} maxHeight={mapHeight} // The map, with cars and flags.
                 action={<Link to={`/replay/${key}`} className="btn btn-red w-full whitespace-nowrap py-3">Watch this race</Link>} /> // The race, playing, with the one main action in an empty corner.
             : <div className="grid min-h-[320px] place-items-center" style={{ height: mapHeight }}><Status error={data.error} what="race" /></div>}{/* Loading. */}
-        </div>
+        </div>{/* End: the fold-out map. */}
         <p className="text-[15px] leading-relaxed text-neutral-300">{/* What this is, in one sentence. */}
           Every Formula 1 race since 2000, replayed lap by lap from public timing data, with the tools to see where it was won.
-        </p>
-      </div>
+        </p>{/* End: what this is, in one sentence. */}
+      </div>{/* End: the map column. */}
       <aside className="min-w-0">{/* The running order, like a programme's entry list. */}
         <div className="flex items-baseline justify-between border-b-2 border-ink pb-2">{/* Its heading. */}
           <span className="label text-ink">Running order</span>{/* What it is. */}
           <span className="label">Lap {lap}{ev.race_laps ? ` / ${ev.race_laps}` : ''}</span>{/* Leader's lap. */}
-        </div>
+        </div>{/* End: its heading. */}
         <ol>{/* One row per car. */}
           {cars.slice(0, 12).map((c, i) => ( // The first twelve fill the column.
             <li key={c.number} className={`flex items-center gap-3 border-b border-line py-[7px] ${c.status === 'stopped' ? 'opacity-40' : ''}`}>{/* One car. */}
@@ -109,17 +109,17 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: source?.colours.get(c.driver) ?? '#aaa599' }} />{/* Team dot (same as the map). */}
               <span className="text-sm font-semibold">{c.driver}</span>{/* Driver code. */}
               <span className="est ml-auto text-xs text-neutral-400">{i ? gaps[i]?.gap : 'Leader'}</span>{/* Gap (estimated). */}
-            </li>
+            </li> // End: one car.
           ))}
-        </ol>
+        </ol>{/* End: one row per car. */}
         <p className="mt-3 text-xs text-neutral-500"><span className="est">Dashed</span> figures and car places on the map are estimated from lap timing.</p>{/* Honest note. */}
-      </aside>
-    </section>
+      </aside>{/* End: the running order, like a programme's entry list. */}
+    </section> // End: name | map | running order.
   )
 }
 
 function Timetable({ years, shown, races, cover, onYear, onRace }: { // The season's rounds as tabs along the foot of the cover.
-  years: number[]; shown: number | null; races: RaceEvent[]; cover?: RaceEvent; onYear: (y: number) => void; onRace: (ev: RaceEvent) => void }) {
+  years: number[]; shown: number | null; races: RaceEvent[]; cover?: RaceEvent; onYear: (y: number) => void; onRace: (ev: RaceEvent) => void }) { // What it needs from the page.
   return ( // The season on the left, one tab per round on the right.
     <nav aria-label="Season and round" className="flex flex-col gap-3 border-t-2 border-ink pt-3 lg:flex-row lg:items-stretch">{/* Tabs row. */}
       <YearPicker years={years} year={shown} onYear={onYear} />{/* Season menu. */}
@@ -130,11 +130,11 @@ function Timetable({ years, shown, races, cover, onYear, onRace }: { // The seas
               className={`btn h-full w-full flex-col !items-start !px-2 ${ev === cover ? 'btn-on' : 'border-line'}`}>{/* Chosen: printed solid. */}
               <span className="display text-lg">{ev.round}</span>{/* Round number. */}
               <span className="hidden text-[10px] uppercase tracking-wider opacity-70 xl:block">{ev.circuit_short_name.slice(0, 3)}</span>{/* Short circuit name. */}
-            </button>
-          </li>
+            </button>{/* End: put this race on the cover. */}
+          </li> // End: one tab.
         ))}
-      </ol>
-    </nav>
+      </ol>{/* End: one tab per round. */}
+    </nav> // End: tabs row.
   )
 }
 
@@ -144,7 +144,7 @@ function RaceIndex({ year, list }: { year: number; list: RaceEvent[] }) { // Eve
       <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">{/* Heading over a heavy rule. */}
         <h2 className="display text-5xl sm:text-6xl">The {year} season</h2>{/* The heading. */}
         <Link to={`/season/${year}`} className="text-sm text-neutral-400 underline decoration-neutral-700 hover:text-ink">Season standings and pace</Link>{/* The dashboard. */}
-      </div>
+      </div>{/* End: heading over a heavy rule. */}
       <ol>{/* One row per weekend. */}
         {list.map((ev) => { // Each weekend.
           const key = raceKey(ev) // Its race, if in the data.
@@ -154,11 +154,11 @@ function RaceIndex({ year, list }: { year: number; list: RaceEvent[] }) { // Eve
               <span className="flex w-[4.5rem] shrink-0 items-center gap-2 sm:w-28">{/* Tier 1: the winner. */}
                 {ev.winner && <span className="h-3 w-3 rounded-full" style={{ background: `#${ev.winner_colour ?? 'aaa599'}` }} />}{/* Team dot. */}
                 <span className="display text-2xl sm:text-3xl">{ev.winner ?? "—"}</span>{/* Winner's code. */}
-              </span>
+              </span>{/* End: tier 1: the winner. */}
               <span className="min-w-0 flex-1">{/* Tier 2: the Grand Prix. */}
                 <span className="block truncate text-[15px] font-semibold text-ink">{ev.meeting_name}</span>{/* Race name. */}
                 <span className="block truncate text-xs text-neutral-500">{ev.circuit_short_name}, {ev.country_name}</span>{/* Place. */}
-              </span>
+              </span>{/* End: tier 2: the Grand Prix. */}
               <span className="hidden w-40 text-right text-xs text-neutral-400 sm:block">{ev.race_laps ? `${ev.race_laps} laps · ` : ''}{dateText(ev.date)}</span>{/* Tier 3: one stat. */}
               <svg viewBox="0 0 8 14" className="h-3.5 w-6 shrink-0 stroke-neutral-600 transition-transform group-hover:translate-x-1 group-hover:stroke-hammer" fill="none" strokeWidth="1.25" aria-hidden><path d="M1 1l6 6-6 6" /></svg>{/* Chevron: opens the replay. */}
             </>
@@ -168,11 +168,11 @@ function RaceIndex({ year, list }: { year: number; list: RaceEvent[] }) { // Eve
               {key // Has a race?
                 ? <Link to={`/replay/${key}`} className="group flex items-center gap-3 py-3 sm:gap-5 transition-colors hover:bg-neutral-950">{body}</Link> // Opens its replay.
                 : <div className="flex items-center gap-3 py-3 opacity-40 sm:gap-5">{body}</div>}{/* No race data: faded. */}
-            </li>
+            </li> // End: ruled.
           )
         })}
-      </ol>
-    </section>
+      </ol>{/* End: one row per weekend. */}
+    </section> // End: its block.
   )
 }
 
@@ -191,9 +191,9 @@ function Result() { // The one ML question and its honest answer.
           The question was fixed before any modelling, and the last six races of 2026 were sealed until the model was frozen.
           On those races the model beats both simple guesses, but adding how each driver brakes, steers and uses the throttle
           changes the error by {locked ? ms(locked.gain.gain) : '…'} per lap{locked ? `, with a 95% range of ${ms(locked.gain.low)} to ${ms(locked.gain.high)}` : ''}. That range includes zero.
-        </p>
+        </p>{/* End: plain explanation. */}
         <Link to="/results" className="inline-block text-sm text-ink underline decoration-hammer decoration-2">Read the full result</Link>{/* Details. */}
-      </div>
+      </div>{/* End: the words. */}
       <table className="w-full self-end text-sm">{/* Error per model on the sealed races. */}
         <thead><tr className="label border-b-2 border-ink text-left"><th className="py-2 font-medium">Model</th><th className="py-2 text-right font-medium">Average miss per lap</th></tr></thead>{/* Column heads. */}
         <tbody>{/* One row per model. */}
@@ -201,22 +201,22 @@ function Result() { // The one ML question and its honest answer.
             <tr key={k} className="border-b border-line">{/* Ruled row. */}
               <td className="py-3"><span className="mr-3 text-xs text-neutral-500">{k}</span>{name}</td>{/* Name. */}
               <td className={`display py-3 text-right text-3xl ${k === 'M1' ? 'text-ink' : 'text-neutral-400'}`}>{locked ? `${locked.mae[k].toFixed(3)} s` : '…'}</td>{/* Error. */}
-            </tr>
+            </tr> // End: ruled row.
           ))}
-        </tbody>
+        </tbody>{/* End: one row per model. */}
         <caption className="caption-bottom pt-3 text-left text-xs text-neutral-500">Scored once, on {locked?.opened_on ?? '…'}, on the six sealed races of 2026.</caption>{/* When. */}
-      </table>
-    </section>
+      </table>{/* End: error per model on the sealed races. */}
+    </section> // End: under a heavy rule.
   )
 }
 
 const STAGES: [string, string][] = [ // How the data is made, in order: name and one fact each.
-  ['Sources', 'Free public data: lap times from 2000 (Jolpica), full timing and car telemetry from 2018 (TracingInsights, OpenF1).'],
-  ['Bronze', 'Raw downloads kept as they arrived, so any step can be rebuilt.'],
-  ['Silver', 'Cleaned with Polars; Pandera rules stop the build on bad rows.'],
-  ['Gold', 'dbt models on DuckDB, each with data tests.'],
-  ['Model', 'LightGBM trained walk-forward: it never sees a race before predicting it.'],
-  ['This site', 'Static files and a browser replay; new races added every Monday.'],
+  ['Sources', 'Free public data: lap times from 2000 (Jolpica), full timing and car telemetry from 2018 (TracingInsights, OpenF1).'], // Where it comes from.
+  ['Bronze', 'Raw downloads kept as they arrived, so any step can be rebuilt.'], // Step 1: keep it raw.
+  ['Silver', 'Cleaned with Polars; Pandera rules stop the build on bad rows.'], // Step 2: clean it.
+  ['Gold', 'dbt models on DuckDB, each with data tests.'], // Step 3: make tables.
+  ['Model', 'LightGBM trained walk-forward: it never sees a race before predicting it.'], // Step 4: predict.
+  ['This site', 'Static files and a browser replay; new races added every Monday.'], // Step 5: show it.
 ]
 
 function Making() { // The pipeline, as one ruled row of stages.
@@ -228,10 +228,10 @@ function Making() { // The pipeline, as one ruled row of stages.
           <li key={name} className="border-t border-ink/60 pt-3 lg:pr-5">{/* Ruled. */}
             <div className="flex items-baseline gap-2"><span className="text-xs text-neutral-500">{i + 1}</span><span className="display text-2xl">{name}</span></div>{/* Step and name. */}
             <p className="mt-2 text-[13px] leading-relaxed text-neutral-400">{fact}</p>{/* What happens there. */}
-          </li>
+          </li> // End: ruled.
         ))}
-      </ol>
+      </ol>{/* End: six stages. */}
       <p className="mt-8 text-sm"><a href="https://github.com/AlanChrist-A/HammerTime" className="text-ink underline decoration-hammer decoration-2">Read the code and the tests on GitHub</a></p>{/* Proof. */}
-    </section>
+    </section> // End: under a heavy rule.
   )
 }

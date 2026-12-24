@@ -3,7 +3,7 @@ import initSqlJs from 'sql.js' // SQLite.
 import { expect, it } from 'vitest' // Test tools.
 import { runSql } from './sql' // The code under test.
 
-it('reads rows, knows median, stops at 500 rows and refuses every change', async () => {
+it('reads rows, knows median, stops at 500 rows and refuses every change', async () => { // Test: the checked way to run a search.
   const db = new (await initSqlJs()).Database() // An empty database.
   db.run('create table t(x); insert into t values (1), (9), (2), (null)') // Four values.
   expect(runSql(db, 'select median(x) as m from t')).toEqual([{ m: 2 }]) // The middle of 1, 2, 9.

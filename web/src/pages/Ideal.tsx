@@ -30,15 +30,15 @@ export default function Ideal() { // The page.
             {dream.sectors.map((x, i) => ( // ...each sector:
               <span key={i}>{i ? ' + ' : ''}S{i + 1} {x.time.toFixed(3)} ({x.driver})</span> // S1 time (who) + ...
             ))}
-          </p>
+          </p>{/* End: one line. */}
           <p className="text-neutral-400">Fastest real lap: {lapTime(realBest)}, so the dream lap is {(realBest - dream.total).toFixed(3)} s quicker.</p>{/* How far it is from the fastest real lap. */}
-        </section>
+        </section> // End: dream lap box.
       )}
       <section className="overflow-x-auto border-t border-ink/60 pt-4">{/* Table box. */}
         <table className="w-full text-right text-sm">{/* The table. */}
           <thead className="text-xs text-neutral-400">{/* Column titles. */}
             <tr><th className="text-left">Driver</th><th>S1</th><th>S2</th><th>S3</th><th>Ideal lap</th><th>Real best</th><th className="w-1/4 text-left pl-4">Left on the table</th></tr>{/* The titles. */}
-          </thead>
+          </thead>{/* End: column titles. */}
           <tbody >{/* The rows. */}
             {list.map((r) => ( // One row per driver.
               <tr key={r.driver} className="border-t border-line">{/* The row. */}
@@ -52,14 +52,14 @@ export default function Ideal() { // The page.
                   <div className="flex items-center gap-2">{/* Bar and number: */}
                     <div className="h-2 bg-hammer" style={{ width: `${((r.time_lost ?? 0) / maxLost) * 70}%` }} />{/* bar as wide as the time lost, */}
                     <span>{(r.time_lost ?? 0).toFixed(3)} s</span>{/* and the seconds. */}
-                  </div>
-                </td>
-              </tr>
+                  </div>{/* End: bar and number. */}
+                </td>{/* End: bar + number. */}
+              </tr> // End: the row.
             ))}
-          </tbody>
-        </table>
+          </tbody>{/* End: the rows. */}
+        </table>{/* End: the table. */}
         <p className="mt-2 text-xs text-neutral-500">Clean laps only. Ideal lap = the driver's own best S1 + best S2 + best S3, which may come from different laps. Red = fastest of anyone in that sector. Sectors are the official three timing sectors.</p>{/* How it is worked out. */}
-      </section>
-    </Page>
+      </section>{/* End: table box. */}
+    </Page> // End: frame.
   )
 }

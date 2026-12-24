@@ -10,7 +10,7 @@ readme = "README.md"  # The file shown as the project's front page.
 license = "MIT"  # The licence of our code (not of the F1 data).
 authors = [{ name = "AlanChrist-A" }]  # The only author of this project.
 requires-python = ">=3.12,<3.13"  # CHANGE ME: Python 3.12 only, because FastF1, Dagster, dbt and MLflow all support it.
-dependencies = [
+dependencies = [  # Libraries the project needs to run.
     # boto3: talks to Cloudflare R2 (it speaks the Amazon S3 language) for `hammer sync` (Phase 9).
     "dagster>=1.13.31",  # dagster: runs pipeline steps (assets) and records each run (Phase 3+).
     "dagster-webserver>=1.13.31",  # dagster-webserver: the Dagster web UI (`uv run dagster dev`).
@@ -26,7 +26,7 @@ dependencies = [
     "pandera[polars]>=0.36.0",  # pandera: checks that tables follow rules (ranges, unique keys); guards silver (Phase 4).
     "polars>=2.2.0",  # polars: a faster, lower-memory table library, used for heavy cleaning.
     "psutil>=7.2.2",  # psutil: reads memory use, for the RAM measurements.
-    "scikit-learn>=1.9.1",
+    "scikit-learn>=1.9.1",  # scikit-learn: classic machine learning; its Isolation Forest finds the unusual laps.
     "typer>=0.29.3",  # typer: turns Python functions into `hammer` terminal commands.
     "uvicorn>=0.55.0",  # uvicorn: the web server that runs the FastAPI app (`hammer serve`).
 ]  # Libraries the code needs; `uv add` fills this list for us.
@@ -44,8 +44,8 @@ packages = ["src/hammer"]  # Only our code folder goes in, not data or docs.
 [tool.pytest.ini_options]  # Section: settings for pytest, the test runner.
 testpaths = ["tests"]  # Look for tests only in the tests/ folder.
 
-[dependency-groups]
-dev = [
+[dependency-groups]  # Extra libraries that are only for developing.
+dev = [  # `uv sync` installs these too, unless you add --no-dev.
     "pytest>=9.2.0",  # pytest: runs our automated tests.
     "ruff>=0.17.8",  # ruff: the linter that checks the Python code for likely bugs (CI runs it).
 ]

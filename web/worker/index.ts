@@ -17,21 +17,21 @@ const PAID_ONLY = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU
 
 const words = { type: 'string' }, whole = { type: 'integer' } // Two building blocks.
 const SCHEMA = { // The exact shape Gemini must answer in.
-  type: 'object', required: ['kind', 'sql', 'note'],
-  properties: { kind: { type: 'string', enum: ['answer', 'what_if', 'no_data', 'off_topic'] }, sql: words, note: words, season: whole, race: words, drivers: { type: 'array', items: words }, lap: whole,
-    searches: { type: 'array', items: { type: 'object', required: ['title', 'sql'], properties: { title: words, sql: words } } } },
+  type: 'object', required: ['kind', 'sql', 'note'], // These three must always be there.
+  properties: { kind: { type: 'string', enum: ['answer', 'what_if', 'no_data', 'off_topic'] }, sql: words, note: words, season: whole, race: words, drivers: { type: 'array', items: words }, lap: whole, // What kind of question it is, the search, and for a "what if": the race, drivers and lap.
+    searches: { type: 'array', items: { type: 'object', required: ['title', 'sql'], properties: { title: words, sql: words } } } }, // Extra searches, each with a title.
 }
 const VERDICT_SCHEMA = { // The shape of a verdict.
-  type: 'object', required: ['on_topic', 'headline', 'answer', 'certainty', 'key'],
-  properties: { on_topic: { type: 'boolean' }, headline: words, answer: words, certainty: { type: 'string', enum: ['almost certain', 'likely', 'too close to call', 'unlikely'] }, key: { type: 'array', items: whole } },
+  type: 'object', required: ['on_topic', 'headline', 'answer', 'certainty', 'key'], // All five must be there.
+  properties: { on_topic: { type: 'boolean' }, headline: words, answer: words, certainty: { type: 'string', enum: ['almost certain', 'likely', 'too close to call', 'unlikely'] }, key: { type: 'array', items: whole } }, // The call, the explanation, how sure it is, and the facts it used most.
 }
 
 const reply = (status: number, body: object) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } }) // Every answer is JSON and is never cached.
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '') // Text from outside: must be text, and never too long.
 
 const REFUSE = { // Our own words when there is no answer, so nobody can make the AI write something here.
-  no_data: 'That is not in our data. You can ask about race results, championships, lap times, tyres, weather and safety cars since 2000.',
-  off_topic: 'This page only answers questions about Formula 1 races. Try one of the examples above.',
+  no_data: 'That is not in our data. You can ask about race results, championships, lap times, tyres, weather and safety cars since 2000.', // For a question our data cannot answer.
+  off_topic: 'This page only answers questions about Formula 1 races. Try one of the examples above.', // For anything else.
 }
 const TABLES = /\b(?:from|join)\s+(?:races|results|driver_standings|team_standings|laps|stints|weather|track_status|overtake_odds)\b/i // A real answer reads at least one of our tables.
 
@@ -55,7 +55,7 @@ export function check(answer: Record<string, unknown>): { sql: string; note: str
     const list = (v: unknown) => (Array.isArray(v) ? v : []) // A list, or nothing.
     const searches = list(answer.searches).slice(0, 3).map((x) => ({ title: safeText(x?.title, 100), sql: cleanSql(x?.sql) })).filter((x) => x.sql && x.title) // At most three extra searches, checked like any other.
     if ((season >= 2000 && season <= 2100) || searches.length) // It needs at least one of them.
-      return { sql: '', note: '', scenario: { season, race: isName(answer.race) ? answer.race : '', drivers: list(answer.drivers).filter(isName).slice(0, 2), lap: lap > 0 && lap < 200 ? Math.trunc(lap) : 0, searches } }
+      return { sql: '', note: '', scenario: { season, race: isName(answer.race) ? answer.race : '', drivers: list(answer.drivers).filter(isName).slice(0, 2), lap: lap > 0 && lap < 200 ? Math.trunc(lap) : 0, searches } } // Only names, numbers and checked searches.
     return { sql: '', note: REFUSE.no_data } // Nothing we can look up.
   }
   const sql = answer.kind === 'answer' ? cleanSql(answer.sql) : '' // A normal question.
@@ -72,10 +72,10 @@ export function checkVerdict(v: Record<string, unknown>, question: string, facts
   const headline = safeText(v.headline, 160) // The call itself.
   if (!answer || !headline || !honest(headline)) return null // Nothing trustworthy left.
   const key = (Array.isArray(v.key) ? v.key : []).map((k) => Number(k) - 1).filter((k, i, all) => facts[k] && all.indexOf(k) === i).slice(0, 6) // Which facts matter most, counted from 0.
-  return { headline, answer, certainty: safeText(v.certainty, 20), key }
+  return { headline, answer, certainty: safeText(v.certainty, 20), key } // The checked verdict.
 }
 
-export default {
+export default { // What Cloudflare runs for every request to this address.
   async fetch(request: Request, env: Env): Promise<Response> { // One request to /ask.
     if (request.method !== 'POST') return reply(405, { error: 'Send the question with POST.' }) // Only questions.
     if (request.headers.get('Origin') !== new URL(request.url).origin) return reply(403, { error: 'Questions are only taken from this website.' }) // Another site's page may not spend our quota.

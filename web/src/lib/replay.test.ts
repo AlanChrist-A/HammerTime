@@ -30,7 +30,7 @@ describe('ReplaySource', () => { // Matches test_replay_source_frames in Python.
     expect(f.cars[0].lap).toBe(2) // On lap 2.
   })
   it('stops finished cars', () => expect(src.frame(200.2).cars[1].status).toBe('stopped')) // Test: a car stops when its race is over.
-  it('keeps team colours', () => expect(src.colours.get('AAA')).toBe('#ffffff'))
+  it('keeps team colours', () => expect(src.colours.get('AAA')).toBe('#ffffff')) // Test: "ffffff" in the data becomes "#ffffff".
 })
 
 describe('safety car', () => { // Same cases as test_safety_car in tests/test_api.py.
