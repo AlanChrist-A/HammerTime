@@ -28,11 +28,11 @@
     "fct_lap": 618157,
     "fct_stint": 29425,
     "fct_telemetry_dist": 112819635,
-    "fct_position": 276585,
+    "fct_position": 276741,
     "fct_corner": 1528994,
     "fct_weather": 39424,
     "fct_track_status": 3005,
-    "fct_race_event": 7096,
+    "fct_race_event": 9010,
     "fct_lap_style": 224245
   },
   "clean_laps": {
@@ -41,7 +41,7 @@
       "all": 29828
     },
     "R": {
-      "clean": 518020,
+      "clean": 517004,
       "all": 579093
     },
     "S": {

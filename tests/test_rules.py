@@ -78,8 +78,16 @@ def test_race_events():  # Blue flags, warnings and restarts.
     flags = ["BLUE", "BLACK AND WHITE", None, "RED", "CLEAR", None, None, "RED", None, None]  # Their flags.
     out = rules.race_events(pl.DataFrame({"date": [iso(i * 10) for i in range(10)], "message": text, "flag": flags}))  # 10 s apart.
     got = [(r["kind"], r["driver_number"], *(r[k] and int((r[k] - T0).total_seconds()) for k in ("happened_at", "ends_at")), r["detail"]) for r in out.iter_rows(named=True)]  # Simplify for comparison.
-    assert got == [("BLUE", 2, 0, None, None), ("BLACK AND WHITE", 10, 10, None, "track limits"), ("RESTART", None, 50, 60, "rolling"), ("RESTART", None, 90, 90, "standing")]  # All four.
+    assert got == [("BLUE", 2, 0, None, None), ("BLACK AND WHITE", 10, 10, None, "track limits"), ("RESTART", None, 50, 60, "rolling"), ("MESSAGE", None, 80, None, "Race will resume at 15:33: standing start procedure"), ("RESTART", None, 90, 90, "standing")]  # All five.
     checks.validate("race_event", out)  # And they pass the quality rules.
+
+
+def test_race_control_news():  # Messages worth telling become normal sentences; routine ones are left out.
+    assert rules.told("LAPPED CARS WILL NOT BE ALLOWED TO OVERTAKE") == "Lapped cars may not overtake the safety car"  # Abu Dhabi 2021, lap 56...
+    assert rules.told("LAPPED CARS 4 (NOR) - 14 - 31 - 16 - 5 TO OVERTAKE SAFETY CAR") == "Lapped cars may overtake the safety car: only #4, #14, #31, #16, #5"  # ...and lap 57.
+    assert rules.told("FIA STEWARDS: TURN 4 INCIDENT INVOLVING CARS 44 (HAM) AND 33 (VER) UNDER INVESTIGATION - CAUSING A COLLISION") == "Turn 4 incident involving #44 and #33 under investigation: causing a collision"  # A crash.
+    assert rules.told("5 SECOND TIME PENALTY FOR CAR 1 (VER) - SPEEDING IN THE PIT LANE 15:04:11") == "5-second time penalty for #1: speeding in the pit lane"  # A penalty, without the time of day.
+    assert [rules.told(m) for m in ("DRS ENABLED", "CAR 44 (HAM) TIME 1:32.165 DELETED - TRACK LIMITS AT TURN 4", "PENALTY SERVED")] == [None] * 3  # Routine.
 
 
 def test_corners_found_and_measured():  # One slow corner at 500 m; braking from 400 m; full throttle back at 600 m.

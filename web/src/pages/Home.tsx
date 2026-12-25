@@ -61,7 +61,7 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
   const p = usePlayer(source, key, 'browser') // The running replay.
   useEffect(() => { // Join the race somewhere in the middle, at real speed, unless the visitor asked for less motion.
     if (!source) return // Not loaded yet.
-    p.setSpeed(1); p.seek(randomMoment(source)) // Real speed; a new random moment on every visit, when the cars are spread out.
+    p.seek(randomMoment(source)) // A new random moment on every visit, when the cars are spread out.
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return // Users who turn off motion get a still map.
     if (!p.playing) p.toggle() // Play.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start once per race.

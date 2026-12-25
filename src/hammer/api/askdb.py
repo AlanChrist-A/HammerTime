@@ -67,6 +67,24 @@ def official(season: int, refresh: bool = False) -> dict:  # One season's result
     return data  # Hand it back.
 
 
+def lap_times(season: int, rnd: int) -> dict[tuple[int, int], float]:  # (car, lap) -> official lap time in seconds, for one race. Only used where our own source has a hole.
+    path = RAW / f"laps-{season}-{rnd}.json"  # Where it is kept.
+    if not path.exists():  # Not downloaded before.
+        race = next(r for r in official(season)["races"] if int(r["round"]) == rnd)  # This race...
+        cars = {x["Driver"]["driverId"]: int(x["number"]) for x in race["Results"]}  # ...and who drove which car.
+        found, offset, total = [], 0, 1  # The laps; where we are; how many there are.
+        while offset < total:  # Page by page.
+            page = get(f"{season}/{rnd}/laps", offset)  # Up to 100 lap times.
+            for lap in page["RaceTable"]["Races"][0]["Laps"]:  # Every lap on this page.
+                for x in lap["Timings"]:  # Every car.
+                    minutes, seconds = x["time"].split(":")  # "1:31.453".
+                    found.append([cars[x["driverId"]], int(lap["number"]), round(int(minutes) * 60 + float(seconds), 3)])  # In seconds.
+            total, offset = int(page["total"]), offset + PAGE  # Next page.
+        path.parent.mkdir(parents=True, exist_ok=True)  # Make the folder.
+        path.write_text(json.dumps(found), encoding="utf-8")  # Keep it.
+    return {(car, lap): took for car, lap, took in json.loads(path.read_text(encoding="utf-8"))}  # Easy to look up.
+
+
 def code(driver: dict) -> str:  # A driver's three letters: VER.
     if (driver["givenName"], driver["familyName"]) == ("Giorgio", "Pantano"):  # In 2004 he raced against Olivier Panis, and both are PAN.
         return "GPA"  # The only two drivers since 2000 who share a code in one race.

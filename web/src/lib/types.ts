@@ -22,13 +22,23 @@ export interface TimelineLap { // One lap in the replay timeline.
   lap_number: number // Lap 1, 2, ...
   t_start: number // Seconds after the race start when the lap began.
   t_end: number // ...and when it ended.
+  s1?: number | null // Sector 1 time in seconds, if known.
+  s2?: number | null // Sector 2 time.
   compound: string | null // Tyre, e.g. "SOFT".
   team_colour: string | null // Team colour as hex without "#", e.g. "3671C6".
 }
 
+export interface Moment { t: number; lap: number; text: string; source?: string } // One key moment: when, the leader's lap, what happened, and a link for the famous ones.
+
 export interface Timeline { // GET /sessions/{id}/replay-timeline.
   session_key: number // Which race.
   full?: boolean // false = lap times only (most races before 2018): no tyres, weather or car data.
+  feed?: boolean // true = "positions" is a live feed (2023 on); false = places are only known at the end of each lap.
+  splits?: number[] | null // Where the two timing lines inside the lap are, as fractions of the lap.
+  name?: string | null // e.g. "Abu Dhabi Grand Prix".
+  season?: number // e.g. 2021.
+  moments?: Moment[] // What happened, in time order.
+  result?: number[] | null // Car numbers in the official order, after penalties (2023 on).
   laps: TimelineLap[] // Every timed lap.
   positions: { driver_number: number; t: number; position: number }[] // Position changes over time.
   status: { status: string; t_start: number; t_end: number | null; t_in?: number | null }[] // SC, VSC and red-flag periods. t_in = when race control announced the end.

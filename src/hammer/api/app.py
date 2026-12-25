@@ -49,6 +49,11 @@ def create_app(db_path=None, complete=A.default_complete, sleep=asyncio.sleep) -
         with con() as c:  # "with" closes the connection afterwards.
             return Q.seasons(c)  # Read them from the database.
 
+    @app.get("/races")  # Every race's name.
+    def races():  # Race id -> name.
+        with con() as c:  # Open the database for this request.
+            return Q.race_names(c)  # Read them.
+
     @app.get("/seasons/{year}/events")  # One season's calendar.
     def events(year: int):  # One season's race weekends.
         with con() as c:  # Open the database for this request.

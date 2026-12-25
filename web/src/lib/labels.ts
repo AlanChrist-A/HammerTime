@@ -16,7 +16,7 @@ const meet = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[
 function centre(c: Car, angle: number, out: number, width: number): [number, number] { // Middle of the name at this angle from the dot; out: 0 = beside the dot, 1 = second row.
   const cos = Math.cos(angle), sin = Math.sin(angle) // The direction as x and y.
   const far = GAP + Math.abs(cos) * c.w * (0.5 + out) + Math.abs(sin) * TALL * (0.5 + out) // Far enough that the name's edge clears the dot at any angle.
-  return [Math.min(width - c.w / 2 - 1, Math.max(c.w / 2 + 1, c.x + cos * far)), c.y + sin * far] // Kept inside the map's left and right edges.
+  return [Math.min(width - c.w / 2 - 1, Math.max(c.w / 2 + 1, c.x + cos * far)), Math.max(TALL / 2 + 1, c.y + sin * far)] // Kept inside the map's left, right and top edges.
 }
 
 export function placeLabels(memo: Map<string, Memo>, cars: Car[], width: number, button: Box | null, now: number) { // One frame; cars in order of importance. Gives each name's middle, its opacity and how far out it is.

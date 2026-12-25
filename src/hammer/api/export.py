@@ -4,7 +4,7 @@ WHY: the public site has no backend (ARCHITECTURE section 2). It reads these fil
      The files come from the SAME functions in queries.py as the API, so they always match (tests/test_api.py checks).
 USED BY: `hammer export` (cli.py), tests/test_api.py.
 OUTPUT: web/public/data/
-          seasons.json.gz, results_core.json.gz, seasons/{year}/{events,pace}.json.gz,
+          seasons.json.gz, races.json.gz, results_core.json.gz, seasons/{year}/{events,pace}.json.gz,
           sessions/{session_key}/{laps,corners,ideal-lap,tyres,battles,weather,replay-timeline,track,fastest-laps,anomalies}.json.gz
 NOT EXPORTED: /compare (any driver pair and lap, too many files) and /ask (needs a live LLM); both stay local only.
              recap.json.gz is written by `hammer recaps` (Phase 20, slow LLM calls) into the same folders, not by this file.
@@ -45,6 +45,7 @@ def run_export(con=None, out_dir: Path = EXPORT_DIR, core_path=None) -> dict:  #
     total, files = 0, 0  # Running totals for the summary.
     seasons = Q.seasons(con)  # Every season.
     total += write(out_dir / "seasons.json.gz", seasons); files += 1  # The season list.
+    total += write(out_dir / "races.json.gz", Q.race_names(con)); files += 1  # The name of every race.
     core = Q.core_result(core_path) if core_path else Q.core_result()  # The Phase 6 report.
     total += write(out_dir / "results_core.json.gz", core); files += 1  # The core ML result.
     for year in seasons:  # One calendar per season.

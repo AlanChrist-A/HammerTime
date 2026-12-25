@@ -9,6 +9,7 @@ SAFE TO CHANGE: TEAM_COLOURS.
 """
 
 import unicodedata  # Removes accents, for three-letter codes.
+from datetime import timedelta  # A length of time.
 from functools import lru_cache  # Remembers files already read.
 
 import polars as pl  # Tables.
@@ -65,6 +66,19 @@ def season_entries(season: int) -> pl.DataFrame:  # Every car in every race of o
                           pl.col("driver_id").replace_strict({d: c for d, (_, c) in who.items()}, return_dtype=pl.String).alias("name_acronym"))  # Code.
 
 
+def one_clock(laps: pl.DataFrame, t0) -> pl.DataFrame:  # Puts one car's laps after another on the race clock, where the source's own start time is missing or wrong. t0 = lights out.
+    out = []  # The laps with a trusted start.
+    for (_,), own in laps.sort("driver_number", "lap_number").group_by(["driver_number"], maintain_order=True):  # Car by car.
+        expected, number = t0, 1  # Where lap 1 begins.
+        for lap in own.iter_rows(named=True):  # In lap order.
+            if lap["lap_number"] == number and expected is not None and (lap["start"] is None or (number > 1 and abs((lap["start"] - expected).total_seconds()) > 5)):  # No start time (2018 Bahrain), or one that does not join up with the lap before (2020 Monza dates a lap 25 minutes late: the red flag).
+                lap["start"] = expected  # A lap begins where the last one ended.
+            expected = lap["start"] + timedelta(milliseconds=lap["lap_ms"]) if lap["start"] is not None and lap["lap_ms"] else None  # Where the next one should begin.
+            number = lap["lap_number"] + 1  # And its number.
+            out.append(lap)  # Keep it.
+    return pl.DataFrame(out, schema=laps.schema)  # Same columns as before.
+
+
 def positions(laps: pl.DataFrame, places: pl.DataFrame, entries: pl.DataFrame) -> pl.DataFrame:  # Race order over time: one row per change, like OpenF1.
     ends = laps.select("driver_number", "lap_number", "start", "end").join(places, on=["driver_number", "lap_number"])  # When each place was taken.
     order = pl.DataFrame({"driver_number": entries["driver_number"], "grid": entries["grid"], "final": entries["position"]})  # Official start and finish places.
@@ -93,9 +107,13 @@ def from_jolpica(s: dict, entries: pl.DataFrame) -> dict[str, pl.DataFrame]:  # 
     ids = entries.select("entry_id", "driver_number")  # Which car is which.
     laps = source["laps"].join(ids, on="entry_id").sort("driver_number", "lap_number")  # This race's laps.
     t0 = H.start_time(entries.select("start", "date").row(0, named=True))  # Lights out.
-    end_ms = (pl.col("lap_duration").cum_sum().over("driver_number") * 1000).round().cast(pl.Int64)  # Milliseconds from the start to the end of each lap.
+    usual = laps.group_by("lap_number").agg(pl.col("lap_duration").median().alias("usual"))  # A typical time for each lap of this race.
+    every = laps.group_by("driver_number").agg(pl.int_ranges(1, pl.col("lap_number").max() + 1).alias("lap_number")).explode("lap_number")  # Every lap each car must have driven. The source misses a few (e.g. 2008 Spain, car 14, lap 5).
+    laps = every.join(laps, on=["driver_number", "lap_number"], how="left").join(usual, on="lap_number", how="left").sort("driver_number", "lap_number")  # The missing ones get an empty row...
+    end_ms = (pl.coalesce("lap_duration", "usual", 0.0).cum_sum().over("driver_number") * 1000).round().cast(pl.Int64)  # ...and count as a typical lap, or every later lap would be too early. Milliseconds from the start to the end of each lap.
     laps = laps.with_columns((pl.lit(t0) + pl.duration(milliseconds=end_ms)).alias("end"))  # Clock time at the line...
     laps = laps.with_columns(pl.col("end").shift(1).over("driver_number").fill_null(t0).alias("start"))  # ...which is also where the next lap starts.
+    laps = laps.filter(pl.col("lap_duration").is_not_null())  # Only real laps stay in the table.
     stops = source["stops"].join(ids, on="entry_id").select("driver_number", "lap_number").unique().with_columns(pl.lit(True).alias("is_pit_in_lap"))  # Laps that ended in the pits.
     laps = laps.join(stops, on=["driver_number", "lap_number"], how="left", maintain_order="left").with_columns(pl.col("is_pit_in_lap").fill_null(False))  # No stop = False.
     laps = laps.with_columns(pl.col("is_pit_in_lap").shift(1).over("driver_number").fill_null(False).alias("is_pit_out_lap"))  # The lap after a stop.
@@ -110,16 +128,31 @@ def lab_table(table: str, season: int) -> pl.DataFrame:  # One f1-lab-data table
     return pl.read_parquet(H.lab(f"sessions/{table}/{season}.parquet"))  # Read once.
 
 
+def realign(laps: pl.DataFrame) -> pl.DataFrame:  # Repairs cars whose sector times and pit stops slid one lap early because the source lost a lap (5 cars in Bahrain 2018).
+    columns = ["s1_ms", "s2_ms", "s3_ms", "i1_kph", "i2_kph", "st_kph", "is_pit_out", "is_pit_in"]  # What slid. The lap times themselves are right.
+    laps = laps.sort("driver", "lap")  # In lap order.
+    total = pl.col("s1_ms") + pl.col("s2_ms") + pl.col("s3_ms")  # The three sectors together should equal the lap time.
+    same = lambda a, b: ((a - b).abs() < 50).fill_null(False)  # Equal to within 0.05 s.
+    fits = same(total, pl.col("lap_ms"))  # The sectors belong to this lap.
+    laps = laps.with_columns((~fits & same(total.shift(1).over("driver"), pl.col("lap_ms"))).alias("late"), fits.alias("fits"))  # Late = this lap's sectors stand one row too early.
+    slid = pl.col("late").sum().over("driver") >= 10  # A few can match by chance; ten or more cannot.
+    after = slid & (pl.col("late").cum_sum().over("driver") > 0)  # From the first late lap on...
+    lost = slid & ~after & ~pl.col("fits") & pl.col("late").shift(-1).over("driver").fill_null(False)  # ...and the lost lap just before it.
+    return laps.with_columns(pl.when(lost).then(None).when(after).then(pl.col(c).shift(1).over("driver")).otherwise(pl.col(c)).alias(c) for c in columns).drop("late", "fits")  # Move them back; the lost lap has no sectors.
+
+
 def from_lab(s: dict, entries: pl.DataFrame) -> tuple[dict[str, pl.DataFrame], dict]:  # A 2018-2022 race: laps, tyres, weather, flags and telemetry.
     key = f"{s['season']}-{s['round']:02d}-R"  # How this source names the race.
     raw = {t: lab_table(t, s["season"]).filter(pl.col("session_id") == key) for t in H.LAB_TABLES}  # Its rows of every table.
     time = lambda col: rules.parse_time(col)  # Text -> time, same rule as OpenF1.
     number = raw["drivers"].select("driver", pl.col("driver_number").cast(pl.Int64))  # Code -> car number.
-    laps = raw["laps"].drop("driver_number").join(number, on="driver").rename({"lap": "lap_number", "i1_kph": "i1_speed", "i2_kph": "i2_speed", "st_kph": "st_speed",  # Our names.
+    laps = realign(raw["laps"]).drop("driver_number").join(number, on="driver").rename({"lap": "lap_number", "i1_kph": "i1_speed", "i2_kph": "i2_speed", "st_kph": "st_speed",  # Our names.
                                                                              "is_pit_out": "is_pit_out_lap", "is_pit_in": "is_pit_in_lap"})  # More of our names.
     laps = laps.unique(["driver_number", "lap_number"], keep="first", maintain_order=True).with_columns(  # No lap twice.
         time("start_utc").alias("start"), (pl.col("lap_ms") / 1000).alias("lap_duration"), pl.col("is_pit_in_lap", "is_pit_out_lap").fill_null(False),  # Times in seconds.
         *[(pl.col(f"s{i}_ms") / 1000).alias(f"duration_sector_{i}") for i in (1, 2, 3)])  # Sector times.
+    green = raw["race_control"].filter(pl.col("message") == "GREEN LIGHT - PIT EXIT OPEN").select(time("date_utc").alias("date"))["date"].min()  # Race control sends this at lights out (within a second of lap 1 in all other races).
+    laps = one_clock(laps, laps.filter(pl.col("lap_number") == 1)["start"].min() or green)  # Repair start times that are missing or do not join up.
     laps = laps.with_columns((pl.col("start") + pl.duration(milliseconds="lap_ms")).alias("end"))  # When each lap ended.
     laps = laps.with_columns(pl.when(pl.col("lap_duration") > 0).then("lap_duration").alias("lap_duration"))  # A zero time means "not timed".
     tables = {"position": positions(laps, laps.select("driver_number", "lap_number", "position").drop_nulls(), entries)}  # Race order.

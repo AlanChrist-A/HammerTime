@@ -201,7 +201,7 @@ gold fct_position + fct_lap + fct_track_status
    ├─ FileReplaySource   ← v1: reads Parquet/JSON
    └─ KafkaReplaySource  ← later, only if wanted
         ▼
- ReplayClock  (speed 1x/2x/8x, pause, seek)
+ ReplayClock  (speed 1x/2x/4x/8x, pause, seek)
         ▼
  Local:  FastAPI WebSocket  →  website
  Public: the same clock logic in TypeScript, playing exported JSON in the browser

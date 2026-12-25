@@ -264,21 +264,21 @@ models:  # One entry per gold table.
       - {name: called_in_at, data_type: timestamp with time zone, description: "When race control announced the end of a safety car or VSC; empty for the rest"}
 
   - name: fct_race_event  # Blue flags, black and white flags, restarts.
-    description: "One row per flag shown to one driver, or restart after a red flag, from race control's messages."
+    description: "One row per flag shown to one driver, restart after a red flag, or other news from race control."
     config: {contract: {enforced: true}}  # Columns and types must match the list below.
     columns:  # Every column: its type, meaning and tests.
       - {name: session_key, data_type: bigint, description: "The session (dim_session)"}
       - name: kind  # The column kind.
         data_type: varchar
-        description: "BLUE, BLACK AND WHITE or RESTART"
+        description: "BLUE, BLACK AND WHITE, RESTART or MESSAGE"
         data_tests:  # The checks for this item:
           - accepted_values:  # Only the values listed below are allowed.
               arguments:  # The settings for this check:
-                values: ["BLUE", "BLACK AND WHITE", "RESTART"]  # Only these kinds.
-      - {name: driver_number, data_type: bigint, description: "The car it was shown to; empty for a restart"}
+                values: ["BLUE", "BLACK AND WHITE", "RESTART", "MESSAGE"]  # Only these kinds.
+      - {name: driver_number, data_type: bigint, description: "The car it was shown to; empty for a restart or a message"}
       - {name: happened_at, data_type: timestamp with time zone, description: "When it was shown, or when the cars left the pits to restart"}
       - {name: ends_at, data_type: timestamp with time zone, description: "Restart only: when the standing or rolling start began"}
-      - {name: detail, data_type: varchar, description: "The reason for a black and white flag, or standing / rolling for a restart"}
+      - {name: detail, data_type: varchar, description: "The reason for a black and white flag, standing / rolling for a restart, or the message itself (#44 = car 44)"}
 
   - name: fct_lap_style  # Raw driving-style measurements per lap (Phase 5).
     description: "One row per timed lap with six driving-style measurements. The only incremental table."

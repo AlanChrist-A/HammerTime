@@ -36,6 +36,8 @@ export async function load<T>(apiPath: string, filePath: string): Promise<T> { /
   return (await readJson(await r.arrayBuffer())) as T // Parse it.
 }
 
+let names: Promise<Record<string, string>> | null = null // The race names, downloaded once.
+export const raceNames = () => (names ??= load<Record<string, string>>('/races', 'races').catch(() => { names = null; return {} as Record<string, string> })) // Race id -> "2021 Abu Dhabi Grand Prix". Without it a page still works.
 export const seasons = () => load<number[]>('/seasons', 'seasons') // Every season.
 export const events = (y: number) => load<RaceEvent[]>(`/seasons/${y}/events`, `seasons/${y}/events`) // A calendar.
 export const timeline = (k: number) => load<Timeline>(`/sessions/${k}/replay-timeline`, `sessions/${k}/replay-timeline`) // Replay input.

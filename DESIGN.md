@@ -200,8 +200,14 @@ A three-tier listing per race: the winner (team dot and code in display caps), t
 ### Fold-out circuit map (signature)
 The circuit is a single 2.25px white-ink line on black card, with small corner numbers in ink-500 and a red start line. Cars are team-coloured dots ringed in black, with their driver code beside them. The map sits on three panels with two creases. When a race loads, it unfolds from the centre panel outward (1100ms, strong ease-out). With "reduce motion" switched on, it simply appears open.
 
+### Race header (replay)
+Left to right over the 2px ink rule: the Grand Prix with its year (h1, the largest), the leader's lap ("Lap 56 / 58", the total in ink-500), then the race clock in fixed-width figures. On small screens the name takes its own line and lap and clock sit under it. The replay always starts at 1x.
+
+### Key moments
+The line under the header says what just happened, in one normal sentence, next to the race control message. It wipes in like a race control strip and stays 12 real seconds at any speed (24 for a famous story). Its space is always kept. Under the map is the same list, newest first: lap number, sentence, and a source link for famous stories. Clicking a row jumps there. Moments still to come are hidden until "Show the whole race" is pressed, so the list never gives the ending away.
+
 ### Safety car and race control message
-The safety car is a yellow dot (#fdc700) with a yellow ring, named "SC", drawn just ahead of the leader. The ring is its lights: it goes out when the car is called in. A virtual safety car has no dot, because no car is on track. The message ("Safety car deployed", "Safety car in this lap", "Virtual safety car deployed", "Virtual safety car ending", "Red flag") is a solid strip in display caps beside the race clock: black on yellow, or white on red. It wipes in from the left (320ms) and its space is always kept, so nothing jumps. This is the one flag colour used as a fill, and only while the flag is out.
+The safety car is a yellow dot (#fdc700) with a yellow ring, named "SC", drawn just ahead of the leader. The ring is its lights: it goes out when the car is called in. A virtual safety car has no dot, because no car is on track. The message ("Safety car deployed", "Safety car in this lap", "Virtual safety car deployed", "Virtual safety car ending", "Red flag") is a solid strip in display caps under the race header: black on yellow, or white on red. It wipes in from the left (320ms) and its space is always kept, so nothing jumps. This is the one flag colour used as a fill, and only while the flag is out.
 
 ### Other flags
 - **Yellow:** the stretch of track under the flag turns yellow (5px, 8px for a double yellow) and the message names the turns, e.g. "Yellow flag: Turns 3-4". Where race control's sectors cannot be placed on our map, the message gives the sector number and nothing is drawn.

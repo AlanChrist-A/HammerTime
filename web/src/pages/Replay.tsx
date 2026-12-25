@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom' // Race key 
 import TrackMap from '../components/TrackMap' // The canvas map.
 import { RaceMessage, Status } from '../components/ui' // Safety car and flag message; loading / error line.
 import { hasApi, stints as loadStints, timeline, track } from '../lib/data' // Data loaders.
+import { momentAt } from '../lib/moments' // The key moment to show now.
 import { ReplaySource, SPEEDS } from '../lib/replay' // Browser replay.
 import { towerRows } from '../lib/tower' // Phase 14: gaps, tyre age, pit stops.
 import { outline } from '../lib/track' // Outline or oval.
@@ -35,6 +36,7 @@ export default function Replay() { // The page.
   const { points, real } = useMemo(() => outline(data.data?.[1] ?? null), [data.data]) // Points to draw.
   const [mode, setMode] = useState<Mode>('browser') // Which replay mode.
   const [pick, setPick] = useState<string>() // Driver tapped in the tower, drawn bigger.
+  const [all, setAll] = useState(false) // Show the key moments of the whole race, not only those so far.
   const p = usePlayer(source, key, mode) // The running replay.
   const f = p.frame // Current frame.
   const startAt = Number(useSearchParams()[0].get('t') ?? 0) // ?t=1234 = open at 1234 s (Phase 18 "Watch" links).
@@ -44,16 +46,23 @@ export default function Replay() { // The page.
   if (!source.duration) return <p className="text-neutral-400">No timed laps for this race.</p> // Empty race.
   const [, , stintRows, live] = data.data! // Loaded extras.
   const leaderLap = Math.max(0, ...(f?.cars.map((c) => c.lap) ?? [])) // Lap of the leader, for the header. The highest lap, so it does not jump back after the flag.
+  const tl = data.data![0], laps = Math.max(...tl.laps.map((l) => l.lap_number)) // The race file, and how many laps the race had.
+  const now = f?.t ?? 0, moments = tl.moments ?? [], moment = momentAt(moments, now, p.speed) // Race time, everything that happens, and what just happened.
+  const listed = (all ? moments : moments.filter((m) => m.t <= now)).toReversed() // Newest first. Later ones stay hidden, so the list does not give the ending away.
   const full = data.data![0].full !== false // False = only lap times survive (most races before 2018).
   const extra = f ? towerRows(source, stintRows, f.cars, f.t) : [] // Gap, interval, tyre age, stops; same order as f.cars.
 
   return ( // The page:
     <div className="space-y-6">{/* Space between the blocks. */}
-      <header className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b-2 border-ink pb-4">{/* Race clock over a heavy rule. */}
-        <span className="display text-7xl sm:text-8xl">{clockText(f?.t ?? 0)}</span>{/* Race clock. */}
-        <span className="display text-3xl text-neutral-400">Lap {leaderLap}</span>{/* Leader's lap. */}
-        <RaceMessage frame={f} track={data.data![1]} className="basis-full text-2xl sm:ml-auto sm:basis-auto sm:text-4xl" />{/* "Safety car deployed" and so on. Its own line on phones, on the right on larger screens. */}
-      </header>{/* End: race clock over a heavy rule. */}
+      <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3 border-b-2 border-ink pb-4">{/* Which race, which lap, what time; over a heavy rule. */}
+        <h1 className="display basis-full text-5xl text-balance sm:text-6xl xl:basis-auto xl:text-7xl">{tl.season} {tl.name ?? 'Race replay'}</h1>{/* The Grand Prix. Its own line on small screens. */}
+        <span className="display text-4xl text-neutral-300 sm:text-5xl xl:ml-auto">Lap {leaderLap}<span className="text-neutral-500"> / {laps}</span></span>{/* Leader's lap, out of how many. */}
+        <span className="display text-4xl tabular-nums sm:text-5xl">{clockText(now)}</span>{/* Race clock. */}
+      </header>{/* End: which race, which lap, what time. */}
+      <div className="flex min-h-28 flex-wrap content-center items-center gap-x-5 gap-y-2 sm:min-h-12">{/* What is happening now. Its space is always kept, so nothing jumps. */}
+        <RaceMessage frame={f} track={data.data![1]} className="text-2xl empty:-mr-5 sm:text-3xl" />{/* "Safety car deployed" and so on. */}
+        <p aria-live="polite" className="min-w-0 flex-1 basis-72 line-clamp-3 text-base leading-snug sm:text-lg">{moment && <span key={moment.t + moment.text} className="notice inline-block">{moment.text}</span>}</p>{/* The key moment, in one sentence. */}
+      </div>{/* End: what is happening now. */}
       <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
         {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
         {!full && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
@@ -85,7 +94,7 @@ export default function Replay() { // The page.
           </div>{/* End: flag periods under the slider. */}
           <p className="text-xs text-neutral-500">{real ? '' : 'Schematic oval: this circuit has no outline yet. '}Car places on the map are estimated from lap timing{source.status.some((s) => s.status === 'SC') && ', and the safety car (SC) is drawn just ahead of the leader'}.</p>{/* Accuracy note. */}
         </section>{/* End: the map column. */}
-        <section aria-label="Timing">{/* The timing list. */}
+        <section aria-label="Timing" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{/* The timing list. Large screens: the whole right column. */}
           <div className="label flex gap-2 border-b-2 border-ink pb-2">{/* Column heads. */}
             <span className="w-5 text-right">P</span><span className="ml-1 w-7 text-right">No</span><span className="ml-5">Driver</span>{/* Place, number, driver... */}
             <span className="est ml-auto w-14 text-right">Gap</span><span className="est w-12 text-right">Int</span>{/* ...gap, interval (estimated)... */}
@@ -115,6 +124,25 @@ export default function Replay() { // The page.
             ))}
           </ol>{/* End: one row per car. */}
         </section>{/* End: the timing list. */}
+        {moments.length > 0 && <section className="min-w-0">{/* What happened, like a written commentary. */}
+          <div className="flex items-end justify-between gap-4 border-b-2 border-ink pb-2">{/* Heading over a heavy rule. */}
+            <h2 className="display text-3xl">Key moments</h2>{/* The heading. */}
+            <button onClick={() => setAll(!all)} aria-pressed={all} className={`btn ${all ? 'btn-on' : ''}`}>Show the whole race</button>{/* Also list what has not happened yet. */}
+          </div>{/* End: heading over a heavy rule. */}
+          {!listed.length && <p className="py-3 text-sm text-neutral-400">Nothing yet. Lead changes, crashes and race control decisions appear here as the race goes on.</p>}{/* Before the first one. */}
+          <ol className="max-h-[28rem] overflow-y-auto text-[15px]">{/* One row per moment; scrolls inside its own block. */}
+            {listed.map((m) => ( // Each moment:
+              <li key={m.t + m.text} className="flex items-baseline gap-4 border-b border-line">{/* Ruled row. */}
+                <button onClick={() => p.seek(m.t)} title="Jump to this moment" className="flex min-w-0 flex-1 items-baseline gap-4 py-2 text-left transition-colors hover:bg-neutral-950">{/* Click = go there. */}
+                  <span className="w-12 shrink-0 text-xs text-neutral-500">Lap {m.lap}</span>{/* The leader's lap. */}
+                  <span className={m.t > now ? 'text-neutral-400' : ''}>{m.text}</span>{/* What happened; greyer if still to come. */}
+                </button>{/* End: click = go there. */}
+                {m.source && <a href={m.source} target="_blank" rel="noreferrer" className="shrink-0 pr-2 text-xs text-neutral-400 underline decoration-neutral-700 hover:text-ink">Source</a>}{/* Where a famous story comes from. */}
+              </li> // End: ruled row.
+            ))}
+          </ol>{/* End: one row per moment. */}
+          <p className="pt-3 text-xs text-neutral-500">{tl.season! >= 2018 ? 'From race control messages, official results and lap timing.' : 'From official results and lap timing. Race control messages are only available from 2018.'}</p>{/* Where the lines come from. */}
+        </section>}{/* End: what happened. */}
       </div>{/* End: phones. */}
     </div> // End: space between the blocks.
   )

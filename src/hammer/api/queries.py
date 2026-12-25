@@ -16,6 +16,7 @@ from pathlib import Path  # File paths.
 
 import duckdb  # The database that holds the gold tables.
 
+from hammer.api import clock, moments  # Repairs small holes in the lap times; finds the key moments.
 from hammer.config import BRONZE_DIR, LAKE_DIR, RESULTS_DIR, WAREHOUSE_FILE  # Where the official results, the Phase 6 report and the gold database live.
 
 MIN_PACE_LAPS = 10  # CHANGE ME: a driver needs at least this many clean laps in a race to get a season-pace value (Phase 17).
@@ -96,6 +97,10 @@ def race_length(con, session_key: int, season: int, rnd: int) -> int | None:  # 
 
 def race_sessions(con) -> list[int]:  # Every race session key; the exporter writes one folder per race.
     return [r["session_key"] for r in rows(con, "select session_key from dim_session where session = 'R' order by date_start")]  # Every race's session key, oldest first.
+
+
+def race_names(con) -> dict:  # Race session key -> "2021 Abu Dhabi Grand Prix", for the page titles.
+    return {str(k): f"{y} {n}" for k, y, n in con.execute("select s.session_key, s.season, e.meeting_name from dim_session s join dim_event e using (meeting_key) where s.session = 'R' order by 1").fetchall()}  # Text keys, as JSON needs.
 
 
 def is_full(con, session_key: int) -> bool:  # True if the race has car telemetry. False = lap times only (2000-2017 and three later races), so the website hides the pages that need more.
@@ -204,8 +209,8 @@ def battles(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/battles:
 
 def weather(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/weather: one row per minute.
     return rows(con, """select minute, air_temperature, track_temperature, humidity, pressure, rainfall, wind_speed, wind_direction,  -- the weather columns
-                               round(epoch(minute) - (select min(epoch(lap_start)) from fct_lap where session_key = ?)) as t  -- seconds since the start of the race
-                        from fct_weather where session_key = ? order by minute""", [session_key, session_key])  # Oldest first; t = seconds since the race start, the same clock as the replay timeline (Phase 16).
+                               round(epoch(minute) - ?) as t  -- seconds since the start of the race
+                        from fct_weather where session_key = ? order by minute""", [race_start(con, session_key), session_key])  # Oldest first; t = seconds since the race start, the same clock as the replay timeline (Phase 16).
 
 
 def anomalies(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/anomalies: unusual laps found by an Isolation Forest (Phase 18).
@@ -213,12 +218,12 @@ def anomalies(con, session_key: int) -> list[dict]:  # GET /sessions/{id}/anomal
     laps = con.execute("""select l.driver_number, d.name_acronym as driver, l.lap_number, l.lap_duration,  -- driver, lap and lap time
                                  l.duration_sector_1 as s1, l.duration_sector_2 as s2, l.duration_sector_3 as s3,  -- the three sector times
                                  l.i1_speed, l.i2_speed, l.st_speed, l.compound, l.tyre_age_laps, l.under_yellow,  -- speeds at three points, tyres and yellow flags
-                                 epoch(l.lap_start) - (select min(epoch(lap_start)) from fct_lap where session_key = ?) as t  -- seconds since the start of the race
+                                 epoch(l.lap_start) - ? as t  -- seconds since the start of the race
                           from fct_lap l  -- every lap of the race
                           left join dim_driver d on d.season = l.season and d.driver_number = l.driver_number  -- adds the driver's code
                           where l.session_key = ? and l.lap_number > 1 and not l.is_pit_in_lap and not l.is_pit_out_lap  -- no first lap and no pit laps
                                 and not l.under_neutralisation and l.lap_duration is not null  -- no safety car, and a real lap time
-                          order by l.driver_number, l.lap_number""", [session_key, session_key]).df()  # Racing laps only: no lap 1, pit or SC/VSC laps.
+                          order by l.driver_number, l.lap_number""", [race_start(con, session_key), session_key]).df()  # Racing laps only: no lap 1, pit or SC/VSC laps.
     return flag_laps(laps)  # The model does the rest.
 
 
@@ -272,18 +277,70 @@ def track(con, session_key: int, tracks_dir=LAKE_DIR / "tracks") -> dict:  # GET
     return out  # Points, corners and sectors.
 
 
+def missing_laps(con, session_key: int) -> dict[tuple[int, int], tuple[float, float]]:  # (car, lap) -> start and end (seconds since 1970) of laps our source lost. Three races have such holes; in Miami 2025 it is laps 2 to 24.
+    laps = con.execute("select driver_number, lap_number, epoch(lap_start), season, round from fct_lap where session_key = ? and season >= 2023 order by 1, 2", [session_key]).fetchall()  # OpenF1 races only: the older sources are repaired in clean/history.py.
+    cars: dict[int, dict[int, float | None]] = {}  # Car -> lap -> start.
+    for car, lap, begin, _, _ in laps:  # Every lap.
+        cars.setdefault(car, {})[lap] = begin  # Unknown starts stay None.
+    if all(max(own) - min(own) + 1 == len(own) for own in cars.values()):  # No numbers missing.
+        return {}  # Nothing to do.
+    from httpx import HTTPError  # Any download problem.
+
+    from hammer.api import askdb  # The official results. Imported here because askdb itself imports this file.
+
+    try:  # The official lap times fill the hole.
+        took = askdb.lap_times(laps[0][3], laps[0][4])  # Downloaded once.
+    except (HTTPError, OSError):  # No connection.
+        return {}  # Then the hole stays.
+    out = {}  # What we work out.
+    for car, own in cars.items():  # Car by car.
+        for lap in range(max(own) - 1, 0, -1):  # Backwards from its last lap.
+            after = own.get(lap + 1)  # When the next lap began.
+            if own.get(lap) is None and after is not None and (car, lap) in took:  # A lost lap between two known things.
+                before = own.get(lap - 1)  # When the lap before it began, if we know.
+                own[lap] = before + took[car, lap - 1] if before is not None and (car, lap - 1) in took else after - took[car, lap]  # Best: where the lap before it ended (the next one may be the slow lap back to the pits). Otherwise one lap time before the next.
+                out[car, lap] = (own[lap], own[lap] + took[car, lap])  # Keep it.
+    return out  # Only the lost laps.
+
+
+def race_start(con, session_key: int) -> float | None:  # When the race began, in seconds since 1970. Every "t" in the race files counts from here.
+    first = rows(con, """select min(case when next_start < lap_start then epoch(next_start) - lap_duration else epoch(lap_start) end) as t0  -- a lap dated after the next one: count back from that (see clock.py)
+                        from (select lap_start, lap_duration, lead(lap_start) over (partition by driver_number order by lap_number) as next_start  -- each lap and when the next began
+                              from fct_lap where session_key = ?)""", [session_key])[0]["t0"]  # The earliest start we know.
+    return min([first, *(begin for begin, _ in missing_laps(con, session_key).values())]) if first is not None else None  # Or the start of a lap we had to fill in.
+
+
 def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race replay; replay.py turns them into frames.
-    start = rows(con, "select min(epoch(lap_start)) as t0 from fct_lap where session_key = ?", [session_key])[0]["t0"]  # Race start.
+    start = race_start(con, session_key)  # Race start.
     if start is None:  # No timed laps at all.
-        return {"session_key": session_key, "full": False, "laps": [], "positions": [], "status": [], "yellow": [], "events": []}  # Nothing to play.
+        return {"session_key": session_key, "full": False, "feed": False, "splits": None, "result": None, "moments": [], "laps": [], "positions": [], "status": [], "yellow": [], "events": []}  # Nothing to play.
+    season, rnd, title = con.execute("select s.season, s.round, e.meeting_name from dim_session s left join dim_event e using (meeting_key) where s.session_key = ?", [session_key]).fetchone()  # Which race, and its name.
+    feed = season >= 2023  # Since 2023 OpenF1 reports every change of place as it happens. Older sources only give the order at the end of each lap.
+    crew = dict(con.execute("select driver_number, full_name from dim_driver where season = ?", [season]).fetchall())  # Car number -> driver.
+    ours = {name: n for n, name in crew.items()}  # Driver -> our car number. Before 2014 two drivers could share a car, so those are matched by name.
+    found = {n if season >= 2014 else ours.get(x["name"]): x for (r, n), x in official_places(season).items() if r == rnd}  # The official result of every car.
     lap_rows = rows(con, """select l.driver_number, d.name_acronym as driver, l.lap_number,  -- driver and lap
-                                   round(epoch(l.lap_start) - ?, 3) as t_start,  -- start of the lap, in seconds since the race began
-                                   round(coalesce(epoch(l.lap_end), epoch(l.lap_start) + l.lap_duration) - ?, 3) as t_end,  -- end of the lap; worked out from the lap time if it is missing
+                                   epoch(l.lap_start) - ? as t_start,  -- start of the lap, in seconds since the race began
+                                   coalesce(epoch(l.lap_end), epoch(l.lap_start) + l.lap_duration) - ? as t_end,  -- end of the lap; worked out from the lap time if it is missing
+                                   l.lap_duration as duration, coalesce(l.duration_sector_1, l.lap_duration - l.duration_sector_2 - l.duration_sector_3) as s1, l.duration_sector_2 as s2,  -- lap and sector times; on lap 1 sector 1 is often missing, but it is what remains
                                    l.compound, d.team_colour  -- tyre and team colour
                             from fct_lap l  -- every lap
                             left join dim_driver d on d.season = l.season and d.driver_number = l.driver_number  -- adds the driver's code and colour
-                            where l.session_key = ? and l.lap_start is not null  -- laps with a start time only
+                            where l.session_key = ?  -- this race
                             order by l.driver_number, l.lap_number""", [start, start, session_key])  # Times in seconds since the start.
+    known = {(x["driver_number"], x["lap_number"]): x for x in lap_rows}  # Look up a lap.
+    for (car, lap), (begin, end) in missing_laps(con, session_key).items():  # Put the lost laps back; the latest ones come first.
+        after = known[car, lap + 1]  # The lap after it has the driver's code and colour.
+        known[car, lap] = {**after, **known.get((car, lap), {"s1": None, "s2": None, "compound": None}), "lap_number": lap, "t_start": begin - start, "t_end": end - start, "duration": end - begin}  # No sector times.
+    lap_rows = [known[k] for k in sorted(known)]  # By car and lap again.
+    lap_rows = clock.repair(lap_rows, race_length(con, session_key, season, rnd), {n: x["laps"] for n, x in found.items()},  # Fill small holes in the lap clock.
+                            {n: x["laps"] for n, x in found.items() if x["status"] in ("Finished", "Lapped") or x["status"].startswith("+")})  # "+1 Lap" = finished a lap down.
+    lines = clock.splits(lap_rows)  # Where the timing lines are.
+    for lap in lap_rows:  # Make the file small.
+        del lap["duration"]  # The website does not need it.
+        for name in ("t_start", "t_end", "s1", "s2"):  # Milliseconds are enough.
+            lap[name] = None if lap[name] is None else round(lap[name], 3)  # Unknown stays unknown.
+    result = [n for n, _ in sorted(((n, x["position"]) for n, x in found.items() if n is not None and x["position"]), key=lambda p: p[1])]  # The official order, after penalties.
     pos_rows = rows(con, """select driver_number, round(epoch(changed_at) - ?, 3) as t, position  -- each change of place, on the same clock
                             from fct_position where session_key = ? order by t, driver_number""", [start, session_key])  # Position changes.
     status_rows = rows(con, """select status, round(epoch(period_start) - ?, 3) as t_start, round(epoch(period_end) - ?, 3) as t_end,  -- track-wide flags with start and end
@@ -294,9 +351,15 @@ def replay_timeline(con, session_key: int) -> dict:  # The raw inputs of a race 
                                from fct_track_status where session_key = ? and sector is not null  -- flags in one sector only
                                order by t_start, sector""", [start, start, session_key])  # Yellow flags, each in one marshal sector.
     event_rows = rows(con, """select kind, driver_number, round(epoch(happened_at) - ?, 3) as t, round(epoch(ends_at) - ?, 3) as t_end, detail  -- flags for one car, and restarts
-                              from fct_race_event where session_key = ? and epoch(happened_at) >= ? order by t, driver_number""", [start, start, session_key, start])  # Blue flags, black and white flags, restarts. Not from before the start (Spa 2025: a delayed start is not a restart).
+                              from fct_race_event where session_key = ? and epoch(happened_at) >= ? and kind <> 'MESSAGE' order by t, driver_number""", [start, start, session_key, start])  # Blue flags, black and white flags, restarts. Not from before the start (Spa 2025: a delayed start is not a restart).
     for red in (s for s in status_rows if s["status"] == "RED"):  # A red flag period ends at "track clear", but the race stays stopped until the restart.
         next_red = min((s["t_start"] for s in status_rows if s["status"] == "RED" and s["t_start"] > red["t_start"]), default=float("inf"))  # The red flag after this one.
         red["t_end"] = next((e["t"] for e in event_rows if e["kind"] == "RESTART" and red["t_start"] < e["t"] < next_red), red["t_end"])  # So show it until then.
-    return {"session_key": session_key, "full": is_full(con, session_key), "laps": [r for r in lap_rows if r["t_end"] is not None],  # Drop laps with no end time.
-            "positions": pos_rows, "status": status_rows, "yellow": yellow_rows, "events": event_rows}  # Everything the replay needs, small enough to export.
+    timeline = {"session_key": session_key, "name": title, "season": season, "full": is_full(con, session_key), "feed": feed, "splits": lines, "result": result or None, "laps": lap_rows,  # The race, its laps and how to read them.
+                "positions": pos_rows, "status": status_rows, "yellow": yellow_rows, "events": event_rows}  # Everything the replay needs, small enough to export.
+    notes = rows(con, "select round(epoch(happened_at) - ?, 1) as t, detail as text from fct_race_event where session_key = ? and kind = 'MESSAGE' and detail not like '% noted%' order by t", [start, session_key])  # Race control's news. "Noted" only means they saw it; the decision follows.
+    pits = set(con.execute("select driver_number, lap_number from fct_lap where session_key = ? and is_pit_in_lap", [session_key]).fetchall())  # Laps that ended in the pit lane.
+    home = ("Finished", "Lapped", "Disqualified", "Did not start", "Did not qualify", "Withdrew", "Illness", "Injury", "Injured", "Safety", "Safety concerns")  # Saw the flag, or never started.
+    outs = {n: x for n, x in found.items() if n is not None and x["status"] not in home and not x["status"].startswith("+")}  # Cars that dropped out ("+1 Lap" = finished a lap down). A car that stops very late can still have a place.
+    timeline["moments"] = moments.build(timeline, moments.short_names(crew), outs, pits, season, rnd, notes)  # What happened, in words.
+    return timeline  # One file per race.

@@ -37,7 +37,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`dbt/models/gold/fct_position.sql`](../dbt/models/gold/fct_position.sql) | one row per change of race position (OpenF1 sends a row only when a car's position changes). |
 | [`dbt/models/gold/fct_stint.sql`](../dbt/models/gold/fct_stint.sql) | one row per session x driver x tyre stint. |
 | [`dbt/models/gold/fct_telemetry_dist.sql`](../dbt/models/gold/fct_telemetry_dist.sql) | telemetry every 10 m of every timed lap (aligned by distance, see clean/rules.py). Tens of millions of rows. |
-| [`dbt/models/gold/fct_race_event.sql`](../dbt/models/gold/fct_race_event.sql) | one row per blue flag, black and white flag, or restart after a red flag, from race control's messages. |
+| [`dbt/models/gold/fct_race_event.sql`](../dbt/models/gold/fct_race_event.sql) | one row per blue flag, black and white flag, restart after a red flag, or other news, from race control's messages. |
 | [`dbt/models/gold/fct_track_status.sql`](../dbt/models/gold/fct_track_status.sql) | one row per yellow, double yellow, safety car (SC), virtual safety car (VSC) or red-flag period. |
 | [`dbt/models/gold/fct_weather.sql`](../dbt/models/gold/fct_weather.sql) | one row per session x minute, averaged from the weather readings in that minute. |
 | [`dbt/tests/no_missing_sessions.sql`](../dbt/tests/no_missing_sessions.sql) | the freshness check: finished sessions in the season calendar that are not in our data. |
@@ -91,6 +91,8 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`src/hammer/api/export.py`](../src/hammer/api/export.py) | writes the static JSON files for the public website, gzip-compressed (.json.gz), for every RACE session. |
 | [`src/hammer/api/queries.py`](../src/hammer/api/queries.py) | every read the API and the exporter make on the gold tables. Each function takes a DuckDB connection and returns |
 | [`src/hammer/api/recap.py`](../src/hammer/api/recap.py) | "AI race recap" (Phase 20). We compute the facts of a race with SQL, an LLM (Gemini, or local Ollama without a key) writes a short recap from those |
+| [`src/hammer/api/clock.py`](../src/hammer/api/clock.py) | repairs small holes in the lap times before the replay uses them, and finds where the sector lines are on the lap. |
+| [`src/hammer/api/moments.py`](../src/hammer/api/moments.py) | the key moments of a race in words: lead changes, retirements, safety cars, race control's decisions and famous stories. |
 | [`src/hammer/api/replay.py`](../src/hammer/api/replay.py) | the race replay. FileReplaySource turns a race's timeline (laps, position changes, flags) into "frames": where every |
 | [`src/hammer/api/track.py`](../src/hammer/api/track.py) | circuit outlines for the website's track map. OpenF1 gives the x/y position of one car on the race's fastest clean lap; |
 | [`src/hammer/sync.py`](../src/hammer/sync.py) | `hammer sync` copies the data lake (data/lake: bronze, silver, gold, tracks) to your Google Drive with rclone. |
@@ -141,6 +143,7 @@ Every page works this way: **page → lib (maths) → data.ts → queries.py →
 | [`web/src/lib/ideal.ts`](../web/src/lib/ideal.ts) | the maths for the Ideal lap page (Phase 12): best sectors added up, per driver and for the whole field. |
 | [`web/src/lib/pitwhatif.ts`](../web/src/lib/pitwhatif.ts) | the maths for the Pit what-if page (Phase 19): "what if this driver had pitted on a different lap?" |
 | [`web/src/lib/recap.ts`](../web/src/lib/recap.ts) | the row shape and a small helper for the AI race recap page (Phase 20). |
+| [`web/src/lib/moments.ts`](../web/src/lib/moments.ts) | picks the key moment to show on the replay right now. |
 | [`web/src/lib/replay.ts`](../web/src/lib/replay.ts) | the race replay in the browser. A TypeScript copy of api/replay.py: ReplaySource says where every car is at |
 | [`web/src/lib/season.ts`](../web/src/lib/season.ts) | the maths of the Season dashboard (Phase 17). Input = one row per driver per race (from /seasons/{y}/pace). |
 | [`web/src/lib/tower.ts`](../web/src/lib/tower.ts) | the extra timing-tower columns of the replay (Phase 14): gap to the leader, interval to the car ahead |

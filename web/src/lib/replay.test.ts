@@ -84,3 +84,25 @@ describe('ReplayClock', () => { // Matches test_clock in Python.
     expect(() => c.setSpeed(3)).toThrow() // 3x is not an allowed speed.
   })
 })
+
+describe('running order', () => { // Same cases as test_order_without_a_feed in tests/test_api.py.
+  const at = (d: number, n: number, t_start: number, t_end: number) => ({ ...lap(d, n), t_start, t_end }) // One lap with our own times.
+  const old: Timeline = { // Abu Dhabi 2021 in small: car 1 leads until the last lap, and only places at the end of each lap are known.
+    ...tl, feed: false, laps: [at(1, 1, 0, 100), at(1, 2, 100, 192), at(2, 1, 0, 100.4), at(2, 2, 100.4, 190), at(3, 1, 0, 105)], // Car 2 is faster on lap 2; car 3 retires after lap 1.
+    positions: [{ driver_number: 1, t: 0, position: 1 }, { driver_number: 2, t: 0, position: 2 }, { driver_number: 3, t: 0, position: 3 }, // The grid...
+      { driver_number: 2, t: 190, position: 1 }, { driver_number: 1, t: 192, position: 2 }], // ...and the result.
+  }
+  const order = (tl: Timeline, t: number) => new ReplaySource(tl).frame(t).cars.map((c) => c.number) // Car numbers, leader first.
+  it('shows a pass during the lap, not after it', () => { // The bug: car 1 stayed ahead until the finish line.
+    expect([0, 50, 105, 150, 189].map((t) => order(old, t)[0])).toEqual([1, 1, 1, 2, 2]) // Car 2 leads well before the end of lap 2.
+  })
+  it('puts retired cars last and never gives two cars the same place', () => { // A retired car used to keep its old place.
+    const f = new ReplaySource({ ...tl, laps: [...tl.laps, at(3, 1, 0, 90)], positions: [...tl.positions, { driver_number: 3, t: 0, position: 1 }] }).frame(120) // Car 3 led and stopped.
+    expect(f.cars.map((c) => [c.number, c.position])).toEqual([[1, 1], [2, 2], [3, 3]]) // Below the cars still racing.
+  })
+  it('ends with the official order', () => expect([199, 201].map((t) => order({ ...tl, result: [1, 2] }, t)[0])).toEqual([2, 1])) // Car 2 wins on the road and gets a penalty.
+  it('uses sector times to place a car', () => { // Two thirds of the lap time went by in sector 1.
+    const src = new ReplaySource({ ...tl, splits: [0.3, 0.7], laps: [{ ...lap(1, 1), s1: 60, s2: 20 }] }) // Slow in sector 1.
+    expect([30, 60, 70, 90].map((t) => src.carAt(1, t)!.progress)).toEqual([0.15, 0.3, 0.5, 0.85]) // The timing lines are at 30 % and 70 %.
+  })
+})

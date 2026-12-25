@@ -40,11 +40,11 @@ Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.
 | fct_lap | 618,157 |
 | fct_stint | 29,425 |
 | fct_telemetry_dist | 112,819,635 |
-| fct_position | 276,585 |
+| fct_position | 276,741 |
 | fct_corner | 1,528,994 |
 | fct_weather | 39,424 |
 | fct_track_status | 3,005 |
-| fct_race_event | 7,096 |
+| fct_race_event | 9,010 |
 | fct_lap_style | 224,245 |
 
 ## Clean laps (question.md rule)
@@ -52,7 +52,7 @@ Written by `uv run hammer build`. Raw numbers: [data_quality.json](data_quality.
 | Session | Clean | All | Share |
 |---|---|---|---|
 | Q | 17,052 | 29,828 | 57% |
-| R | 518,020 | 579,093 | 89% |
+| R | 517,004 | 579,093 | 89% |
 | S | 6,956 | 9,236 | 75% |
 
 ## dbt warnings and failures

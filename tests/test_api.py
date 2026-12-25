@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient  # Calls the API in-process, without a
 from starlette.websockets import WebSocketDisconnect  # Raised when the server refuses a WebSocket.
 
 from hammer.api import ask as A  # The /ask guard.
+from hammer.api import clock, moments  # Lap time repairs and key moments.
 from hammer.api import export as E  # The exporter.
 from hammer.api import queries as Q  # The shared reads.
 from hammer.api import recap as R  # The race recap.
@@ -116,7 +117,7 @@ def test_safety_car(db):  # Same cases as "safety car" in web/src/lib/replay.tes
     assert [src.frame(t)["yellow"] for t in (15, 25)] == [[{"sector": 7, "double": True}], []]  # On, then clear.
     assert [src.frame(t)["car_flags"] for t in (31, 46)] == [{2: {"kind": "BLUE", "detail": None}}, {}]  # Shown for 15 s.
     assert [src.frame(t)["flag"] for t in (80, 91, 154, 156, 200)] == ["RED", "ROLLING", "ROLLING", "GREEN", "CHEQUERED"]  # Stopped, restarting, racing, finished.
-    tl = {**tl, "events": []}  # The safety car tests below need no restart.
+    tl = {**tl, "events": [], "splits": None}  # The safety car tests below need no restart, and an even speed keeps the sums simple.
     src = FileReplaySource({**tl, "status": [{"status": "SC", "t_start": 50, "t_end": 199, "t_in": 150}]})  # Out at 50 s, called in at 150 s.
     got = [(src.frame(t)["flag"], src.frame(t)["safety_car"]) for t in (49, 55, 120, 160, 198.5)]  # The whole outing.
     assert got == [("GREEN", None), ("SC", 0.02), ("SC", 0.22), ("SC_IN", 0.62), ("SC_IN", None)]  # Not out, at the pit exit, ahead of the leader (twice), in the pits.
@@ -126,11 +127,62 @@ def test_safety_car(db):  # Same cases as "safety car" in web/src/lib/replay.tes
     assert (src.frame(80)["flag"], src.frame(80)["safety_car"]) == ("RED", None)  # A red flag wins.
 
 
+def test_order_without_a_feed():  # Same cases as "running order" in web/src/lib/replay.test.ts.
+    def lap(d, n, a, b, **more):  # One lap from a to b seconds.
+        return {"driver_number": d, "driver": f"D{d}", "lap_number": n, "t_start": a, "t_end": b, "compound": None, **more}  # Tyres do not matter here.
+
+    places = [{"driver_number": d, "t": t, "position": p} for d, t, p in ((1, 0, 1), (2, 0, 2), (3, 0, 3), (2, 190, 1), (1, 192, 2))]  # The grid and the result, as in races before 2023.
+    tl = {"laps": [lap(1, 1, 0, 100), lap(1, 2, 100, 192), lap(2, 1, 0, 100.4), lap(2, 2, 100.4, 190), lap(3, 1, 0, 105)], "positions": places, "status": [], "feed": False}  # Abu Dhabi 2021 in small.
+    src = FileReplaySource(tl)  # Car 2 is faster on the last lap; car 3 retires after lap 1.
+    assert [src.frame(t)["cars"][0]["number"] for t in (0, 50, 105, 150, 189)] == [1, 1, 1, 2, 2]  # The pass shows during the lap, not at the line.
+    assert [(c["number"], c["position"]) for c in src.frame(150)["cars"]] == [(2, 1), (1, 2), (3, 3)]  # Retired cars last, every place once.
+    src = FileReplaySource({**tl, "feed": True, "result": [1, 2]})  # Car 2 wins on the road and gets a penalty.
+    assert [src.frame(t)["cars"][0]["number"] for t in (191, 193)] == [2, 1]  # The official order, once everybody is home.
+    src = FileReplaySource({**tl, "laps": [lap(1, 1, 0, 100, s1=60, s2=20)], "splits": [0.3, 0.7]})  # Slow in sector 1.
+    assert [src.car_at(1, t)["progress"] for t in (30, 60, 70, 90)] == [0.15, 0.3, 0.5, 0.85]  # Placed with the sector times.
+
+
+def test_clock_repairs():  # Holes in the lap times (clock.py).
+    def lap(d, n, a, b, took=None):  # One lap; None = unknown.
+        return {"driver_number": d, "lap_number": n, "t_start": a, "t_end": b, "duration": took, "s1": None, "s2": None}  # No sectors.
+
+    laps = [lap(1, 1, 500, 600, 100), lap(1, 2, 100, 200, 100), lap(1, 3, 200, 300, 100), lap(1, 4, 300, 400, 100),  # Lap 1 is dated after lap 2 (Suzuka 2024); lap 4 is the drive back to the pits.
+            lap(2, 1, None, None), lap(2, 2, 105, 205, 100),  # Lap 1 has no times, and lap 3 is missing although the car finished.
+            lap(3, 1, 0, 110, 110), lap(3, 2, None, None)]  # Out on lap 2.
+    got = {(x["driver_number"], x["lap_number"]): (x["t_start"], x["t_end"]) for x in clock.repair(laps, 3, {1: 3, 2: 3, 3: 1}, {1: 3, 2: 3})}  # Three laps; cars 1 and 2 finished.
+    assert got == {(1, 1): (0, 100), (1, 2): (100, 200), (1, 3): (200, 300), (2, 1): (0, 105), (2, 2): (105, 205), (2, 3): (205, 305), (3, 1): (0, 110)}  # Everything joins up.
+
+
+def test_lost_laps_are_filled(monkeypatch):  # The source has no laps 1 and 2 of car 4 and no lap 2 of car 5 (Miami 2025 lost 23 laps).
+    from hammer.api import askdb  # The official lap times.
+
+    con = duckdb.connect()  # An empty database in memory.
+    con.execute("create table fct_lap as select * from (values (4, 1, null), (4, 3, 300.0), (5, 1, 101.0), (5, 3, 303.0)) t(driver_number, lap_number, s), (select 100 as session_key, 2025 as season, 6 as round)")  # Two cars.
+    con.execute("alter table fct_lap add column lap_start timestamptz"), con.execute("alter table fct_lap add column lap_duration double"), con.execute("update fct_lap set lap_start = to_timestamp(s)")  # Real times.
+    monkeypatch.setattr(askdb, "lap_times", lambda season, rnd: {(4, 1): 99.0, (4, 2): 101.0, (5, 1): 100.0, (5, 2): 102.0})  # What the official results say.
+    assert Q.missing_laps(con, 100) == {(4, 2): (199.0, 300.0), (4, 1): (100.0, 199.0), (5, 2): (201.0, 303.0)}  # Counted back from lap 3; car 5's own lap 1 stays.
+    assert Q.race_start(con, 100) == 100.0  # And the race begins with the first of them.
+
+
+def test_key_moments(db, tmp_path, monkeypatch):  # What happened, in words.
+    (tmp_path / "moments.json").write_text(json.dumps({"2026-1": [{"at": 0.5, "text": "A famous moment", "source": "https://example.org"}]}), encoding="utf-8")  # One made-up story, halfway round lap 1.
+    monkeypatch.setattr(moments, "CONFIG_DIR", tmp_path)  # Use it.
+    with duckdb.connect(str(db)) as c:  # Add a message from race control.
+        c.execute(f"insert into fct_race_event values (100, 'MESSAGE', null, timestamptz '{T0}' + interval 120 second, null, 'Lapped cars may overtake the safety car: only #2')")  # At 120 s.
+    tl = Q.replay_timeline(Q.connect(db), 100)  # The race: BBB takes the lead at 150 s.
+    assert [(m["t"], m["lap"], m["text"]) for m in tl["moments"]] == [  # In time order, with the leader's lap.
+        (50.0, 1, "Safety car deployed"), (50.0, 1, "A famous moment"), (70.0, 1, "Red flag: race stopped"), (90.0, 1, "The race restarts: rolling start"),  # Lap 1.
+        (120.0, 2, "Lapped cars may overtake the safety car: only B"), (150.0, 2, "B takes the lead from A"), (200.0, 2, "B wins the race")]  # Lap 2; the car number became a name.
+    assert (tl["name"], tl["season"], Q.race_names(Q.connect(db))) == ("Test GP", 2026, {"100": "2026 Test GP"})  # And the race has a name.
+    assert [moments.surname(n) for n in ("Lando NORRIS", "Max Verstappen", "ZHOU Guanyu", "Nyck DE VRIES")] == ["Norris", "Verstappen", "Zhou", "De Vries"]  # Every way the sources write names.
+    assert moments.short_names({1: "Michael Schumacher", 2: "Ralf Schumacher", 3: "Jos Verstappen", 4: "Jos Verstappen"}) == {1: "M. Schumacher", 2: "R. Schumacher", 3: "Verstappen", 4: "Verstappen"}  # Two brothers; one driver with two numbers.
+
+
 def test_replay_source_frames(db):  # Cars are placed by lap fraction, position changes and flags apply.
     src = FileReplaySource(Q.replay_timeline(Q.connect(db), 100))  # The replay source for race 100.
     assert src.duration == 200.5  # BBB's second lap ends at 200.5 s.
     f = src.frame(55)  # 55 s: under the safety car (50-60 s).
-    assert f["flag"] == "SC" and [c["progress"] for c in f["cars"]] == [0.55, 0.545]  # Under a safety car, with each car's progress around the lap.
+    assert f["flag"] == "SC" and [c["progress"] for c in f["cars"]] == [0.56, 0.55]  # Under a safety car, with each car's progress around the lap. Both start at lights out.
     f = src.frame(160)  # After the 150 s position swap.
     assert [c["driver"] for c in f["cars"]] == ["BBB", "AAA"] and f["cars"][0]["lap"] == 2  # Cars are sorted by position, leader first.
     assert src.frame(200.2)["cars"][1]["status"] == "stopped"  # AAA finished at 200 s.
@@ -215,7 +267,7 @@ def test_anomaly_finder():  # Phase 18: one lap with a lost sector 2 among 300 n
 def test_export_matches_api(client, db, tmp_path):  # The Phase 7 "done when": exported JSON equals the API output.
     out = tmp_path / "data"  # Export into a temporary folder.
     summary = E.run_export(Q.connect(db), out)  # Write every file.
-    assert summary["races"] == 1 and summary["files"] == 4 + len(E.SESSION_FILES)  # One race; 4 season files plus one per race file.
+    assert summary["races"] == 1 and summary["files"] == 5 + len(E.SESSION_FILES)  # One race; 5 shared files plus one per race file.
     assert E.read(out / "seasons.json.gz") == client.get("/seasons").json()  # Each exported file must equal what the API returns.
     assert E.read(out / "seasons" / "2026" / "events.json.gz") == client.get("/seasons/2026/events").json()  # Same for the events file...
     assert E.read(out / "seasons" / "2026" / "pace.json.gz") == client.get("/seasons/2026/pace").json()  # ...and the pace file.

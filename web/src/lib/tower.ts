@@ -2,7 +2,7 @@
 //       tyre age and pit stops at the current moment.
 // WHY: kept outside replay.ts so the Car shape (shared with the Python live replay) does not change. Works in both
 //      replay modes, because it only needs the timeline and the stints, which the page loads anyway.
-import type { ReplaySource } from './replay' // Lap lookups.
+import { secondsAt, type ReplaySource } from './replay' // Lap lookups.
 import type { Car, StintRow } from './types' // Data shapes.
 
 export const distance = (c: Car) => c.lap - 1 + c.progress // Laps covered so far, e.g. 12.5 = halfway round lap 13.
@@ -11,7 +11,7 @@ export function timeAtDistance(src: ReplaySource, driver: number, d: number): nu
   const lapNo = Math.max(1, Math.ceil(d)) // The lap that contains d. A whole number is the end of that lap.
   const lap = src.laps.get(driver)?.find((l) => l.lap_number === lapNo) // That lap of this car.
   if (!lap) return null // Not timed: we cannot tell.
-  return lap.t_start + (d - (lapNo - 1)) * (lap.t_end - lap.t_start) // Same "fraction of the lap" estimate as the map.
+  return lap.t_start + secondsAt(lap, d - (lapNo - 1), src.splits) // Same "fraction of the lap" estimate as the map.
 }
 
 export function stintAt(stints: StintRow[], driver: number, lap: number): StintRow | undefined { // The stint a car is on.
@@ -21,11 +21,8 @@ export function stintAt(stints: StintRow[], driver: number, lap: number): StintR
 export interface TowerRow { gap: string; interval: string; tyreAge: number | null; stops: number | null } // Extra columns.
 
 export function towerRows(src: ReplaySource, stints: StintRow[], cars: Car[], t: number): TowerRow[] { // One row per car, same order.
-  const ends = [...src.laps.values()].map((ls) => ls[ls.length - 1]) // Every car's last lap.
-  const total = Math.max(...ends.map((l) => l.lap_number)) // Race length.
-  const flag = Math.min(...ends.filter((l) => l.lap_number === total).map((l) => l.t_end)) // When the winner crossed the line.
   const endOf = (c: Car) => src.laps.get(c.number)!.at(-1)!.t_end // When this car's race ended.
-  const inRace = (c: Car) => c.status === 'running' || endOf(c) >= flag // Still racing, or took the chequered flag. The others retired.
+  const inRace = (c: Car) => !src.retired(c) // Still racing, or took the chequered flag.
   const first = cars.find(inRace) // The leader.
   let before = 0, ahead = first // Gap of the car ahead, and that car.
   return cars.map((c) => { // One row per car...
@@ -36,6 +33,7 @@ export function towerRows(src: ReplaySource, stints: StintRow[], cars: Car[], t:
     const now = c.status === 'running' ? t : endOf(c) // A car that has finished keeps its final gap.
     const passed = timeAtDistance(src, first.number, distance(c)) // When the leader was where this car is now.
     const laps = Math.floor(distance(first) - distance(c)), lapsToAhead = Math.floor(distance(ahead!) - distance(c)) // Whole laps behind the leader and the car ahead.
+    if (c.status === 'stopped' && passed != null && now - passed < before - 0.05) return { gap: '', interval: '', ...tyre } // Finished higher on the road and was moved down by the stewards: a gap on the road would mislead.
     ahead = c // For the next car.
     if (passed == null) return { gap: laps >= 1 ? `+${laps} L` : '', interval: '', ...tyre } // No time known.
     const gap = Math.max(before, now - passed), interval = gap - before // Car places between two timing points are estimates, so a car listed behind never gets a smaller gap. The intervals always add up to the gap.

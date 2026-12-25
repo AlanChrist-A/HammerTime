@@ -2,8 +2,10 @@
 // WHY: one look everywhere (a race-day programme), and each page only writes what is special about it.
 import type { ReactNode } from 'react' // The type of "anything React can show".
 import { Link, useLocation } from 'react-router-dom' // Links between pages; the current URL (for the page number).
+import { raceNames } from '../lib/data' // The names of all races.
 import { messageFor } from '../lib/flags' // The words for each flag.
 import type { Frame, Track } from '../lib/types' // Data shapes.
+import { useData } from '../lib/useData' // Shared loader hook.
 
 const PAGE_NO: Record<string, number> = { '': 1, replay: 2, compare: 3, corners: 4, ideal: 5, tyres: 6, battles: 7, weather: 8, // Each page's number
   anomalies: 9, pit: 10, recap: 11, season: 12, results: 13, ask: 14 } // in the programme, in reading order.
@@ -18,12 +20,13 @@ export function Folio() { // The page number, set small and sideways in the righ
 }
 
 export function Page({ title, back, tools, children }: { title: string; back?: number; tools?: ReactNode; children: ReactNode }) { // The frame of a page.
+  const race = useData(raceNames, []).data?.[String(back)] // e.g. "2021 Abu Dhabi Grand Prix".
   return ( // A page: big title, its controls, a link back to the race, a heavy rule, then the content.
     <div className="space-y-8">{/* Space between the blocks. */}
       <header className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b-2 border-ink pb-4">{/* Title row over a heavy rule. */}
         <h1 className="display text-5xl sm:text-7xl">{title}</h1>{/* The page title in headline caps. */}
         {tools}{/* Pickers and filters for this page. */}
-        {back != null && <Link to={`/replay/${back}`} className="ml-auto text-sm text-neutral-400 underline decoration-neutral-700 hover:text-ink">Back to the race</Link>}{/* Link back to this race's replay. */}
+        {back != null && <Link to={`/replay/${back}`} className="display ml-auto text-2xl text-neutral-300 underline decoration-neutral-700 decoration-1 underline-offset-4 hover:text-ink sm:text-3xl" aria-label={`Back to the ${race ?? 'race'}`}>{race ?? 'Back to the race'}</Link>}{/* Which race this is; opens its replay. */}
       </header>{/* End: title row over a heavy rule. */}
       {children}{/* The page body. */}
     </div> // End: space between the blocks.

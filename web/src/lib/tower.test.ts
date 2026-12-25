@@ -39,6 +39,10 @@ describe('towerRows', () => { // Group of tests for the timing tower.
     const early = new ReplaySource({ ...tl, laps: tl.laps.filter((l) => l.driver_number !== 3 || l.lap_number === 1) }) // CCC stops after one lap, at 200 s; the winner finishes at 300 s.
     expect(towerRows(early, stints, early.frame(700).cars, 700).map((r) => r.gap)).toEqual(['Leader', '+6.0', 'OUT']) // BBB took 306 s.
   })
+  it('shows no gap for a car that the stewards moved down', () => { // Test: the official order after a penalty.
+    const moved = new ReplaySource({ ...tl, laps: tl.laps.filter((l) => l.driver_number < 3), result: [2, 1] }) // AAA wins by 6 s, but the win goes to BBB.
+    expect(towerRows(moved, stints, moved.frame(306).cars, 306).map((r) => r.gap)).toEqual(['Leader', '']) // "+0.0" would be wrong.
+  })
   it('counts pit stops and tyre age from the stints', () => { // Test: pit stops and tyre age.
     const r = rows(250) // Rows at 250 s.
     expect(r[0].stops).toBe(1) // AAA is on its second stint.

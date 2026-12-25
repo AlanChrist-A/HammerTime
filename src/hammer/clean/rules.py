@@ -177,7 +177,25 @@ START_TYPE = re.compile(r"(?:SAFETY CAR WILL ENTER PITS: )?(STANDING|ROLLING) ST
 PLANNED_TYPE = re.compile(r"RESUME AT .*(STANDING|ROLLING) START")  # Sent some minutes before it.
 
 
-def race_events(rc: pl.DataFrame) -> pl.DataFrame:  # Race-control messages about one car or one moment: blue flags, black and white flags, and restarts after a red flag.
+TOLD = re.compile(r"LAPPED CARS|INCIDENT.*(UNDER INVESTIGATION|COLLISION|INVESTIGATED AFTER)|PENALTY|DRIVE.THROUGH|STOP.{0,5}GO|STOPPED AT TURN|SPUN|OFF TRACK AND CONTINUED"  # What a viewer wants to know:
+                  r"|MEDICAL CAR|BLACK AND ORANGE|BLACK FLAG|THROUGH THE PIT LANE|RACE WILL (NOT )?(BE )?RESUME|DELAYED START|DISQUALIF")  # lapped cars let past, crashes, penalties, a stopped race.
+
+
+def told(msg: str) -> str | None:  # One message in capitals -> a normal sentence, or None if it is routine (track limits, DRS and so on). "#44" stands for car 44; the website shows the name.
+    if not TOLD.search(msg) or "SERVED" in msg or "FORMATION LAP" in msg:  # Routine.
+        return None  # Leave it out.
+    if msg.startswith("LAPPED CARS"):  # e.g. "LAPPED CARS 4 (NOR) - 14 - 31 - 16 - 5 TO OVERTAKE SAFETY CAR" (Abu Dhabi 2021).
+        cars = ", ".join(f"#{n}" for n in re.findall(r"\b\d+\b", msg))  # Which cars, if it names them.
+        return "Lapped cars may not overtake the safety car" if "NOT" in msg.split() else f"Lapped cars may overtake the safety car{': only ' + cars if cars and 'TO OVERTAKE' in msg else ': ' + cars if cars else ''}"  # In plain words.
+    msg = re.sub(r"^FIA STEWARDS:\s*|\s*\(?\d+:\d+:\d+\)?\s*$", "", msg)  # Without the sender and the time of day.
+    msg = re.sub(r"(?:\bCARS? )?\b(\d+) \([A-Z]{3}\)|\bCAR (\d+)\b", lambda m: f"#{m[1] or m[2]}", msg)  # "44 (HAM)" or "CAR 44" -> "#44".
+    msg = re.sub(r"\bCARS? (?=#)", "", msg).lower().replace("reviewed no", "reviewed: no").replace(" second time", "-second time")  # "cars #44 and #33" -> "#44 and #33", in small letters.
+    msg = re.sub(r"\s+-\s*", ": ", msg).strip()  # A dash before the reason becomes a colon.
+    msg = re.sub(r"\b(drs|vsc)\b", lambda m: m[1].upper(), re.sub(r"\bturn (?=\d)", "Turn ", msg))  # Names keep their capitals...
+    return msg[:1].upper() + msg[1:]  # ...and so does the first letter.
+
+
+def race_events(rc: pl.DataFrame) -> pl.DataFrame:  # Race-control messages about one car or one moment: blue flags, black and white flags, restarts after a red flag, and other news.
     rc = rc.with_columns(parse_time("date").alias("date")).sort("date")  # Real timestamps, in time order.
     events, stopped, resumed, planned = [], False, None, None  # Rows; is the race stopped; when the cars left the pits again; the start type announced before.
 
@@ -187,6 +205,8 @@ def race_events(rc: pl.DataFrame) -> pl.DataFrame:  # Race-control messages abou
     for m in rc.iter_rows(named=True):  # Read the messages one by one.
         msg, flag, t = (m.get("message") or "").upper().strip(), m.get("flag"), m["date"]  # The useful parts.
         car = re.search(r"CAR (\d+)", msg)  # Which car it is about, if any.
+        if news := told(msg):  # Worth telling?
+            add("MESSAGE", t, detail=news)  # Keep the sentence.
         if flag in ("BLUE", "BLACK AND WHITE") and car:  # A flag shown to one driver.
             add(flag, t, int(car[1]), detail=msg.partition(" - ")[2].lower() or None)  # Detail = the reason, e.g. "track limits".
         elif flag == "RED":  # The race is stopped (again).

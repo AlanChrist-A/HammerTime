@@ -45,12 +45,12 @@ class TrackStatus(pa.DataFrameModel):  # Yellow, safety car, VSC and red-flag pe
         return data.lazyframe.select(pl.col("end") >= pl.col("start"))  # True for good rows.
 
 
-class RaceEvent(pa.DataFrameModel):  # Blue flags, black and white flags and restarts.
-    kind: str = pa.Field(isin=["BLUE", "BLACK AND WHITE", "RESTART"])  # Only these kinds.
+class RaceEvent(pa.DataFrameModel):  # Blue flags, black and white flags, restarts and other news.
+    kind: str = pa.Field(isin=["BLUE", "BLACK AND WHITE", "RESTART", "MESSAGE"])  # Only these kinds.
 
     @pa.dataframe_check  # A rule that looks at several columns at once.
-    def flags_have_a_car(cls, data) -> pl.LazyFrame:  # A flag is shown to one car; a restart is for everybody.
-        return data.lazyframe.select((pl.col("kind") == "RESTART") == pl.col("driver_number").is_null())  # True for good rows.
+    def flags_have_a_car(cls, data) -> pl.LazyFrame:  # A flag is shown to one car; a restart or a message is for everybody.
+        return data.lazyframe.select(pl.col("kind").is_in(["RESTART", "MESSAGE"]) == pl.col("driver_number").is_null())  # True for good rows.
 
 
 class Corners(pa.DataFrameModel):  # One row per lap per corner.
