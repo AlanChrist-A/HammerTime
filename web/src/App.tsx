@@ -24,11 +24,10 @@ export default function App() { // The whole site.
   return ( // What the site shows:
     <HashRouter>{/* Routing by the part of the URL after #. */}
       <header className="sticky top-0 z-20 bg-black px-5 lg:px-10">{/* The masthead stays at the top on solid black. */}
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 py-3">{/* One row (two on phones): name, issue line, links. */}
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 py-3">{/* One row (two on phones): name and links. */}
           <Link to="/" className="display shrink-0 whitespace-nowrap text-[1.9rem] leading-none"> {/* Wordmark, links home. */}
             Hammer<span className="text-hammer">·</span>Time{/* The name with a red spot between the words. */}
           </Link>{/* End: wordmark, links home. */}
-          <span className="label hidden xl:block">Unofficial race programme · Formula 1 · 2000 to now</span>{/* The issue line; hidden on small laptops so the masthead stays on one row. */}
           <nav className="flex w-full gap-5 text-[13px] font-medium uppercase tracking-[0.12em] sm:ml-auto sm:w-auto sm:gap-7"> {/* Page links. */}
             {NAV.map(([to, name]) => ( // One link per page in NAV.
               <NavLink key={to} to={to} end={to === '/'} // A link that knows when its page is open.

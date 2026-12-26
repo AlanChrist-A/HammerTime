@@ -1,5 +1,5 @@
 // WHAT: one race replay: track map on black, timing tower, play/pause/speed/seek controls, and links to every analysis.
-import { useEffect, useMemo, useState } from 'react' // State, side effects, cached values.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react' // State, side effects, cached values, the map's box.
 import { Link, useParams, useSearchParams } from 'react-router-dom' // Race key and ?t= start time from the URL; links.
 import TrackMap from '../components/TrackMap' // The canvas map.
 import { RaceMessage, Status } from '../components/ui' // Safety car and flag message; loading / error line.
@@ -7,7 +7,7 @@ import { hasApi, stints as loadStints, timeline, track } from '../lib/data' // D
 import { momentAt } from '../lib/moments' // The key moment to show now.
 import { ReplaySource, SPEEDS } from '../lib/replay' // Browser replay.
 import { towerRows } from '../lib/tower' // Phase 14: gaps, tyre age, pit stops.
-import { outline } from '../lib/track' // Outline or oval.
+import { fit, outline } from '../lib/track' // Size of the map; outline or oval.
 import { useData } from '../lib/useData' // Shared loader hook.
 import type { Frame } from '../lib/types' // Data shape.
 import { usePlayer, type Mode } from '../lib/usePlayer' // The player hook.
@@ -42,56 +42,76 @@ export default function Replay() { // The page.
   const startAt = Number(useSearchParams()[0].get('t') ?? 0) // ?t=1234 = open at 1234 s (Phase 18 "Watch" links).
   useEffect(() => { if (source && startAt > 0) p.seek(startAt) }, [source, startAt]) // eslint-disable-line react-hooks/exhaustive-deps -- once per race / link.
 
+  const box = useRef<HTMLDivElement>(null) // The map's box, to see how much of the screen is left for it.
+  const [room, setRoom] = useState({ width: 0, height: 0 }) // Its width, and the tallest it may be so the controls still fit on the first screen.
+  useLayoutEffect(() => { // Measure before the first paint, so the map never changes size in view.
+    const measure = () => { // Look at the page as it is now.
+      if (!box.current) return // Still loading.
+      const width = box.current.clientWidth, top = box.current.getBoundingClientRect().top + scrollY // Where the map starts, from the top of the page.
+      const height = Math.max(260, innerHeight - top - (innerWidth < 640 ? 116 : 76)) // What is left above the controls (two rows of them on phones).
+      setRoom((old) => (old.width === width && innerWidth < 640 ? old : { width, height })) // Phones: scrolling hides the address bar, which must not resize the map.
+    }
+    measure(); document.fonts.ready.then(measure) // Now, and again when the headline font has arrived.
+    addEventListener('resize', measure) // And when the window changes.
+    return () => removeEventListener('resize', measure) // Stop when leaving the page.
+  }, [source]) // Once per race.
+
   if (!source) return <Status error={data.error} what="race" /> // Not loaded yet: show loading or the error.
   if (!source.duration) return <p className="text-neutral-400">No timed laps for this race.</p> // Empty race.
   const [, , stintRows, live] = data.data! // Loaded extras.
   const leaderLap = Math.max(0, ...(f?.cars.map((c) => c.lap) ?? [])) // Lap of the leader, for the header. The highest lap, so it does not jump back after the flag.
   const tl = data.data![0], laps = Math.max(...tl.laps.map((l) => l.lap_number)) // The race file, and how many laps the race had.
   const now = f?.t ?? 0, moments = tl.moments ?? [], moment = momentAt(moments, now, p.speed) // Race time, everything that happens, and what just happened.
+  const said = moment ?? moments.findLast((m) => m.t <= now) // The line to show: what just happened, or else the last thing that did.
   const listed = (all ? moments : moments.filter((m) => m.t <= now)).toReversed() // Newest first. Later ones stay hidden, so the list does not give the ending away.
   const full = data.data![0].full !== false // False = only lap times survive (most races before 2018).
   const extra = f ? towerRows(source, stintRows, f.cars, f.t) : [] // Gap, interval, tyre age, stops; same order as f.cars.
 
   return ( // The page:
-    <div className="space-y-6">{/* Space between the blocks. */}
-      <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3 border-b-2 border-ink pb-4">{/* Which race, which lap, what time; over a heavy rule. */}
-        <h1 className="display basis-full text-5xl text-balance sm:text-6xl xl:basis-auto xl:text-7xl">{tl.season} {tl.name ?? 'Race replay'}</h1>{/* The Grand Prix. Its own line on small screens. */}
-        <span className="display text-4xl text-neutral-300 sm:text-5xl xl:ml-auto">Lap {leaderLap}<span className="text-neutral-500"> / {laps}</span></span>{/* Leader's lap, out of how many. */}
-        <span className="display text-4xl tabular-nums sm:text-5xl">{clockText(now)}</span>{/* Race clock. */}
+    <div className="-mt-4 space-y-4">{/* Space between the blocks. Starts higher than other pages, so the whole race fits on the first screen. */}
+      <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2 border-b-2 border-ink pb-3 lg:flex-nowrap">{/* Which race, which lap, what time; over a heavy rule. */}
+        <h1 className="display basis-full text-4xl text-balance sm:text-5xl lg:mr-auto lg:basis-auto lg:text-4xl xl:text-5xl">{tl.season} {tl.name ?? 'Race replay'}</h1>{/* The Grand Prix. Its own line on small screens; otherwise all three share one line, whatever the lap. */}
+        <span className="display shrink-0 whitespace-nowrap text-3xl tabular-nums text-neutral-300 xl:text-4xl">Lap {leaderLap}<span className="text-neutral-500"> / {laps}</span></span>{/* Leader's lap, out of how many. */}
+        <span className="display shrink-0 text-3xl tabular-nums xl:text-4xl">{clockText(now)}</span>{/* Race clock. */}
       </header>{/* End: which race, which lap, what time. */}
-      <div className="flex min-h-28 flex-wrap content-center items-center gap-x-5 gap-y-2 sm:min-h-12">{/* What is happening now. Its space is always kept, so nothing jumps. */}
-        <RaceMessage frame={f} track={data.data![1]} className="text-2xl empty:-mr-5 sm:text-3xl" />{/* "Safety car deployed" and so on. */}
-        <p aria-live="polite" className="min-w-0 flex-1 basis-72 line-clamp-3 text-base leading-snug sm:text-lg">{moment && <span key={moment.t + moment.text} className="notice inline-block">{moment.text}</span>}</p>{/* The key moment, in one sentence. */}
-      </div>{/* End: what is happening now. */}
-      <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
-        {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
-        {!full && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
-      </nav>{/* End: every analysis of this race. */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">{/* Phones: stacked. Large screens: map left, timing right. */}
-        <section className="min-w-0 space-y-4">{/* min-w-0: lets the map column shrink below the canvas size. */}
-          <div key={key} className="fold unfold border-y border-line">{/* The fold-out map; re-unfolds for each race. */}
-            <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors} />{/* The race. */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr]">{/* Phones: stacked. Large screens: map left, timing right, both starting right under the header. */}
+        <section className="min-w-0 space-y-3">{/* min-w-0: lets the map column shrink below the canvas size. */}
+          <div className="flex min-h-24 flex-wrap content-center items-center gap-x-5 gap-y-1 sm:min-h-12 lg:min-h-24 xl:min-h-12">{/* What is happening now, right under the race header. Its space is always kept, so nothing jumps. */}
+            <RaceMessage frame={f} track={data.data![1]} className="text-xl empty:hidden sm:text-2xl" />{/* "Safety car deployed" and so on. */}
+            <p aria-live="polite" className={`min-w-0 flex-1 basis-72 line-clamp-3 text-base leading-snug transition-colors xl:line-clamp-2 ${moment ? '' : 'text-neutral-400'}`}>{/* The commentary line: white when it just happened, greyer once it is old. */}
+              {said && <span key={said.t + said.text} className="notice inline-block"><span className="text-neutral-400">Lap {said.lap}: </span>{said.text}</span>}{/* The key moment, in one sentence. It stays until the next one. */}
+            </p>{/* End: the commentary line. */}
+          </div>{/* End: what is happening now. */}
+          <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
+            {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0 px-2.5">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
+            {!full && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
+          </nav>{/* End: every analysis of this race. */}
+          <div key={key} ref={box} className="fold unfold border-y border-line">{/* The fold-out map; re-unfolds for each race. */}
+            <TrackMap points={points} frame={f} colours={source.colours} highlight={pick} corners={data.data?.[1]?.corners} sectors={data.data?.[1]?.sectors}
+              maxHeight={room.width ? Math.min(room.height, fit(points, room.width).h) : undefined} />{/* The race, as big as fits on the first screen. */}
           </div>{/* End: the fold-out map. */}
-          <div className="flex flex-wrap items-center gap-2">{/* Controls. */}
+          <div className="flex flex-wrap items-center gap-2">{/* Controls, in one row (two on phones). */}
             <button onClick={p.toggle} className="btn btn-red w-20 py-2 sm:w-28">{p.playing ? 'Pause' : 'Play'}</button>{/* Play / pause. */}
             {SPEEDS.map((s) => <button key={s} onClick={() => p.setSpeed(s)} className={`btn ${s === p.speed ? 'btn-on' : ''}`}>{s}x</button>)}{/* One button per speed. */}
             {live && ( // Mode switch, only when the local API is up.
-              <select value={mode} onChange={(e) => setMode(e.target.value as Mode)} className="ml-auto px-2 py-1.5 text-[13px]">{/* Mode menu. */}
+              <select value={mode} onChange={(e) => setMode(e.target.value as Mode)} className="px-2 py-1.5 text-[13px]">{/* Mode menu. */}
                 <option value="browser">Browser replay</option>{/* Play from the exported files. */}
                 <option value="live">Live API (WebSocket)</option>{/* Stream from the local API. */}
               </select> // End: mode menu.
             )}
+            <div className="min-w-0 basis-full space-y-1.5 sm:ml-2 sm:flex-1 sm:basis-48 lg:ml-0 xl:ml-2">{/* The time bar takes the rest of the row. */}
+              <input type="range" min={0} max={p.duration} step={1} value={f?.t ?? 0} // Time slider.
+                onChange={(e) => p.seek(Number(e.target.value))} className="block w-full" aria-label="Race time" />{/* Seek bar. */}
+              <div className="relative h-1.5 overflow-hidden bg-neutral-900" title="Yellow, safety car, virtual safety car and red flag periods">{/* Flag periods under the slider. */}
+                {source.yellow.map((y, i) => <div key={`y${i}`} className="absolute bottom-0 h-1/2 bg-yellow-400/60" title="Yellow flag" // Yellow flags: half height, behind the rest,
+                  style={{ left: `${(y.t_start / p.duration) * 100}%`, width: `${Math.max(0.15, (((y.t_end ?? p.duration) - y.t_start) / p.duration) * 100)}%` }} />)}{/* placed by their time. */}
+                {source.status.map((s, i) => ( // One mark per flag period:
+                  <div key={i} className={`absolute h-full ${FLAG[s.status] ?? 'bg-neutral-600'}`} title={s.status} // coloured by flag,
+                    style={{ left: `${(s.t_start / p.duration) * 100}%`, width: `${Math.max(0.3, (((s.t_end ?? p.duration) - s.t_start) / p.duration) * 100)}%` }} />// placed and sized by its time. // Placed and sized by its time.
+                ))}
+              </div>{/* End: flag periods under the slider. */}
+            </div>{/* End: the time bar. */}
           </div>{/* End: controls. */}
-          <input type="range" min={0} max={p.duration} step={1} value={f?.t ?? 0} // Time slider.
-            onChange={(e) => p.seek(Number(e.target.value))} className="w-full" aria-label="Race time" />{/* Seek bar. */}
-          <div className="relative h-1.5 overflow-hidden bg-neutral-900" title="Yellow, safety car, virtual safety car and red flag periods">{/* Flag periods under the slider. */}
-            {source.yellow.map((y, i) => <div key={`y${i}`} className="absolute bottom-0 h-1/2 bg-yellow-400/60" title="Yellow flag" // Yellow flags: half height, behind the rest,
-              style={{ left: `${(y.t_start / p.duration) * 100}%`, width: `${Math.max(0.15, (((y.t_end ?? p.duration) - y.t_start) / p.duration) * 100)}%` }} />)}{/* placed by their time. */}
-            {source.status.map((s, i) => ( // One mark per flag period:
-              <div key={i} className={`absolute h-full ${FLAG[s.status] ?? 'bg-neutral-600'}`} title={s.status} // coloured by flag,
-                style={{ left: `${(s.t_start / p.duration) * 100}%`, width: `${Math.max(0.3, (((s.t_end ?? p.duration) - s.t_start) / p.duration) * 100)}%` }} />// placed and sized by its time. // Placed and sized by its time.
-            ))}
-          </div>{/* End: flag periods under the slider. */}
           <p className="text-xs text-neutral-500">{real ? '' : 'Schematic oval: this circuit has no outline yet. '}Car places on the map are estimated from lap timing{source.status.some((s) => s.status === 'SC') && ', and the safety car (SC) is drawn just ahead of the leader'}.</p>{/* Accuracy note. */}
         </section>{/* End: the map column. */}
         <section aria-label="Timing" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{/* The timing list. Large screens: the whole right column. */}
