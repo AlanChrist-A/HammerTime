@@ -83,7 +83,7 @@ function Cover({ ev, total }: { ev: RaceEvent; total: number }) { // The first s
       </h1>{/* End: the circuit, set down the edge from the top. */}
       <div className="flex min-w-0 flex-col">{/* The map column. */}
         <div className="flex flex-wrap items-center justify-between gap-x-4">{/* Issue line on the left, race control on the right. */}
-          <p className="pageno">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
+          <p className="issue">Round {ev.round} of {total} · {ev.meeting_name} · {dateText(ev.date)}</p>{/* Issue line. */}
           <RaceMessage frame={f} track={data.data?.[1] ?? null} className="text-xl" />{/* "Safety car deployed", "Yellow flag: Turn 4" and so on. */}
         </div>{/* End: issue line on the left, race control on the right. */}
         <div key={key} className="fold unfold my-4 flex flex-1 flex-col justify-center border-y border-line">{/* The fold-out map; key = re-unfold per race. */}

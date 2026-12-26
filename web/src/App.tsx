@@ -16,7 +16,6 @@ import PitWhatIf from './pages/PitWhatIf' // Phase 19: pit what-if.
 import Recap from './pages/Recap' // Phase 20: AI race recap.
 import Ask from './pages/Ask' // Phase 21: ask the data.
 import NotFound from './pages/NotFound' // Any address that is not a page.
-import { Folio } from './components/ui' // The page number in the margin.
 
 const NAV = [['/', 'Races'], ['/season', 'Season'], ['/results', 'The result'], ['/ask', 'Ask']] // Masthead links.
 
@@ -58,7 +57,6 @@ export default function App() { // The whole site.
           <Route path="*" element={<NotFound />} />{/* Anything else: the 404 page. */}
         </Routes>{/* End: which page for which URL. */}
       </main>{/* End: the page area. */}
-      <Folio />{/* Page number in the right margin. */}
       <footer className="mx-auto max-w-[1440px] px-5 pb-10 lg:px-10"> {/* The colophon, like the back page of a programme. */}
         <div className="grid gap-6 border-t-2 border-ink pt-5 text-xs leading-relaxed text-neutral-500 md:grid-cols-3">{/* Three short columns. */}
           <p>Data: <a className="underline hover:text-ink" href="https://openf1.org">OpenF1</a> (2023 on) and <a className="underline hover:text-ink" href="https://github.com/jolpica/jolpica-f1">Jolpica</a> (2000 on), both CC BY-NC-SA 4.0; 2018–2022 from <a className="underline hover:text-ink" href="https://huggingface.co/datasets/Igor-Moreira/f1-lab-data">f1-lab-data</a>, built from <a className="underline hover:text-ink" href="https://github.com/TracingInsights">TracingInsights</a>. Old track layouts by <a className="underline hover:text-ink" href="https://github.com/julesr0y/f1-circuits-svg">julesr0y</a> (CC BY 4.0). Corner numbers from MultiViewer.</p>{/* Credits. */}

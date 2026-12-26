@@ -16,7 +16,7 @@ const TYRE: Record<string, string> = { SOFT: 'bg-red-500', MEDIUM: 'bg-yellow-40
   SUPERSOFT: 'bg-orange-500', ULTRASOFT: 'bg-purple-500', HYPERSOFT: 'bg-pink-400' } // Pirelli colours (data); the last three existed only in 2018.
 const LAPS_ONLY = ['battles'] // The analysis that works from lap times alone (most races before 2018).
 const FLAG: Record<string, string> = { SC: 'bg-yellow-400', VSC: 'bg-yellow-200', RED: 'bg-hammer' } // Colours of the flag strip under the slider.
-const TOOLS = [['compare', 'Compare two drivers'], ['corners', 'Corners'], ['ideal', 'Ideal lap'], ['tyres', 'Tyre wear'], ['battles', 'Battles'], // Analysis pages for this race: URL part and button name.
+const TOOLS = [['compare', 'Compare'], ['corners', 'Corners'], ['ideal', 'Ideal lap'], ['tyres', 'Tyre wear'], ['battles', 'Battles'], // Analysis pages for this race: URL part and button name.
   ['weather', 'Weather'], ['anomalies', 'Unusual laps'], ['pit', 'Pit what-if'], ['recap', 'Race recap']] // Analysis pages (Phases 10-20).
 
 const clockText = (t: number) => `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}` // 3725 -> "1:02:05".
@@ -48,7 +48,7 @@ export default function Replay() { // The page.
     const measure = () => { // Look at the page as it is now.
       if (!box.current) return // Still loading.
       const width = box.current.clientWidth, top = box.current.getBoundingClientRect().top + scrollY // Where the map starts, from the top of the page.
-      const height = Math.max(260, innerHeight - top - (innerWidth < 640 ? 116 : 76)) // What is left above the controls (two rows of them on phones).
+      const height = Math.max(260, innerHeight - top - (innerWidth < 640 ? 116 : 64)) // What is left above the controls (two rows of them on phones).
       setRoom((old) => (old.width === width && innerWidth < 640 ? old : { width, height })) // Phones: scrolling hides the address bar, which must not resize the map.
     }
     measure(); document.fonts.ready.then(measure) // Now, and again when the headline font has arrived.
@@ -76,14 +76,14 @@ export default function Replay() { // The page.
       </header>{/* End: which race, which lap, what time. */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr]">{/* Phones: stacked. Large screens: map left, timing right, both starting right under the header. */}
         <section className="min-w-0 space-y-3">{/* min-w-0: lets the map column shrink below the canvas size. */}
-          <div className="flex min-h-24 flex-wrap content-center items-center gap-x-5 gap-y-1 sm:min-h-12 lg:min-h-24 xl:min-h-12">{/* What is happening now, right under the race header. Its space is always kept, so nothing jumps. */}
+          <div className="flex min-h-24 flex-wrap content-center items-center gap-x-5 gap-y-1 sm:min-h-12 lg:min-h-24 min-[75rem]:-mt-2 min-[75rem]:h-9 min-[75rem]:min-h-0">{/* What is happening now, right under the race header. Its space is always kept, so nothing jumps. */}
             <RaceMessage frame={f} track={data.data![1]} className="text-xl empty:hidden sm:text-2xl" />{/* "Safety car deployed" and so on. */}
-            <p aria-live="polite" className={`min-w-0 flex-1 basis-72 line-clamp-3 text-base leading-snug transition-colors xl:line-clamp-2 ${moment ? '' : 'text-neutral-400'}`}>{/* The commentary line: white when it just happened, greyer once it is old. */}
+            <p aria-live="polite" className={`min-w-0 flex-1 basis-72 line-clamp-3 text-base leading-snug transition-colors min-[75rem]:line-clamp-2 min-[75rem]:leading-tight ${moment ? '' : 'text-neutral-400'}`}>{/* The commentary line: white when it just happened, greyer once it is old. */}
               {said && <span key={said.t + said.text} className="notice inline-block"><span className="text-neutral-400">Lap {said.lap}: </span>{said.text}</span>}{/* The key moment, in one sentence. It stays until the next one. */}
             </p>{/* End: the commentary line. */}
           </div>{/* End: what is happening now. */}
-          <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto pb-1">{/* Every analysis of this race; scrolls sideways on phones. */}
-            {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0 px-2.5">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
+          <nav aria-label="Analysis of this race" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">{/* Every analysis of this race, in one row; scrolls sideways on phones. */}
+            {TOOLS.filter(([path]) => (full || LAPS_ONLY.includes(path)) && (path !== 'recap' || key < 1e6)).map(([path, name]) => <Link key={path} to={`/${path}/${key}`} className="btn shrink-0 px-2! py-1!">{name}</Link>)}{/* One tab per analysis page. Races before 2023 (ids above a million) have no AI recap. */}
             {!full && <span className="self-center pl-2 text-xs text-neutral-500">Only lap times and positions survive for this race: no tyres, weather or car data.</span>}{/* Say why the others are missing. */}
           </nav>{/* End: every analysis of this race. */}
           <div key={key} ref={box} className="fold unfold border-y border-line">{/* The fold-out map; re-unfolds for each race. */}

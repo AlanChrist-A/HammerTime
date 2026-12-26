@@ -1,23 +1,11 @@
 // WHAT: the small building blocks every page shares: page header, ruled block, headline number, footnote, loading/error line.
 // WHY: one look everywhere (a race-day programme), and each page only writes what is special about it.
 import type { ReactNode } from 'react' // The type of "anything React can show".
-import { Link, useLocation } from 'react-router-dom' // Links between pages; the current URL (for the page number).
+import { Link } from 'react-router-dom' // Links between pages.
 import { raceNames } from '../lib/data' // The names of all races.
 import { messageFor } from '../lib/flags' // The words for each flag.
 import type { Frame, Track } from '../lib/types' // Data shapes.
 import { useData } from '../lib/useData' // Shared loader hook.
-
-const PAGE_NO: Record<string, number> = { '': 1, replay: 2, compare: 3, corners: 4, ideal: 5, tyres: 6, battles: 7, weather: 8, // Each page's number
-  anomalies: 9, pit: 10, recap: 11, season: 12, results: 13, ask: 14 } // in the programme, in reading order.
-
-export function usePageNo(): string { // "P. 04" for the page on screen.
-  const first = useLocation().pathname.split('/')[1] ?? '' // e.g. "corners" from /corners/9590.
-  return `P. ${String(PAGE_NO[first] ?? 404).padStart(2, '0')}` // Two digits, like a printed page number; unknown pages are P. 404.
-}
-
-export function Folio() { // The page number, set small and sideways in the right-hand margin like a printed folio.
-  return <span aria-hidden className="pageno fixed bottom-8 right-2.5 hidden !text-xs !text-neutral-400 [writing-mode:vertical-rl] lg:block">{usePageNo()}</span> // Large screens only.
-}
 
 export function Page({ title, back, tools, children }: { title: string; back?: number; tools?: ReactNode; children: ReactNode }) { // The frame of a page.
   const race = useData(raceNames, []).data?.[String(back)] // e.g. "2021 Abu Dhabi Grand Prix".

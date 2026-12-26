@@ -100,7 +100,6 @@ The site must not look like a generic dashboard (panels, pills, a timing table i
 - Big Shoulders capitals for headlines and huge car numbers; Geist with even-width digits for everything else.
 - Dashed underline means "estimated"; solid means "measured".
 - A fold-out three-panel circuit map that unfolds from the centre.
-- A small sideways page number ("P. 02") in the right margin on large screens.
 - The favicon: a condensed white "H" on black whose crossbar is the red start line, with a double rule at its foot.
 
 ## Colors
@@ -137,7 +136,7 @@ One warm white ink, a family of thinned-ink greys, black card, and a single spot
 - **Headline** (800, 3rem to 4.5rem, line-height 0.88, uppercase): page titles and section headings ("The 2026 season", "How it is made").
 - **Title** (800, 1.5rem to 1.9rem, uppercase): car numbers in the running order, winner codes, round numbers in the tabs, the wordmark, the red main button.
 - **Body** (400, 15px, line-height 1.625): standfirst and explanation paragraphs, kept to about 52 to 60 characters wide. Small notes are 12px and at most 75 characters wide.
-- **Label** (500, 11px, letter-spacing 0.14em, uppercase, ink-500): column heads, field names, the race issue line, the page number (letter-spacing 0.2em).
+- **Label** (500, 11px, letter-spacing 0.14em, uppercase, ink-500): column heads, field names.
 
 ### Named Rules
 **The Even Digits Rule.** All text uses tabular figures (every digit the same width), so times, gaps and positions line up in columns.
@@ -150,7 +149,7 @@ One warm white ink, a family of thinned-ink greys, black card, and a single spot
 
 Content sits in one column up to 1440px wide, with 20px side padding on phones and 40px on large screens. The masthead stays stuck to the top on solid black.
 
-Home on large screens is three columns: the circuit name set sideways at poster size, the fold-out map in the middle, and a 300px running order on the right. The name is sized from its real printed width and the screen height, so it is as big as possible and all of it shows without scrolling. "Watch this race" is printed in an empty corner of the map (below the map when the circuit fills every corner). Under it, a full-width row of season and round tabs. Sections further down the page are spaced far apart (96px). Driver names sit straight out from the track beside their dot and glide round corners; they never blink or jump. In a tight pack a name moves to a second row, tied to its dot by a thin line. The replay page fits its first screen: under the race header, the left column holds the message and commentary line, the analysis tabs, the map (sized to the height that is left) and the controls in one row; the 400px timing column on the right starts level with the message line and may run past the bottom. The key moments come below the controls. On phones everything stacks in one column, wide tables and charts scroll sideways inside their own block, the circuit name lies flat, the analysis tabs scroll sideways, and the page number in the margin is hidden.
+Home on large screens is three columns: the circuit name set sideways at poster size, the fold-out map in the middle, and a 300px running order on the right. The name is sized from its real printed width and the screen height, so it is as big as possible and all of it shows without scrolling. "Watch this race" is printed in an empty corner of the map (below the map when the circuit fills every corner). Under it, a full-width row of season and round tabs. Sections further down the page are spaced far apart (96px). Driver names sit straight out from the track beside their dot and glide round corners; they never blink or jump. In a tight pack a name moves to a second row, tied to its dot by a thin line. The replay page fits its first screen: under the race header, the left column holds the message and commentary line, the analysis tabs, the map (sized to the height that is left) and the controls in one row; the 400px timing column on the right starts level with the message line and may run past the bottom. The key moments come below the controls. On phones everything stacks in one column, wide tables and charts scroll sideways inside their own block, the circuit name lies flat, and the analysis tabs scroll sideways.
 
 Rows in lists and tables are tight (about 7px above and below) and split by faint rules. Pages read top to bottom: heading, heavy rule, content.
 
@@ -204,7 +203,7 @@ The circuit is a single 2.25px white-ink line on black card, with small corner n
 Left to right over the 2px ink rule: the Grand Prix with its year (h1, the largest), the leader's lap ("Lap 56 / 58", the total in ink-500), then the race clock in fixed-width figures. On large screens the three always share one line, whatever the lap number. Below 1024px the name takes its own line and lap and clock sit under it. The replay always starts at 1x.
 
 ### Key moments
-The line right under the race header says what just happened, in one normal sentence that starts with its lap, next to the race control message. It wipes in like a race control strip and is white for 12 real seconds at any speed (24 for a famous story), then turns ink-400 and stays until the next one. Its space is always kept. Under the map is the same list, newest first: lap number, sentence, and a source link for famous stories. Clicking a row jumps there. Moments still to come are hidden until "Show the whole race" is pressed, so the list never gives the ending away.
+The line right under the race header says what just happened, in one normal sentence that starts with its lap, next to the race control message. It wipes in like a race control strip and is white for 12 real seconds at any speed (24 for a famous story), then turns ink-400 and stays until the next one. Its space is always kept. It is kept to one tight row (36px on large screens) so the map gets the height; the analysis tabs under it must fit one row from 1280px, without a scrollbar. Under the map is the same list, newest first: lap number, sentence, and a source link for famous stories. Clicking a row jumps there. Moments still to come are hidden until "Show the whole race" is pressed, so the list never gives the ending away.
 
 ### Safety car and race control message
 The safety car is a yellow dot (#fdc700) with a yellow ring, named "SC", drawn just ahead of the leader. The ring is its lights: it goes out when the car is called in. A virtual safety car has no dot, because no car is on track. The message ("Safety car deployed", "Safety car in this lap", "Virtual safety car deployed", "Virtual safety car ending", "Red flag") is a solid strip in display caps right under the race header: black on yellow, or white on red. It wipes in from the left (320ms) and its space is always kept, so nothing jumps. This is the one flag colour used as a fill, and only while the flag is out.
@@ -219,10 +218,7 @@ The safety car is a yellow dot (#fdc700) with a yellow ring, named "SC", drawn j
 Pointing at any chart shows a 1px ink-400 guide line, a white-ringed dot on each line, and a small black note with a 1px ink outline and the exact numbers. This is the one element allowed to sit on top of the page, because it is only there while you point. It has no shadow, and it also works by touch and with the arrow keys.
 
 ### 404 page
-"404" at poster size with a spot-red zero, the heading "Did not finish", and the real pages as ruled rows. Its folio is "P. 404".
-
-### Folio (page number)
-"P. 01" to "P. 14", small, ink-400, set sideways in the right margin, fixed near the bottom. Large screens only. Each page has its own number in reading order.
+"404" at poster size with a spot-red zero, the heading "Did not finish", and the real pages as ruled rows.
 
 ## Do's and Don'ts
 
@@ -233,7 +229,6 @@ Pointing at any chart shows a 1px ink-400 guide line, a white-ringed dot on each
 - **Do** give every estimated number a dashed underline, and keep the "estimated from lap timing" note nearby.
 - **Do** use the warm ink greys from index.css (Tailwind's neutral names are already warm there).
 - **Do** let the map unfold from the centre on load, and show it already open when motion is reduced.
-- **Do** give each new page a number in the folio list.
 
 ### Don't:
 - **Don't** use cards, rounded panels, borders around groups, or shadows.
